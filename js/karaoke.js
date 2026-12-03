@@ -84,7 +84,9 @@ const DIFICULTAD_VOZ = {
   },
 };
 
-const JUGADORES_KARAOKE = ['Dylan', 'Erika', 'Angie', 'Gatu', 'Seba', 'Cami', 'Sofi', 'Luchi'];
+const JUGADORES_KARAOKE = (typeof ELENCO !== 'undefined' && ELENCO.length)
+  ? ELENCO.map(p => p.nombre)
+  : ['Dylan', 'Erika', 'Angie', 'Gatu', 'Seba', 'Cami', 'Sofi', 'Luchi'];
 
 const NOTAS_ES = ['Do', 'Do#', 'Re', 'Re#', 'Mi', 'Fa', 'Fa#', 'Sol', 'Sol#', 'La', 'La#', 'Si'];
 
@@ -1119,6 +1121,9 @@ function juegoKaraoke(cont) {
     reg.rondas += 1;
     reg.sillas += cantGirados;
     puntajesIndiv[nombre] = reg;
+    if (typeof puntosParaElenco === 'function') {
+      puntosParaElenco(nombre, Math.max(1, Math.round(ptsPerformance / 25)));
+    }
 
     if (fase === 'audicion') {
       auditionados[nombre] = res;

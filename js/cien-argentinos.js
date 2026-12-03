@@ -56,6 +56,14 @@ const Sonido100 = (() => {
         tono(f, 0.24, 'triangle', 0.22, i * 0.09);
       });
     },
+    tic() {
+      tono(880, 0.09, 'square', 0.1, 0);
+    },
+    // Cuenta regresiva: pip corto, y el último segundo un pip largo.
+    cuenta(final = false) {
+      if (final) tono(988, 0.55, 'square', 0.16, 0);
+      else tono(880, 0.09, 'square', 0.14, 0);
+    },
   };
 })();
 
@@ -570,8 +578,7 @@ function juego100(cont) {
       manoPrimerIdx = -1;
       manoIntentos = 0;
     }
-    render();
-    enfocarInput();
+    continuarTurno();
   }
 
   function enfocarInput() {
@@ -579,6 +586,115 @@ function juego100(cont) {
       const inp = cont.querySelector('#c100-input');
       if (inp && !inp.disabled) inp.focus();
     }, 30);
+  }
+
+  const TIEMPO_RESPUESTA = 120;
+  let reloj = null;
+  let relojSeg = TIEMPO_RESPUESTA;
+
+  function faseConTiempo() {
+    return fase === 'mano' || fase === 'jugando' || fase === 'robo';
+  }
+
+  function quitarCuenta() {
+    document.querySelectorAll('.c100-cuenta').forEach(el => el.remove());
+  }
+
+  function pintarCuenta(n) {
+    let ov = document.querySelector('.c100-cuenta');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.className = 'overlay c100-cuenta';
+      ov.innerHTML = '<span></span>';
+      document.body.appendChild(ov);
+    }
+    const span = ov.querySelector('span');
+    if (span.textContent === String(n)) return;
+    span.textContent = String(n);
+    span.classList.remove('c100-cuenta-pop');
+    void span.offsetWidth;
+    span.classList.add('c100-cuenta-pop');
+    Sonido100.tic();
+  }
+
+  function tickReloj(t) {
+    relojSeg = t;
+    const el = document.getElementById('c100-reloj');
+    if (el) {
+      el.textContent = formatoTiempo(t);
+      el.classList.toggle('urgente', t > 0 && t <= 5);
+    }
+    if (t >= 1 && t <= 5) pintarCuenta(t);
+    else quitarCuenta();
+  }
+
+  function empezarReloj() {
+    relojSeg = TIEMPO_RESPUESTA;
+    if (!reloj) reloj = crearTemporizador(TIEMPO_RESPUESTA, tickReloj, seAcaboElTiempo);
+    reloj.reiniciar(TIEMPO_RESPUESTA);
+    reloj.iniciar();
+  }
+
+  function pararReloj() {
+    if (reloj) reloj.pausar();
+    quitarCuenta();
+  }
+
+  function continuarTurno() {
+    if (faseConTiempo()) relojSeg = TIEMPO_RESPUESTA;
+    render();
+    enfocarInput();
+    if (faseConTiempo()) empezarReloj();
+    else pararReloj();
+  }
+
+  function seAcaboElTiempo() {
+    if (!faseConTiempo()) return;
+    quitarCuenta();
+    if (fase === 'mano') {
+      Sonido100.error();
+      mostrarCruzGigante(1, '¡Tiempo!');
+      intentosFallidos.push('Tiempo');
+      if (manoIntentos === 0) {
+        manoPrimerEq = turnoMano;
+        manoIntentos = 1;
+        manoPrimerIdx = -1;
+        turnoMano = otroEq(turnoMano);
+        mensajeEstado = `Se acabó el tiempo. Oportunidad para ${nombreEq(turnoMano)}.`;
+      } else if (manoPrimerIdx >= 0) {
+        equipoControl = manoPrimerEq;
+        fase = 'decidir';
+        mensajeEstado = `Se acabó el tiempo. ¡${nombreEq(manoPrimerEq)} gana el mano a mano!`;
+      } else {
+        turnoMano = otroEq(turnoMano);
+        manoIntentos = 0;
+        mensajeEstado = `Se acabó el tiempo. Vuelve a intentar ${nombreEq(turnoMano)}.`;
+      }
+      continuarTurno();
+      return;
+    }
+    if (fase === 'jugando') {
+      errores++;
+      intentosFallidos.push('Tiempo');
+      Sonido100.error();
+      mostrarCruzGigante(errores, errores >= 3 ? '¡Tiempo!' : `Tiempo ${errores} de 3`);
+      if (errores >= 3) {
+        if (equipos.length < 2) {
+          cerrarRonda(equipoControl, `Se acabó el tiempo. ${nombreEq(equipoControl)} se queda con lo sumado.`);
+          return;
+        }
+        fase = 'robo';
+        mensajeEstado = `¡Tiempo y 3 X para ${nombreEq(equipoControl)}! ${nombreEq(otroEq(equipoControl))} tiene 1 intento para ROBAR ${pozoTotal()} pts.`;
+      } else {
+        mensajeEstado = `Se acabó el tiempo (${errores}/3 X).`;
+      }
+      continuarTurno();
+      return;
+    }
+    intentosFallidos.push('Tiempo');
+    Sonido100.error();
+    mostrarCruzGigante(1, '¡Tiempo!');
+    cerrarRonda(equipoControl, `Se acabó el tiempo. ¡${nombreEq(equipoControl)} defiende y se lleva ${pozoTotal()} pts!`);
   }
 
   function revelarTarjeta(idx) {
@@ -590,6 +706,7 @@ function juego100(cont) {
   }
 
   function cerrarRonda(ganadorIdx, motivo) {
+    pararReloj();
     fase = 'fin_ronda';
     ganadorRonda = ganadorIdx;
     puntosGanadosRonda = pozoTotal();
@@ -642,8 +759,7 @@ function juego100(cont) {
           turnoMano = otroEq(turnoMano);
           mensajeEstado = `“${texto}” no está. Oportunidad para ${nombreEq(turnoMano)}.`;
         }
-        render();
-        enfocarInput();
+        continuarTurno();
         return;
       }
 
@@ -678,8 +794,7 @@ function juego100(cont) {
           mensajeEstado = `Nadie acertó todavía. Vuelve a intentar ${nombreEq(turnoMano)}.`;
         }
       }
-      render();
-      enfocarInput();
+      continuarTurno();
       return;
     }
 
@@ -717,8 +832,7 @@ function juego100(cont) {
           mensajeEstado = `“${texto}” no está en el tablero (${errores}/3 X).`;
         }
       }
-      render();
-      enfocarInput();
+      continuarTurno();
       return;
     }
 
@@ -749,6 +863,7 @@ function juego100(cont) {
   //  DINERO RÁPIDO (RONDA FINAL)
   // ===================================================
   function iniciarDineroRapido() {
+    pararReloj();
     const pregs = mezclar(DINERO_RAPIDO_100).slice(0, 5);
     dr = {
       preguntas: pregs,
@@ -1033,6 +1148,7 @@ function juego100(cont) {
           <span class="c100-pozo-num">${pozoTotal()}</span>
         </div>
         <div class="c100-meta-der">
+          ${faseConTiempo() ? `<div class="c100-reloj-caja" title="2 minutos por respuesta"><span class="c100-reloj ${relojSeg > 0 && relojSeg <= 5 ? 'urgente' : ''}" id="c100-reloj">${formatoTiempo(relojSeg)}</span><span class="c100-reloj-leyenda">por respuesta</span></div>` : ''}
           <button type="button" class="btn btn-fantasma c100-mini" id="c100-sonido" title="Sonido">${icono(Sonido100.silenciado ? 'volume-x' : 'volume-2')}</button>
           <button type="button" class="btn btn-fantasma c100-mini" id="c100-ir-dr" title="Ir directo a Dinero Rápido">${icono('zap')}Final</button>
         </div>
@@ -1085,9 +1201,8 @@ function juego100(cont) {
     if (btnJugar) {
       btnJugar.onclick = () => {
         fase = 'jugando';
-        mensajeEstado = `¡Juega ${nombreEq(equipoControl)}! Tienen 3 errores permitidos.`;
-        render();
-        enfocarInput();
+        mensajeEstado = `¡Juega ${nombreEq(equipoControl)}! Tienen 3 errores permitidos. 2 minutos por respuesta.`;
+        continuarTurno();
       };
     }
 
@@ -1096,9 +1211,8 @@ function juego100(cont) {
       btnPasar.onclick = () => {
         equipoControl = otroEq(equipoControl);
         fase = 'jugando';
-        mensajeEstado = `¡Pasaron la ronda! Ahora juega ${nombreEq(equipoControl)}.`;
-        render();
-        enfocarInput();
+        mensajeEstado = `¡Pasaron la ronda! Ahora juega ${nombreEq(equipoControl)}. 2 minutos por respuesta.`;
+        continuarTurno();
       };
     }
 
@@ -1128,9 +1242,8 @@ function juego100(cont) {
       btnSaltar.onclick = () => {
         equipoControl = turnoMano;
         fase = 'jugando';
-        mensajeEstado = `Arranca jugando ${nombreEq(equipoControl)}.`;
-        render();
-        enfocarInput();
+        mensajeEstado = `Arranca jugando ${nombreEq(equipoControl)}. 2 minutos por respuesta.`;
+        continuarTurno();
       };
     }
 
@@ -1170,6 +1283,7 @@ function juego100(cont) {
             return;
           }
           render();
+          if (faseConTiempo()) empezarReloj();
         };
       });
     }

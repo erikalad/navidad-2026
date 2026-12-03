@@ -204,7 +204,12 @@ function equipoRival() {
   return (activo + 1) % equipos.length;
 }
 
-function sumarPuntos(cantidad, idx = activo) {
+function sumarPuntos(cantidad, idx) {
+  if (idx === undefined && typeof equipoDelJugadorEnJuego === 'function') {
+    const porJugador = equipoDelJugadorEnJuego();
+    if (porJugador >= 0) idx = porJugador;
+  }
+  if (idx === undefined) idx = activo;
   const eq = equipos[idx];
   if (!eq) return;
   eq.puntos += cantidad;
@@ -238,6 +243,12 @@ function renderMarcador() {
     pts.className = 'chip-puntos';
     pts.textContent = eq.puntos;
     chip.append(nombre, pts);
+    if (typeof htmlCarasEquipo === 'function') {
+      const caras = document.createElement('span');
+      caras.className = 'chip-caras';
+      caras.innerHTML = htmlCarasEquipo(i);
+      if (caras.childElementCount) chip.append(caras);
+    }
     chip.onclick = () => { activo = i; renderMarcador(); };
     cont.appendChild(chip);
   });
@@ -325,7 +336,7 @@ function renderMenu() {
           <span class="menu-kicker">${icono('sparkles')} Esta noche, en vivo desde el living</span>
           <h2 class="subtitulo"><span class="subtitulo-txt">Elegí un juego</span></h2>
         </div>
-        <span class="menu-bajada">Tocá un equipo en el marcador para darle el turno</span>
+        <span class="menu-bajada">En los juegos individuales, los puntos van al equipo de quien juega</span>
       </div>
       <div class="grid-juegos"></div>
     </section>
@@ -339,8 +350,9 @@ function renderMenu() {
 
   const grid = main.querySelector('.grid-juegos');
   JUEGOS.forEach((j, n) => {
-    const b = document.createElement('button');
+    const b = document.createElement('a');
     b.className = 'card-juego';
+    b.href = `#/${j.slug}`;
     b.style.setProperty('--acento', j.acento);
     b.innerHTML = `
       <span class="card-num">${String(n + 1).padStart(2, '0')}</span>
@@ -348,11 +360,11 @@ function renderMenu() {
       <h3>${esc(j.titulo)}</h3>
       <p>${esc(j.descripcion)}</p>
       <span class="card-cta">Jugar ${icono('chevron-right')}</span>`;
-    b.onclick = () => abrirJuego(j);
     grid.appendChild(b);
   });
 
   renderEditorEquipos(main.querySelector('.editor-equipos'));
+  if (typeof engancharElencoMenu === 'function') engancharElencoMenu();
 
   main.querySelector('#limpiar-valores').onclick = () => {
     if (!confirm('¿Limpiar valores? Se ponen en 0 los puntos de los equipos y se borra el torneo del karaoke (audiciones y puntajes).')) return;
@@ -376,9 +388,13 @@ function abrirJuego(juego) {
       <h2 class="subtitulo">${icono(juego.icono)}<span class="subtitulo-txt">${esc(juego.titulo)}</span></h2>
       <span class="barra-live">En vivo</span>
     </div>
+    ${juego.individual ? '<div id="tira-jugador"></div>' : ''}
     <div class="juego" id="juego"></div>`;
-  document.getElementById('volver').onclick = renderMenu;
+  document.getElementById('volver').onclick = () => ir('');
   juego.iniciar(document.getElementById('juego'));
+  if (juego.individual && typeof montarTiraJugadores === 'function') {
+    montarTiraJugadores(document.getElementById('tira-jugador'));
+  }
   actualizarEtiquetas();
   window.scrollTo(0, 0);
 }
@@ -397,10 +413,44 @@ function crearNieve() {
   }
 }
 
+function slugActual() {
+  return decodeURIComponent((location.hash || '').replace(/^#\/?/, '').split(/[?#]/)[0]);
+}
+
+function ir(slug) {
+  const dest = slug ? `#/${slug}` : '#/';
+  const actual = location.hash || '#/';
+  if (actual === dest || (!slug && (actual === '#' || actual === ''))) {
+    navegar();
+    return;
+  }
+  location.hash = dest;
+}
+
+function navegar() {
+  const slug = slugActual();
+  const juego = slug && typeof JUEGOS !== 'undefined' ? JUEGOS.find(j => j.slug === slug) : null;
+  const estabaEnJuego = !!document.querySelector('.barra-juego');
+  if (!juego) {
+    if (slug) {
+      location.replace('#/');
+      return;
+    }
+    renderMenu();
+    document.title = 'Juegos de Navidad';
+    if (estabaEnJuego && typeof PublicidadesTV !== 'undefined') PublicidadesTV.alSalirDeJuego();
+    return;
+  }
+  abrirJuego(juego);
+  document.title = `${juego.titulo} · Juegos de Navidad`;
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('titulo-principal').onclick = renderMenu;
+  document.getElementById('titulo-principal').onclick = () => ir('');
   document.querySelector('.titulo-logo').innerHTML = icono('tree-pine');
+  window.addEventListener('hashchange', navegar);
   renderMarcador();
-  renderMenu();
+  if (!location.hash || location.hash === '#') history.replaceState(null, '', '#/');
+  navegar();
   crearNieve();
 });

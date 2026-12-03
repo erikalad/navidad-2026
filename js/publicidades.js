@@ -1,7 +1,7 @@
 // ===================================================
 //  ESPACIOS PUBLICITARIOS (estilo tanda de TV Telefe)
-//  Aparecen en pantalla completa cada 15 minutos con
-//  animaciones, jingle musical y voz en off en español.
+//  En la portada, cada hora. También al salir de un juego.
+//  Nunca mientras hay un juego, la presentación o la bolsa abiertos.
 // ===================================================
 
 const INTERVALO_TANDA_SEG = 60 * 60; // 1 hora entre tandas
@@ -240,8 +240,13 @@ const PublicidadesTV = (() => {
     }
   }
 
+  function enPortada() {
+    return !document.querySelector('.cine-root, .bolsa-root, .barra-juego');
+  }
+
   function mostrar(spotElegido) {
     if (activa) return;
+    if (!enPortada()) return;
     activa = true;
     const spot = spotElegido || siguienteSpot();
     const segsTotales = Math.round(spot.duracionMs / 1000);
@@ -304,7 +309,7 @@ const PublicidadesTV = (() => {
     // Contador regresivo: 1 tick por segundo. Se pausa mientras hay una tanda en pantalla.
     if (timerAuto) clearInterval(timerAuto);
     timerAuto = setInterval(() => {
-      if (activa) return;
+      if (activa || !enPortada()) return;
       faltanSegs--;
       if (faltanSegs <= 0) {
         faltanSegs = INTERVALO_TANDA_SEG;
@@ -323,23 +328,13 @@ const PublicidadesTV = (() => {
       cab.insertBefore(prox, cab.querySelector('#marcador'));
     }
     actualizarContadorCab();
-
-    // Botón discreto en la cabecera para probar la tanda cuando quieran
-    if (cab && !document.getElementById('btn-tanda-tv')) {
-      const btn = document.createElement('button');
-      btn.id = 'btn-tanda-tv';
-      btn.type = 'button';
-      btn.className = 'btn btn-fantasma pub-btn-cab';
-      btn.title = 'Ver un espacio publicitario ahora';
-      btn.innerHTML = `${typeof icono === 'function' ? icono('tv') : ''} Tanda`;
-      btn.onclick = () => mostrar();
-      const marcador = cab.querySelector('#marcador');
-      if (marcador) cab.insertBefore(btn, marcador);
-      else cab.appendChild(btn);
-    }
   }
 
-  return { iniciar, mostrar };
+  function alSalirDeJuego() {
+    mostrar();
+  }
+
+  return { iniciar, mostrar, alSalirDeJuego };
 })();
 
 window.addEventListener('DOMContentLoaded', () => PublicidadesTV.iniciar());

@@ -6,14 +6,14 @@
 
 // ---------- Registro de juegos (aparecen en el menú) ----------
 const JUEGOS = [
-  { icono: 'messages-square', acento: '#2f7bff', titulo: '100 argentinos dicen', descripcion: 'Adiviná las respuestas más votadas de la familia.', iniciar: juego100 },
-  { icono: 'whole-word', acento: '#ff8a1f', titulo: 'Pasapalabra', descripcion: 'El rosco clásico con definiciones de Navidad, cronómetro y micrófono.', iniciar: juegoRosco },
-  { icono: 'eighth-notes', acento: '#d946ef', titulo: 'Adiviná la canción', descripcion: 'Fiesta, cumbia, reggaetón, Disney, rock y salsa. ¿Qué canción es?', iniciar: juegoVillancicos },
-  { icono: 'circle-question-mark', acento: '#8b5cf6', titulo: 'Trivia navideña', descripcion: '10 preguntas con tiempo límite.', iniciar: juegoTrivia },
-  { icono: 'gift', acento: '#16c47f', titulo: 'Pasá el regalo', descripcion: 'Suena una canción navideña de YouTube y se corta sola en un momento random.', iniciar: juegoPasarRegalo },
-  { icono: 'scan-search', acento: '#38d6ff', titulo: 'Adiviná la silueta', descripcion: 'Silueta en negro con opciones y micrófono: dice OK o NO OK.', iniciar: juegoSiluetas },
-  { icono: 'mic-vocal', acento: '#e11d48', titulo: 'La Voz Karaoke', descripcion: 'Pegá un karaoke de YouTube, cantá y hacé girar las 4 sillas de los jurados.', iniciar: juegoKaraoke },
-  { icono: 'briefcase', acento: '#f59e0b', titulo: 'Trato Hecho', descripcion: 'Elegí maletines por voz o clic y negociá las ofertas con La Banca.', iniciar: juegoTratoHecho },
+  { slug: '100-argentinos', icono: 'messages-square', acento: '#2f7bff', titulo: '100 argentinos dicen', descripcion: 'Adiviná las respuestas más votadas de la familia.', iniciar: juego100 },
+  { slug: 'pasapalabra', icono: 'whole-word', acento: '#ff8a1f', titulo: 'Pasapalabra', descripcion: 'El rosco clásico con definiciones de Navidad, cronómetro y micrófono.', iniciar: juegoRosco, individual: true },
+  { slug: 'adivina-la-cancion', icono: 'eighth-notes', acento: '#d946ef', titulo: 'Adiviná la canción', descripcion: 'Sale un nombre al azar y tiene que adivinar. Hay un montón de temas.', iniciar: juegoVillancicos, individual: true },
+  { slug: 'trivia', icono: 'circle-question-mark', acento: '#8b5cf6', titulo: 'Trivia navideña', descripcion: 'Pregunta fácil o difícil. La difícil vale el doble.', iniciar: juegoTrivia, individual: true },
+  { slug: 'pasa-el-regalo', icono: 'gift', acento: '#16c47f', titulo: 'Pasá el regalo', descripcion: 'Suena una canción navideña de YouTube y se corta sola en un momento random.', iniciar: juegoPasarRegalo, individual: true },
+  { slug: 'silueta', icono: 'scan-search', acento: '#38d6ff', titulo: 'Adiviná la silueta', descripcion: 'Silueta en negro con opciones y micrófono: dice OK o NO OK.', iniciar: juegoSiluetas, individual: true },
+  { slug: 'karaoke', icono: 'mic-vocal', acento: '#e11d48', titulo: 'La Voz Karaoke', descripcion: 'Pegá un karaoke de YouTube, cantá y hacé girar las 4 sillas de los jurados.', iniciar: juegoKaraoke },
+  { slug: 'trato-hecho', icono: 'briefcase', acento: '#f59e0b', titulo: 'Trato Hecho', descripcion: 'Elegí maletines por voz o clic y negociá las ofertas con La Banca.', iniciar: juegoTratoHecho, individual: true },
 ];
 
 // ===================================================
@@ -273,30 +273,132 @@ function juegoRosco(cont) {
 }
 
 // ===================================================
-//  3. ADIVINÁ EL VILLANCICO
+//  3. ADIVINÁ LA CANCIÓN
 // ===================================================
-// Canciones conocidas en español y clásicos de fiesta.
-// yt = ID del video oficial de YouTube (se reproduce solo el fragmento, sin mostrar el video)
-const CANCIONES = [
-  { genero: 'Fiesta', titulo: 'La Macarena', yt: 'l9qzVqq_6-0' },
-  { genero: 'Fiesta', titulo: 'Cumpleaños feliz', yt: 'tznBgIGSi98' },
-  { genero: 'Cumbia', titulo: 'La pollera amarilla', yt: 'wxmUNe8PkgQ' },
-  { genero: 'Reggaetón', titulo: 'Despacito', yt: 'kJQP7kiw5Fk' },
-  { genero: 'Reggaetón', titulo: 'Mi gente', yt: 'wnJ6LuUFpMo' },
-  { genero: 'Pop latino', titulo: 'Bailando', yt: 'NUsoVlDFqZg' },
-  { genero: 'Pop latino', titulo: 'Caraluna', yt: '-zgDXIi1uYw' },
-  { genero: 'Salsa', titulo: 'Oye cómo va', yt: 'BpAXzTpANNw' },
-  { genero: 'Salsa', titulo: 'Vivir lo nuestro', yt: 'EGo6d8h2hFE' },
-  { genero: 'Cuarteto', titulo: 'Soy cordobés', yt: 'YysyM1Xs52k' },
-  { genero: 'Rock nacional', titulo: 'De música ligera', yt: 'T_FkEw27XJ0' },
-  { genero: 'Disney', titulo: 'Hakuna Matata', yt: 'bwY3HTMpr3Y' },
-  { genero: 'Disney', titulo: 'Bajo el mar', yt: 'JVfZAUw_Ezc' },
-  { genero: 'Disney', titulo: 'Libre soy', yt: 'rVjI9YRc4pE' },
+// yt = video de YouTube. inicio = segundo donde entra la parte reconocible.
+// Lucía y Angie tienen temas que se reconocen al toque. El resto se reparte al azar.
+const CANCIONES_LUCIA = [
+  { genero: 'Infantil', titulo: 'Baby Shark', yt: '1m8IyfG925Q', inicio: 18 },
+  { genero: 'Infantil', titulo: 'Un elefante se balanceaba', yt: 'udvXVnUii5c', inicio: 6 },
+  { genero: 'Infantil', titulo: 'Cumpleaños feliz', yt: 'tznBgIGSi98', inicio: 8 },
+  { genero: 'Disney', titulo: 'Libre soy', yt: 'rVjI9YRc4pE', inicio: 48 },
+  { genero: 'Disney', titulo: 'Let It Go', yt: 'YVVTZgwYwVo', inicio: 55 },
+  { genero: 'Disney', titulo: 'No se habla de Bruno', yt: 'bvWRMAU6V-c', inicio: 8 },
+  { genero: 'Disney', titulo: 'Recuérdame', yt: 'E7VPdpEV1m0', inicio: 18 },
+  { genero: 'Disney', titulo: 'Hakuna Matata', yt: 'nbY_aP-alkw', inicio: 28 },
+  { genero: 'Disney', titulo: 'Bajo el mar', yt: 'GC_mV1IpjWA', inicio: 28 },
+  { genero: 'Infantil', titulo: 'Happy', yt: 'y6Sxv-sUYtM', inicio: 24 },
+  { genero: 'Infantil', titulo: 'All Star', yt: 'L_jWHffIx5E', inicio: 8 },
+  { genero: 'Infantil', titulo: "Can't Stop the Feeling", yt: 'ru0K8uYEZWw', inicio: 42 },
 ];
 
-// Fragmento de la canción (se reproduce desde el video oficial de YouTube)
-const INICIO_PISTA = 30;   // segundos desde donde empieza el fragmento
-const DURACION_PISTA = 10; // cuántos segundos suena
+const CANCIONES_ANGIE = [
+  { genero: 'Navidad', titulo: 'Feliz Navidad', yt: '0UVUW11FENs', inicio: 20 },
+  { genero: 'Fiesta', titulo: 'YMCA', yt: 'CS9OO0S5w2k', inicio: 47 },
+  { genero: 'Fiesta', titulo: 'Aserejé', yt: 'CCTZDXQnrm0', inicio: 42 },
+  { genero: 'Pop latino', titulo: 'Color esperanza', yt: 'Nb1VOQRs-Vs', inicio: 46 },
+  { genero: 'Fiesta', titulo: 'La Macarena', yt: 'l9qzVqq_6-0', inicio: 28 },
+  { genero: 'Clásico', titulo: 'La Bamba', yt: 'YicJPLT1dWU', inicio: 45 },
+  { genero: 'Salsa', titulo: 'La vida es un carnaval', yt: '7Ho86ggAVrY', inicio: 32 },
+  { genero: 'Fiesta', titulo: 'Suavemente', yt: 'WPiEbYSF9kE', inicio: 18 },
+  { genero: 'Fiesta', titulo: 'Mambo No. 5', yt: 'EK_LN3XEcnw', inicio: 38 },
+  { genero: 'Fiesta', titulo: "Livin' la vida loca", yt: 'p47fEXGabaY', inicio: 42 },
+  { genero: 'Pop', titulo: 'I Want It That Way', yt: '4fndeDfaWCg', inicio: 38 },
+  { genero: 'Disco', titulo: "Stayin' Alive", yt: 'fNFzfwLM72c', inicio: 12 },
+];
+
+const CANCIONES_GENERAL = [
+  { genero: 'Reggaetón', titulo: 'Despacito', yt: 'kJQP7kiw5Fk', inicio: 48 },
+  { genero: 'Pop latino', titulo: 'Bailando', yt: 'NUsoVlDFqZg', inicio: 42 },
+  { genero: 'Reggaetón', titulo: 'Mi gente', yt: 'wnJ6LuUFpMo', inicio: 32 },
+  { genero: 'Rock nacional', titulo: 'De música ligera', yt: 'T_FkEw27XJ0', inicio: 48 },
+  { genero: 'Rock nacional', titulo: 'Persiana americana', yt: 'iURexk-09uE', inicio: 50 },
+  { genero: 'Rock nacional', titulo: 'Flaca', yt: 'UCF9oHXhDMU', inicio: 12 },
+  { genero: 'Rock', titulo: 'Lamento boliviano', yt: 'k2zjVN1_eY8', inicio: 35 },
+  { genero: 'Cuarteto', titulo: 'Soy cordobés', yt: 'YysyM1Xs52k', inicio: 45 },
+  { genero: 'Cumbia', titulo: 'La pollera amarilla', yt: 'wxmUNe8PkgQ', inicio: 18 },
+  { genero: 'Pop latino', titulo: 'Caraluna', yt: '-zgDXIi1uYw', inicio: 35 },
+  { genero: 'Salsa', titulo: 'Oye cómo va', yt: 'BpAXzTpANNw', inicio: 12 },
+  { genero: 'Salsa', titulo: 'Vivir lo nuestro', yt: 'EGo6d8h2hFE', inicio: 30 },
+  { genero: 'Reggaetón', titulo: 'Gasolina', yt: 'CCF1_jI8Prk', inicio: 42 },
+  { genero: 'Salsa', titulo: 'Vivir mi vida', yt: 'YXnjy5YlDwk', inicio: 55 },
+  { genero: 'Reggaetón', titulo: 'Provenza', yt: 'ca48oMV59LU', inicio: 28 },
+  { genero: 'Reggaetón', titulo: 'Hawái', yt: 'pK060iUFWXg', inicio: 32 },
+  { genero: 'Fiesta', titulo: 'Danza kuduro', yt: '7zp1TbLFPp8', inicio: 32 },
+  { genero: 'Pop latino', titulo: 'Chantaje', yt: '6Mgqbai3fKo', inicio: 38 },
+  { genero: 'Reggaetón', titulo: 'Me porto bonito', yt: 'saGYMhApaH8', inicio: 28 },
+  { genero: 'Fiesta', titulo: 'Waka Waka', yt: 'Ntn1-SocNiY', inicio: 55 },
+  { genero: 'Pop', titulo: "Hips Don't Lie", yt: 'DUT5rEU6pqM', inicio: 42 },
+  { genero: 'Pop', titulo: 'Señorita', yt: 'Pkh8UtuejGw', inicio: 32 },
+  { genero: 'Pop', titulo: 'Shape of You', yt: 'JGwWNGJdvx8', inicio: 45 },
+  { genero: 'Pop', titulo: 'Uptown Funk', yt: 'OPf0YbXqDm0', inicio: 28 },
+  { genero: 'Pop', titulo: 'Shake It Off', yt: 'nfWlot6h_JM', inicio: 32 },
+  { genero: 'Pop', titulo: 'Blank Space', yt: 'e-ORhEE9VVg', inicio: 22 },
+  { genero: 'Pop', titulo: 'Sugar', yt: '09R8_2nJtjg', inicio: 30 },
+  { genero: 'Pop', titulo: 'Blinding Lights', yt: '4NRXx6U8ABQ', inicio: 28 },
+  { genero: 'Pop', titulo: 'Bad Guy', yt: 'DyDfgMOUjCI', inicio: 12 },
+  { genero: 'Pop', titulo: 'Sorry', yt: 'fRh_vgS2dFE', inicio: 28 },
+  { genero: 'Pop', titulo: 'Roar', yt: 'CevxZvSJLk8', inicio: 42 },
+  { genero: 'Rock', titulo: 'Bohemian Rhapsody', yt: 'fJ9rUzIMcZQ', inicio: 15 },
+  { genero: 'Rock', titulo: 'Numb', yt: 'kXYiU_JCYtU', inicio: 45 },
+  { genero: 'Rock', titulo: 'In the End', yt: 'eVTXPUF4Oz4', inicio: 18 },
+  { genero: 'Rock', titulo: 'Smells Like Teen Spirit', yt: 'hTWKbfoikeg', inicio: 28 },
+  { genero: 'Rock', titulo: 'Thunder', yt: 'fKopy74weus', inicio: 22 },
+  { genero: 'Rock', titulo: 'Believer', yt: '7wtfhZwyrcc', inicio: 20 },
+  { genero: 'Pop', titulo: 'Counting Stars', yt: 'hT_nvWreIhg', inicio: 42 },
+  { genero: 'Electrónica', titulo: 'Faded', yt: '60ItHLz5WEA', inicio: 32 },
+  { genero: 'Electrónica', titulo: 'Wake Me Up', yt: 'IcrbM1l_BoI', inicio: 48 },
+  { genero: 'Electrónica', titulo: 'Titanium', yt: 'JRfuAukYTKg', inicio: 48 },
+  { genero: 'Pop', titulo: 'New Rules', yt: 'k2qgadSvNyU', inicio: 22 },
+  { genero: 'Pop', titulo: 'Cheap Thrills', yt: 'nYh-n7EOtMA', inicio: 18 },
+  { genero: 'Pop', titulo: 'Dark Horse', yt: '0KSOMA3QBU0', inicio: 32 },
+  { genero: 'Pop', titulo: 'Somebody That I Used to Know', yt: '8UVNT4wvIGY', inicio: 18 },
+  { genero: 'Pop', titulo: 'FourFiveSeconds', yt: 'kt0g4dWxEBo', inicio: 12 },
+  { genero: 'Pop', titulo: 'The Lazy Song', yt: 'fLexgOxsZu0', inicio: 12 },
+  { genero: 'Rock', titulo: 'Thunderstruck', yt: 'v2AC41dglnM', inicio: 32 },
+  { genero: 'Rock', titulo: 'November Rain', yt: '8SbUC-UaAxE', inicio: 45 },
+  { genero: 'Pop', titulo: 'See You Again', yt: 'RgKAFK5djSk', inicio: 40 },
+  { genero: 'Pop', titulo: 'Thinking Out Loud', yt: 'lp-EO5I60KA', inicio: 28 },
+  { genero: 'Pop', titulo: 'Perfect', yt: '2Vv-BfVoq4g', inicio: 32 },
+  { genero: 'Pop', titulo: 'Hello', yt: 'YQHsXMglC9A', inicio: 22 },
+  { genero: 'Pop', titulo: 'Someone Like You', yt: 'hLQl3WQQoQ0', inicio: 18 },
+  { genero: 'Pop', titulo: 'All About That Bass', yt: '7PCkvCPvDXk', inicio: 18 },
+  { genero: 'Pop', titulo: 'All of Me', yt: '450p7goxZqg', inicio: 28 },
+  { genero: 'Pop', titulo: 'Baby', yt: 'kffacxfA7G4', inicio: 45 },
+  { genero: 'Pop', titulo: "We Don't Talk Anymore", yt: '3AtDnEC4zak', inicio: 30 },
+  { genero: 'Pop', titulo: 'As It Was', yt: 'H5v3kku4y6Q', inicio: 12 },
+  { genero: 'Pop', titulo: 'Diamonds', yt: 'lWA2pjMjpBs', inicio: 32 },
+  { genero: 'Pop', titulo: 'Paradise', yt: '1G4isv_Fylg', inicio: 45 },
+  { genero: 'Pop', titulo: 'What Makes You Beautiful', yt: 'QJO3ROT-A4E', inicio: 18 },
+  { genero: 'Pop', titulo: 'Sax', yt: '3JZ4pnNtyxQ', inicio: 28 },
+  { genero: 'Rock', titulo: 'Fix You', yt: 'k4V3Mo61fJM', inicio: 40 },
+  { genero: 'Rock', titulo: 'Nothing Else Matters', yt: 'tAGnKpE4NCI', inicio: 35 },
+  { genero: 'Rock', titulo: 'The Unforgiven', yt: 'Ckom3gf57Yw', inicio: 40 },
+];
+
+const DURACION_PISTA = 10;
+
+function armarRondaCanciones() {
+  const ronda = [];
+  const nombreDe = (id) => (typeof ELENCO !== 'undefined' && ELENCO.find(p => p.id === id)?.nombre) || id;
+  const sumar = (id, temas) => {
+    temas.forEach(c => ronda.push({ ...c, quien: id, nombre: nombreDe(id) }));
+  };
+  sumar('lucia', CANCIONES_LUCIA);
+  sumar('angelica', CANCIONES_ANGIE);
+  const otros = ['camila', 'erika', 'sofia', 'dylan', 'sebastian', 'gaston'];
+  const pool = mezclar(CANCIONES_GENERAL);
+  const base = Math.floor(pool.length / otros.length);
+  let extra = pool.length % otros.length;
+  let cursor = 0;
+  otros.forEach(id => {
+    const n = base + (extra > 0 ? 1 : 0);
+    if (extra > 0) extra--;
+    sumar(id, pool.slice(cursor, cursor + n));
+    cursor += n;
+  });
+  return mezclar(ronda);
+}
 
 // Pista que no es letra: cantidad de palabras y primera letra
 function pistaTexto(titulo) {
@@ -305,7 +407,7 @@ function pistaTexto(titulo) {
 }
 
 function juegoVillancicos(cont) {
-  const lista = mezclar(CANCIONES);
+  const lista = armarRondaCanciones();
   let i = 0;
   let revelado = false;
   let audio = null;
@@ -333,16 +435,17 @@ function juegoVillancicos(cont) {
     f.id = 'yt-pista';
     f.allow = 'autoplay; encrypted-media';
     f.referrerPolicy = 'strict-origin-when-cross-origin';
-    f.src = `https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&controls=0&start=${INICIO_PISTA}&end=${INICIO_PISTA + DURACION_PISTA}`;
+    const desde = v.inicio || 30;
+    f.src = `https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&controls=0&start=${desde}&end=${desde + DURACION_PISTA}`;
     f.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;left:0;top:0';
     document.body.appendChild(f);
 
     const barra = cont.querySelector('#pista-barra');
     barra.innerHTML = `
       <div class="pista-tiempos">
-        <span>${formatoTiempo(INICIO_PISTA)}</span>
-        <span id="pista-actual">${formatoTiempo(INICIO_PISTA)}</span>
-        <span>${formatoTiempo(INICIO_PISTA + DURACION_PISTA)}</span>
+        <span>${formatoTiempo(desde)}</span>
+        <span id="pista-actual">${formatoTiempo(desde)}</span>
+        <span>${formatoTiempo(desde + DURACION_PISTA)}</span>
       </div>
       <div class="pista-track"><div class="pista-fill"></div></div>`;
     const fill = barra.querySelector('.pista-fill');
@@ -351,7 +454,7 @@ function juegoVillancicos(cont) {
     barraTick = setInterval(() => {
       const t = Math.min(DURACION_PISTA, (Date.now() - inicio) / 1000);
       fill.style.width = `${(t / DURACION_PISTA) * 100}%`;
-      actual.textContent = formatoTiempo(Math.floor(INICIO_PISTA + t));
+      actual.textContent = formatoTiempo(Math.floor(desde + t));
     }, 200);
 
     audioTimeout = setTimeout(() => {
@@ -365,10 +468,39 @@ function juegoVillancicos(cont) {
     }, (DURACION_PISTA + 1.5) * 1000);
   }
 
-  function render() {
+  function anunciar(v) {
+    if (typeof decir === 'function') decir(`${v.nombre}, adiviná.`);
+    if (typeof equipoDe !== 'function') return;
+    if (equipoDe(v.quien) >= 0 && typeof elegirJugador === 'function') {
+      elegirJugador(v.quien);
+      return;
+    }
+    // Sigue en la bolsa: no dejes marcado a otra persona como si fuera su turno.
+    if (typeof jugadorEnJuego !== 'undefined' && jugadorEnJuego) {
+      jugadorEnJuego = null;
+      try { sessionStorage.removeItem(CLAVE_JUGADOR); } catch (_) { /* modo privado */ }
+      const host = document.getElementById('tira-jugador');
+      if (host && typeof montarTiraJugadores === 'function') montarTiraJugadores(host);
+    }
+  }
+
+  function fotoDe(id) {
+    if (typeof ELENCO === 'undefined') return '';
+    return ELENCO.find(p => p.id === id)?.foto || '';
+  }
+
+  function render(conVoz) {
     const v = lista[i];
+    const foto = fotoDe(v.quien);
     cont.innerHTML = `
       <p class="meta">Canción ${i + 1} de ${lista.length} · Género: <strong>${esc(v.genero)}</strong></p>
+      <div class="cancion-quien">
+        ${foto ? `<img src="${foto}" alt="">` : ''}
+        <div>
+          <p class="cancion-nombre">${esc(v.nombre.toUpperCase())}</p>
+          <p class="cancion-adivina">ADIVINÁ</p>
+        </div>
+      </div>
       <div class="tarjeta-grande">
         <div class="tarjeta-icono">${icono('eighth-notes')}</div>
         <p class="frase">${esc(pistaTexto(v.titulo))}</p>
@@ -383,17 +515,18 @@ function juegoVillancicos(cont) {
       <div class="acciones">${htmlPuntos([1, 2, 3])}</div>`;
 
     cont.querySelector('#v-audio').onclick = () => reproducirPista(v);
-    cont.querySelector('#v-revelar').onclick = () => { revelado = !revelado; render(); };
+    cont.querySelector('#v-revelar').onclick = () => { revelado = !revelado; render(false); };
     cont.querySelector('#v-siguiente').onclick = () => {
       detenerAudio();
       i = (i + 1) % lista.length;
       revelado = false;
-      render();
+      render(true);
     };
     conectarPuntos(cont);
+    if (conVoz) anunciar(v);
   }
 
-  render();
+  render(true);
 }
 
 // ===================================================
@@ -459,97 +592,528 @@ function juegoBingo(cont) {
 // ===================================================
 //  7. TRIVIA NAVIDEÑA
 // ===================================================
-const TRIVIA = [
-  { p: '¿Cómo se llama el reno más famoso de Papá Noel, el de nariz roja?', op: ['Rodolfo', 'Cometa', 'Cupido', 'Dasher'], correcta: 'Rodolfo' },
-  { p: '¿Qué postre con frutas confitadas es típico de la Navidad argentina?', op: ['Pan dulce', 'Flan', 'Tiramisú', 'Cheesecake'], correcta: 'Pan dulce' },
-  { p: '¿Qué personaje de Dr. Seuss intenta robarse la Navidad?', op: ['El Grinch', 'Sam', 'Horton', 'El Lorax'], correcta: 'El Grinch' },
-  { p: '¿Cómo se llama el dulce de almendras y miel que se come en Navidad?', op: ['Turrón', 'Alfajor', 'Mantecol', 'Garrapiñada'], correcta: 'Turrón' },
-  { p: '¿Qué planta se cuelga en la puerta y da permiso para besarse?', op: ['Muérdago', 'Hiedra', 'Acebo', 'Helecho'], correcta: 'Muérdago' },
-  { p: '¿En qué país tiene su origen la costumbre del arbolito decorado?', op: ['Alemania', 'Francia', 'Italia', 'Portugal'], correcta: 'Alemania' },
-  { p: '¿Qué día se celebra la Nochebuena?', op: ['24 de diciembre', '25 de diciembre', '31 de diciembre', '6 de enero'], correcta: '24 de diciembre' },
-  { p: '¿Cómo se llama el villancico más famoso, compuesto en Austria en 1818?', op: ['Noche de paz', 'Jingle Bells', 'Feliz Navidad', 'Blanca Navidad'], correcta: 'Noche de paz' },
-  { p: '¿Qué cantante lanzó "All I Want for Christmas Is You"?', op: ['Mariah Carey', 'Madonna', 'Whitney Houston', 'Céline Dion'], correcta: 'Mariah Carey' },
-  { p: '¿Cuántos Reyes Magos se mencionan en la tradición más difundida?', op: ['Tres', 'Dos', 'Cuatro', 'Doce'], correcta: 'Tres' },
+const TIEMPO_TRIVIA = 30;
+
+const fácil = (p, r) => ({ p, r, nivel: 'facil' });
+const difícil = (p, r) => ({ p, r, nivel: 'dificil' });
+
+function puntosTrivia(q) {
+  return q.nivel === 'dificil' ? 4 : 2;
+}
+
+function textoNivel(q) {
+  return q.nivel === 'dificil' ? 'Pregunta difícil' : 'Pregunta fácil';
+}
+
+const TRIVIA_LUCIA = [
+  fácil('¿De qué color es el traje de Papá Noel?', 'Rojo'),
+  fácil('¿De qué color es el arbolito?', 'Verde'),
+  fácil('¿De qué color es la nariz de Rodolfo?', 'Roja'),
+  fácil('¿Qué se abre en Navidad?', 'Regalos'),
+  fácil('¿Qué se pone arriba del arbolito?', 'Estrella'),
+  fácil('¿En qué mes es la Navidad?', 'Diciembre'),
+  fácil('¿Quién trae los regalos de noche?', 'Papá Noel'),
+  fácil('¿Qué animal tira el trineo?', 'Reno'),
+  fácil('¿Qué cae del cielo y es blanca?', 'Nieve'),
+  difícil('¿En qué ciudad nació Jesús?', 'Belén'),
 ];
 
+const TRIVIA_ANGIE = [
+  fácil('¿Cuántos Reyes Magos hay?', 'Tres'),
+  fácil('¿De qué color es la nieve?', 'Blanca'),
+  fácil('¿Qué personaje verde odia la Navidad?', 'Grinch'),
+  fácil('¿Dónde vive Papá Noel?', 'Polo Norte'),
+  fácil('¿Qué se cuelga para dejar los regalos?', 'Media'),
+  fácil('¿Qué se enciende en el arbolito?', 'Luces'),
+  fácil('¿Cómo se llama el reno de la nariz roja?', 'Rodolfo'),
+  fácil('¿Qué postre con frutas se come en la mesa?', 'Pan dulce'),
+  fácil('¿El 24 de diciembre es qué noche?', 'Nochebuena'),
+  difícil('¿Qué dulce de almendras se come en Navidad?', 'Turrón'),
+];
+
+const TRIVIA_CAMILA = [
+  fácil('¿Qué fiesta es el 25 de diciembre?', 'Navidad'),
+  fácil('¿Qué se pone debajo del arbolito?', 'Regalos'),
+  fácil('¿De qué color suele ser el trineo?', 'Rojo'),
+  fácil('¿Cuántos Reyes Magos hay?', 'Tres'),
+  fácil('¿De qué color es el arbolito?', 'Verde'),
+  difícil('¿Cómo se llama la mamá de Jesús?', 'María'),
+  difícil('¿Cómo se llama el papá de Jesús?', 'José'),
+  difícil('¿En qué ciudad nació Jesús?', 'Belén'),
+  difícil('¿Qué le regalaron a Jesús junto con el oro y el incienso?', 'Mirra'),
+  difícil('¿Qué animal lleva a María en el pesebre?', 'Burro'),
+];
+
+const TRIVIA_SOFIA = [
+  fácil('¿De qué color se viste un duende de Navidad?', 'Verde'),
+  fácil('¿Qué se le deja de comer a Papá Noel?', 'Galletitas'),
+  fácil('¿Qué se le deja de tomar a Papá Noel?', 'Leche'),
+  fácil('¿Cómo se llaman las bolitas del arbolito?', 'Bolas'),
+  fácil('¿Qué se pone en las manos cuando hace frío?', 'Guantes'),
+  difícil('¿Cómo se llama el muñeco de nieve de Frozen?', 'Olaf'),
+  difícil('¿Cómo se llama en español la película Home Alone?', 'Solo en casa'),
+  difícil('¿Quién canta All I Want for Christmas Is You?', 'Mariah Carey'),
+  difícil('¿Cómo se llama la hermana de Elsa?', 'Ana'),
+  difícil('¿En qué país nació la costumbre del arbolito?', 'Alemania'),
+];
+
+const TRIVIA_DYLAN = [
+  fácil('¿Qué cae del cielo en el Polo Norte?', 'Nieve'),
+  fácil('¿Cuántas uvas se comen a las doce?', 'Doce'),
+  fácil('¿Qué fruta se come a las doce?', 'Uvas'),
+  fácil('¿Cuántos equipos hay esta noche?', 'Dos'),
+  fácil('¿De qué color es la nieve?', 'Blanca'),
+  difícil('¿Qué estación es la Navidad en Argentina?', 'Verano'),
+  difícil('¿Cómo se llama la fiesta del 31 de diciembre?', 'Año Nuevo'),
+  difícil('¿Qué sombrero usa el muñeco de nieve?', 'Galera'),
+  difícil('¿Qué se tira al aire a medianoche?', 'Papelitos'),
+  difícil('¿Cuántos renos tiran el trineo sin contar a Rodolfo?', 'Ocho'),
+];
+
+const TRIVIA_SEBASTIAN = [
+  fácil('¿Cuántos Reyes Magos hay?', 'Tres'),
+  fácil('¿De qué color es el traje de Papá Noel?', 'Rojo'),
+  fácil('¿Qué metal le regalaron los reyes a Jesús?', 'Oro'),
+  fácil('¿Qué brilla en el cielo de Belén?', 'Estrella'),
+  fácil('¿El 6 de enero es qué fiesta?', 'Reyes'),
+  difícil('¿Cómo se llama el rey mago que empieza con M?', 'Melchor'),
+  difícil('¿Cómo se llama el rey mago que empieza con G?', 'Gaspar'),
+  difícil('¿Cómo se llama el rey mago que empieza con B?', 'Baltasar'),
+  difícil('¿Qué le regalaron a Jesús junto con el oro y el incienso?', 'Mirra'),
+  difícil('¿Jesús nació en un establo o en un palacio?', 'Establo'),
+];
+
+const TRIVIA_GASTON = [
+  fácil('¿Cómo se llama una canción de Navidad?', 'Villancico'),
+  fácil('¿Qué palabra se repite en Feliz Navidad?', 'Navidad'),
+  fácil('¿Qué instrumento de teclas suena en la iglesia?', 'Piano'),
+  fácil('¿Qué instrumento redondo de metal se toca en la mano?', 'Campana'),
+  fácil('¿Qué instrumento se sacude y tiene chapitas?', 'Pandereta'),
+  difícil('¿Cuál es el apellido de José, el de Feliz Navidad?', 'Feliciano'),
+  difícil('¿Qué grupo canta Last Christmas?', 'Wham'),
+  difícil('¿Cómo sigue la canción: noche de paz, noche de…?', 'Amor'),
+  difícil('¿Qué villancico dice jingle bells?', 'Cascabeles'),
+  difícil('¿Cuál es el apellido de Mariah, la de All I Want?', 'Carey'),
+];
+
+const TRIVIA_ERIKA = [
+  fácil('¿Cómo se llama la fiesta de esta noche?', 'Navidad'),
+  fácil('¿Cuántos participantes hay en el programa?', 'Ocho'),
+  fácil('¿De qué color es el equipo que no es el verde?', 'Rojo'),
+  fácil('¿Qué se dice al brindar?', 'Salud'),
+  fácil('¿Qué mes viene después de diciembre?', 'Enero'),
+  difícil('¿Qué sale de la bolsa para armar los equipos?', 'Nombres'),
+  difícil('¿Cómo se llama el ayudante de Papá Noel?', 'Duende'),
+  difícil('¿Dónde vive Papá Noel?', 'Polo Norte'),
+  difícil('¿Qué dulce de almendras se come en Navidad?', 'Turrón'),
+  difícil('¿Quién canta Feliz Navidad?', 'José Feliciano'),
+];
+
+function armarRondaTrivia() {
+  const bancos = {
+    lucia: TRIVIA_LUCIA,
+    angelica: TRIVIA_ANGIE,
+    camila: TRIVIA_CAMILA,
+    sofia: TRIVIA_SOFIA,
+    dylan: TRIVIA_DYLAN,
+    sebastian: TRIVIA_SEBASTIAN,
+    gaston: TRIVIA_GASTON,
+    erika: TRIVIA_ERIKA,
+  };
+  const nombreDe = (id) => (typeof ELENCO !== 'undefined' && ELENCO.find(p => p.id === id)?.nombre) || id;
+  const ronda = [];
+  Object.entries(bancos).forEach(([id, preguntas]) => {
+    preguntas.forEach(q => ronda.push({ ...q, quien: id, nombre: nombreDe(id) }));
+  });
+  return mezclar(ronda);
+}
+
+function letrasDe(respuesta) {
+  return Array.from(respuesta).filter(ch => !/\s/.test(ch));
+}
+
+function letraCaigo(ch) {
+  return ch.toLocaleUpperCase('es-AR');
+}
+
+function nombreLetra(ch) {
+  const nombres = {
+    A: 'a', B: 'be', C: 'ce', D: 'de', E: 'e', F: 'efe', G: 'ge',
+    H: 'hache', I: 'i', J: 'jota', K: 'ka', L: 'ele', M: 'eme',
+    N: 'ene', Ñ: 'eñe', O: 'o', P: 'pe', Q: 'cu', R: 'erre',
+    S: 'ese', T: 'te', U: 'u', V: 've', W: 'doble ve', X: 'equis',
+    Y: 'i griega', Z: 'zeta',
+  };
+  const letra = letraCaigo(ch);
+  return nombres[letra] || letra;
+}
+
+// Como el ahorcado del programa: alguna letra ya puesta, y siempre quedan al menos dos ocultas.
+function pistasCaigo(respuesta) {
+  const n = letrasDe(respuesta).length;
+  let cuantas = n >= 8 ? 2 : n >= 3 ? 1 : 0;
+  cuantas = Math.min(cuantas, Math.max(0, n - 2));
+  const puestos = mezclar(Array.from({ length: n }, (_, i) => i)).slice(0, cuantas);
+  return new Set(puestos);
+}
+
+function htmlTableroCaigo(respuesta, escritas, pistas, revelada) {
+  const palabras = respuesta.split(/\s+/).filter(Boolean);
+  const total = letrasDe(respuesta).length;
+  const tam = total > 16 ? 'largo' : total > 10 ? 'medio' : '';
+  const primero = revelada ? -1 : escritas.findIndex((ch, i) => !pistas.has(i) && !ch);
+  let n = 0;
+  const grupos = palabras.map(palabra => {
+    const circ = Array.from(palabra).map(ch => {
+      const i = n++;
+      const pista = pistas.has(i);
+      const valor = revelada ? letraCaigo(ch) : (escritas[i] || '');
+      const clases = ['caigo-circulo'];
+      if (revelada || pista) clases.push('on');
+      if (pista && !revelada) clases.push('pista');
+      if (!revelada && !pista && valor) clases.push('escrito');
+      if (i === primero) clases.push('foco');
+      return `<span class="${clases.join(' ')}" data-i="${i}" data-pista="${pista ? 1 : 0}">${esc(valor)}</span>`;
+    }).join('');
+    return `<span class="caigo-palabra">${circ}</span>`;
+  }).join('');
+  const cuenta = `${total} ${total === 1 ? 'LETRA' : 'LETRAS'}`;
+  return `
+    <p class="caigo-cuenta">${cuenta}</p>
+    <div class="caigo-tablero ${tam}" aria-label="${revelada ? esc(respuesta) : cuenta}">
+      ${grupos}
+    </div>
+    ${revelada ? `<p class="caigo-respuesta">${esc(respuesta)}</p>` : '<p class="caigo-ayuda">Decilo o escribilo. A la tercera mal, pasa.</p>'}
+    <input id="caigo-teclado" class="caigo-teclado" autocomplete="off" autocapitalize="characters" aria-label="Escribí la respuesta">`;
+}
+
+function dijoLaRespuesta(texto, respuesta) {
+  if (typeof normalizar100 !== 'function') return false;
+  const dicho = normalizar100(texto);
+  const esperado = normalizar100(respuesta);
+  if (!dicho || !esperado) return false;
+  if (dicho === esperado) return true;
+  const partes = esperado.split(' ');
+  let k = 0;
+  dicho.split(' ').forEach(w => {
+    if (w === partes[k]) k += 1;
+  });
+  return k === partes.length;
+}
+
 function juegoTrivia(cont) {
-  const TIEMPO = 20;
-  const preguntas = mezclar(TRIVIA);
+  let lista = armarRondaTrivia();
   let i = 0;
-  let opciones = [];
   let revelada = false;
-  let oido = -1; // índice de la opción elegida (clic o micrófono)
-  let timerAvance = null;
+  let sumado = false;
+  let pasando = false;
+  let dioPistaExtra = false;
+  let errores = 0;
+  let ultimoIntentoVoz = 0;
+  let turnoVoz = 0;
+  let esperandoVoz = false;
+  const MAX_ERRORES = 3;
+  let pistas = new Set();
+  let escritas = [];
+  let avanceTimer = null;
 
   function cancelarAvance() {
-    if (timerAvance) { clearTimeout(timerAvance); timerAvance = null; }
+    if (avanceTimer) { clearTimeout(avanceTimer); avanceTimer = null; }
   }
-  _temporizadores.push({ pausar: cancelarAvance });
-
-  function responder(idx) {
-    if (revelada || idx < 0 || idx >= opciones.length) return;
-    timer.pausar();
-    oido = idx;
-    revelada = true;
-    const correcta = preguntas[i].correcta;
-    if (opciones[idx] === correcta) {
-      if (typeof Sonido100 !== 'undefined') Sonido100.acierto();
-      sumarPuntos(2);
-      avisar('¡Correcto! (+2)');
-    } else {
-      if (typeof Sonido100 !== 'undefined') Sonido100.error();
-      avisar(`Era: ${correcta}`);
-    }
-    render();
+  function soltarTeclas() {
+    document.removeEventListener('keydown', onTecla);
     cancelarAvance();
-    timerAvance = setTimeout(() => {
-      timerAvance = null;
-      i++;
-      if (i < preguntas.length) cargarPregunta();
-      render();
-    }, 1500);
+  }
+  _temporizadores.push({ pausar: soltarTeclas });
+
+  function fotoDe(id) {
+    if (typeof ELENCO === 'undefined') return '';
+    return ELENCO.find(p => p.id === id)?.foto || '';
   }
 
-  // Recibe lo que dijo alguien: "Muérdago", "Tres", o "opción B" / "letra B"
-  function onVoz(texto) {
-    if (!texto || revelada) return;
-    const norm = normalizar100(texto);
-    const letra = norm.match(/(?:opcion|letra)\s+([abcd])\b/);
-    let idx = -1;
-    if (letra) {
-      idx = 'abcd'.indexOf(letra[1]);
-    } else {
-      // Primero chequeo exacto (sirve para opciones cortas como "Dos" o "Tres")
-      idx = opciones.findIndex(o => {
-        const no = normalizar100(o);
-        return norm === no || norm.split(' ').includes(no);
-      });
-      if (idx < 0) idx = buscarRespuesta100(texto, opciones.map(o => ({ texto: o, alias: [] })));
+  function arrancarReloj() {
+    esperandoVoz = false;
+    if (revelada || i >= lista.length) return;
+    if (!timer.corriendo() && timer.restante > 0) timer.iniciar();
+    const b = document.getElementById('t-start');
+    if (b && timer.corriendo()) b.innerHTML = `${icono('pause')}Pausar`;
+    escuchar();
+  }
+
+  function anunciar(v) {
+    const marca = ++turnoVoz;
+    esperandoVoz = true;
+    const texto = `${v.nombre}, respondé. ${textoNivel(v)}. ${v.p}`;
+    const alTerminar = () => {
+      if (marca !== turnoVoz) return;
+      arrancarReloj();
+    };
+    if (typeof decir === 'function') decir(texto, alTerminar);
+    else alTerminar();
+    if (typeof equipoDe !== 'function') return;
+    if (equipoDe(v.quien) >= 0 && typeof elegirJugador === 'function') {
+      elegirJugador(v.quien);
+      return;
     }
-    if (idx >= 0 && idx < opciones.length) responder(idx);
+    if (typeof jugadorEnJuego !== 'undefined' && jugadorEnJuego) {
+      jugadorEnJuego = null;
+      try { sessionStorage.removeItem(CLAVE_JUGADOR); } catch (_) { /* modo privado */ }
+      const host = document.getElementById('tira-jugador');
+      if (host && typeof montarTiraJugadores === 'function') montarTiraJugadores(host);
+    }
+  }
+
+  function pintarReloj(seg) {
+    const el = document.getElementById('t-tiempo');
+    if (el) {
+      el.textContent = seg;
+      el.classList.toggle('urgente', seg > 0 && seg <= 5);
+    }
+    const ley = document.getElementById('t-leyenda');
+    if (ley) ley.textContent = seg <= 0 ? 'tiempo' : 'segundos';
+    if (typeof Sonido100 !== 'undefined') {
+      if (seg === 1) Sonido100.cuenta(true);
+      else if (seg >= 2 && seg <= 5) Sonido100.cuenta(false);
+    }
+    if (seg === 15) soltarUnaLetra();
+  }
+
+  const timer = crearTemporizador(
+    TIEMPO_TRIVIA,
+    pintarReloj,
+    () => {
+      if (revelada || i >= lista.length) return;
+      revelada = true;
+      if (typeof decir === 'function') decir('Se acabó el tiempo.');
+      if (typeof Sonido100 !== 'undefined') Sonido100.error();
+      avisar('Se acabó el tiempo');
+      render(false);
+      programarSiguiente(2200);
+    }
+  );
+
+  function marcarMic() {
+    const b = document.getElementById('t-mic');
+    if (!b) return;
+    const on = Microfono.activo;
+    b.className = `btn ${on ? 'btn-sec' : 'btn-fantasma'}`;
+    b.innerHTML = `${icono(on ? 'mic' : 'mic-off')}${on ? 'Escuchando' : 'Micrófono'}`;
+  }
+
+  function escuchar() {
+    if (revelada || !Microfono.soportado() || Microfono.activo) return;
+    Microfono.iniciar(onVoz, marcarMic);
+  }
+
+  function enfocar() {
+    if (revelada) return;
+    const campo = document.getElementById('caigo-teclado');
+    if (campo && document.activeElement !== campo) campo.focus({ preventScroll: true });
+  }
+
+  function sincronizarTablero() {
+    const letras = letrasDe(lista[i].r);
+    const primero = escritas.findIndex((ch, k) => !pistas.has(k) && !ch);
+    cont.querySelectorAll('.caigo-circulo').forEach((el, k) => {
+      const pista = pistas.has(k);
+      const valor = revelada ? letraCaigo(letras[k]) : (escritas[k] || '');
+      el.textContent = valor;
+      el.dataset.pista = pista ? '1' : '0';
+      el.classList.toggle('on', revelada || pista);
+      el.classList.toggle('pista', pista && !revelada);
+      el.classList.toggle('escrito', !revelada && !pista && !!valor);
+      el.classList.toggle('foco', !revelada && k === primero);
+    });
+  }
+
+  function soltarUnaLetra() {
+    if (revelada || dioPistaExtra || i >= lista.length) return;
+    const letras = letrasDe(lista[i].r);
+    const ocultas = letras.map((_, k) => k).filter(k => !pistas.has(k));
+    if (ocultas.length <= 2) return;
+    dioPistaExtra = true;
+    const k = ocultas[Math.floor(Math.random() * ocultas.length)];
+    pistas.add(k);
+    escritas[k] = letraCaigo(letras[k]);
+    sincronizarTablero();
+    avisar('Cayó otra letra');
+    if (escritas.every(Boolean)) {
+      probarEscrito();
+      return;
+    }
+    const estaba = typeof Microfono !== 'undefined' && Microfono.activo;
+    if (estaba) Microfono.detener();
+    if (typeof decir === 'function') {
+      decir(`Cayó otra letra. La ${nombreLetra(letras[k])}.`, () => {
+        if (estaba && !revelada && !esperandoVoz) escuchar();
+      });
+    }
+  }
+
+  function acertar() {
+    if (revelada) return;
+    timer.pausar();
+    revelada = true;
+    if (!sumado) {
+      sumado = true;
+      if (typeof Sonido100 !== 'undefined') Sonido100.acierto();
+      const pts = puntosTrivia(lista[i]);
+      sumarPuntos(pts);
+      avisar(`¡Correcto! (+${pts})`);
+      if (typeof decir === 'function') decir('Correcto.');
+    }
+    render(false);
+    programarSiguiente(1600);
+  }
+
+  function pintarErrores() {
+    cont.querySelectorAll('#caigo-errores .x').forEach((el, k) => {
+      el.classList.toggle('on', k < errores);
+    });
+  }
+
+  function pareceIntento(texto, pregunta) {
+    if (typeof normalizar100 !== 'function') return false;
+    const dicho = normalizar100(texto);
+    if (dicho.length < 3) return false;
+    const palabras = dicho.split(' ').filter(Boolean);
+    if (!palabras.length || palabras.length > 3) return false;
+    const relleno = new Set(['no', 'si', 'eh', 'ehm', 'este', 'bueno', 'espera', 'ok', 'dale', 'para', 'que', 'no se', 'nose', 'a ver']);
+    if (relleno.has(dicho)) return false;
+    const preg = normalizar100(pregunta);
+    if (preg.includes(dicho)) return false;
+    return true;
+  }
+
+  function fallarIntento() {
+    if (revelada) return;
+    errores += 1;
+    const tab = cont.querySelector('.caigo-tablero');
+    tab?.classList.add('mal');
+    if (typeof Sonido100 !== 'undefined') Sonido100.error();
+    if (errores >= MAX_ERRORES) {
+      timer.pausar();
+      revelada = true;
+      avisar('No contestó bien');
+      if (typeof decir === 'function') decir('No contestó bien.');
+      render(false);
+      programarSiguiente(2200);
+      return;
+    }
+    pintarErrores();
+    avisar(`Mal. Error ${errores} de ${MAX_ERRORES}`);
+    setTimeout(() => {
+      if (revelada) return;
+      escritas = escritas.map((ch, k) => pistas.has(k) ? ch : '');
+      tab?.classList.remove('mal');
+      sincronizarTablero();
+      enfocar();
+    }, 700);
+  }
+
+  function textoEscrito() {
+    let n = 0;
+    return Array.from(lista[i].r).map(ch => {
+      if (/\s/.test(ch)) return ' ';
+      const t = escritas[n] || '';
+      n += 1;
+      return t;
+    }).join('');
+  }
+
+  function probarEscrito() {
+    if (revelada || !escritas.length || escritas.some(ch => !ch)) return;
+    if (dijoLaRespuesta(textoEscrito(), lista[i].r)) acertar();
+    else fallarIntento();
+  }
+
+  function escribir(ch) {
+    if (revelada || !/^[\p{L}\p{N}]$/u.test(ch)) return;
+    const k = escritas.findIndex((letra, idx) => !pistas.has(idx) && !letra);
+    if (k < 0) return;
+    escritas[k] = letraCaigo(ch);
+    sincronizarTablero();
+    if (escritas.every(Boolean)) probarEscrito();
+  }
+
+  function borrarUltima() {
+    if (revelada) return;
+    for (let k = escritas.length - 1; k >= 0; k--) {
+      if (!pistas.has(k) && escritas[k]) {
+        escritas[k] = '';
+        break;
+      }
+    }
+    sincronizarTablero();
+  }
+
+  function onTecla(e) {
+    if (revelada || i >= lista.length) return;
+    if (document.activeElement?.id === 'caigo-teclado') return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Backspace') {
+      e.preventDefault();
+      borrarUltima();
+      return;
+    }
+    if (e.key.length === 1) escribir(e.key);
+  }
+
+  function onVoz(texto) {
+    if (!texto || revelada || i >= lista.length) return;
+    if (dijoLaRespuesta(texto, lista[i].r)) {
+      acertar();
+      return;
+    }
+    if (!pareceIntento(texto, lista[i].p)) return;
+    const ahora = Date.now();
+    if (ahora - ultimoIntentoVoz < 1200) return;
+    ultimoIntentoVoz = ahora;
+    fallarIntento();
   }
 
   function alternarMicrofono() {
     if (Microfono.activo) Microfono.detener();
-    else Microfono.iniciar(onVoz, () => render());
-    render();
+    else escuchar();
+    marcarMic();
+    enfocar();
   }
 
-  const timer = crearTemporizador(
-    TIEMPO,
-    t => { const el = document.getElementById('t-tiempo'); if (el) el.textContent = t; },
-    () => { revelada = true; render(); }
-  );
+  function programarSiguiente(ms) {
+    if (pasando) return;
+    pasando = true;
+    cancelarAvance();
+    avanceTimer = setTimeout(() => {
+      avanceTimer = null;
+      pasando = false;
+      i += 1;
+      if (i < lista.length) {
+        cargarPregunta();
+        render(true);
+      } else render(false);
+    }, ms);
+  }
 
   function cargarPregunta() {
-    opciones = mezclar(preguntas[i].op);
-    oido = -1;
+    cancelarAvance();
+    pasando = false;
     revelada = false;
-    timer.reiniciar(TIEMPO);
+    sumado = false;
+    dioPistaExtra = false;
+    errores = 0;
+    ultimoIntentoVoz = 0;
+    const respuesta = lista[i].r;
+    pistas = pistasCaigo(respuesta);
+    const letras = letrasDe(respuesta);
+    escritas = letras.map((ch, k) => pistas.has(k) ? letraCaigo(ch) : '');
+    timer.reiniciar(TIEMPO_TRIVIA);
   }
 
-  function render() {
-    if (i >= preguntas.length) {
+  function render(conVoz) {
+    if (i >= lista.length) {
+      timer.pausar();
       cont.innerHTML = `
         <div class="tarjeta-grande">
           <div class="tarjeta-icono">${icono('trophy')}</div>
@@ -557,59 +1121,95 @@ function juegoTrivia(cont) {
           <p class="meta">Revisá el marcador de arriba.</p>
           <div class="acciones"><button class="btn btn-oro" id="t-otra">${icono('rotate-ccw')}Jugar de nuevo</button></div>
         </div>`;
-      cont.querySelector('#t-otra').onclick = () => { preguntas.splice(0, preguntas.length, ...mezclar(TRIVIA)); i = 0; cargarPregunta(); render(); };
+      cont.querySelector('#t-otra').onclick = () => {
+        lista = armarRondaTrivia();
+        i = 0;
+        cargarPregunta();
+        render(true);
+      };
       return;
     }
 
-    const correcta = preguntas[i].correcta;
+    const v = lista[i];
+    const foto = fotoDe(v.quien);
+    const seg = timer.restante;
+    if (conVoz) esperandoVoz = true;
+    const leyendo = esperandoVoz && !timer.corriendo();
     cont.innerHTML = `
       <div class="trivia-top">
-        <span class="badge-ronda">${icono('circle-question-mark')}Pregunta ${i + 1} de ${preguntas.length}</span>
-        <span class="tiempo" id="t-tiempo">${timer.restante}</span>
-        <span class="badge-mult">${icono('star')}Vale 2 puntos</span>
+        <span class="badge-ronda">${icono('circle-question-mark')}Pregunta ${i + 1} de ${lista.length}</span>
+        <div class="caigo-reloj">
+          <span class="tiempo${seg > 0 && seg <= 5 ? ' urgente' : ''}" id="t-tiempo">${seg}</span>
+          <span class="caigo-reloj-leyenda" id="t-leyenda">${seg <= 0 ? 'tiempo' : 'segundos'}</span>
+        </div>
+        <span class="badge-mult">${icono('star')}Vale ${puntosTrivia(v)} puntos</span>
       </div>
-      <h2 class="pregunta placa-pregunta">${esc(preguntas[i].p)}</h2>
-      <div class="respuestas">
-        ${opciones.map((o, k) => {
-          let clase = '';
-          if (revelada) clase = o === correcta ? 'correcta' : 'incorrecta';
-          else if (k === oido) clase = 'escuchada';
-          return `<div class="respuesta trivia ${clase}" data-op="${k}" style="cursor:pointer"><span class="num">${'ABCD'[k]}</span>${esc(o)}</div>`;
-        }).join('')}
+      <div class="cancion-quien">
+        ${foto ? `<img src="${foto}" alt="">` : ''}
+        <div>
+          <p class="cancion-nombre">${esc(v.nombre.toUpperCase())}</p>
+          <p class="cancion-adivina">RESPONDÉ</p>
+          <p class="nivel-trivia ${v.nivel === 'dificil' ? 'dificil' : 'facil'}">${esc(textoNivel(v).toUpperCase())}</p>
+        </div>
       </div>
+      <h2 class="pregunta placa-pregunta">${esc(v.p)}</h2>
+      <div class="errores caigo-vidas" id="caigo-errores" aria-label="Errores">
+        ${[0, 1, 2].map(k => `<span class="x${k < errores ? ' on' : ''}">${icono('x')}</span>`).join('')}
+      </div>
+      ${htmlTableroCaigo(v.r, escritas, pistas, revelada)}
       <div class="acciones">
-        <button class="btn btn-fantasma" id="t-revelar" ${revelada ? 'disabled' : ''}>${icono('eye')}Revelar respuesta</button>
-        <button class="btn btn-sec" id="t-start">${icono(timer.corriendo() ? 'pause' : 'timer')}${timer.corriendo() ? 'Pausar' : 'Iniciar ' + TIEMPO + ' s'}</button>
+        <button class="btn btn-sec" id="t-start">${icono(leyendo ? 'volume-2' : timer.corriendo() ? 'pause' : 'timer')}${leyendo ? 'Leyendo' : timer.corriendo() ? 'Pausar' : 'Reanudar'}</button>
         <button class="btn btn-sec" id="t-sig">Siguiente${icono('skip-forward')}</button>
-        <button class="btn ${Microfono.activo ? 'btn-sec' : 'btn-fantasma'}" id="t-mic">${icono(Microfono.activo ? 'mic' : 'mic-off')}Micrófono: ${Microfono.activo ? 'ON' : 'OFF'}</button>
-      </div>
-      <div class="acciones">${htmlPuntos([2])}</div>`;
+        <button class="btn ${Microfono.activo ? 'btn-sec' : 'btn-fantasma'}" id="t-mic">${icono(Microfono.activo ? 'mic' : 'mic-off')}${Microfono.activo ? 'Escuchando' : 'Micrófono'}</button>
+      </div>`;
 
-    cont.querySelectorAll('[data-op]').forEach(el => {
-      el.onclick = () => responder(Number(el.dataset.op));
-    });
-    cont.querySelector('#t-revelar').onclick = () => {
-      cancelarAvance();
-      timer.pausar();
-      revelada = true;
-      render();
-    };
     cont.querySelector('#t-start').onclick = () => {
-      if (timer.corriendo()) timer.pausar(); else timer.iniciar();
-      render();
+      if (revelada) return;
+      if (esperandoVoz && !timer.corriendo()) {
+        arrancarReloj();
+        render(false);
+        return;
+      }
+      if (timer.corriendo()) timer.pausar();
+      else timer.iniciar();
+      render(false);
     };
     cont.querySelector('#t-mic').onclick = alternarMicrofono;
     cont.querySelector('#t-sig').onclick = () => {
       cancelarAvance();
-      i++;
-      if (i < preguntas.length) cargarPregunta();
-      render();
+      pasando = false;
+      i += 1;
+      if (i < lista.length) {
+        cargarPregunta();
+        render(true);
+      } else render(false);
     };
-    conectarPuntos(cont);
+    const campo = cont.querySelector('#caigo-teclado');
+    if (campo) {
+      campo.oninput = () => {
+        const texto = campo.value;
+        campo.value = '';
+        Array.from(texto).forEach(ch => escribir(ch));
+      };
+      campo.onkeydown = (e) => {
+        if (e.key === 'Backspace') {
+          e.preventDefault();
+          borrarUltima();
+        }
+      };
+    }
+    cont.querySelector('.caigo-tablero')?.addEventListener('click', enfocar);
+    marcarMic();
+    if (!revelada) {
+      if (!esperandoVoz) escuchar();
+      enfocar();
+    }
+    if (conVoz) anunciar(v);
   }
 
+  document.addEventListener('keydown', onTecla);
   cargarPregunta();
-  render();
+  render(true);
 }
 
 // ===================================================
