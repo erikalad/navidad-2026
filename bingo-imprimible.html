@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bingo de Nochebuena — 8 Cartones Imprimibles 🎄</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', system-ui, sans-serif;
+      background: #0c1f17;
+      color: #f8fafc;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .barra {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(12,31,23,0.95);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      border-bottom: 2px solid rgba(251,191,36,0.2);
+    }
+
+    .barra h1 {
+      font-size: 1.2rem;
+      font-weight: 900;
+      color: #fbbf24;
+      text-shadow: 0 1px 8px rgba(251,191,36,0.2);
+    }
+
+    .barra-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(.4,0,.2,1);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.2), 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    .btn:hover {
+      filter: brightness(1.1);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 0 rgba(0,0,0,0.15), 0 8px 24px rgba(0,0,0,0.3);
+    }
+
+    .btn:active { transform: translateY(1px); box-shadow: 0 1px 0 rgba(0,0,0,0.2); }
+
+    .btn-primary { background: #fbbf24; color: #000; }
+    .btn-secondary { background: #15803d; color: #fff; }
+
+    .hojas {
+      max-width: 940px;
+      margin: 28px auto;
+      padding: 0 20px 48px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .carton {
+      background: linear-gradient(145deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.03) 100%);
+      border: 1.5px solid rgba(255,255,255,0.1);
+      border-radius: 18px;
+      padding: 18px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+      transition: transform 0.2s;
+    }
+
+    .carton:hover { transform: translateY(-2px); }
+
+    .carton-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid rgba(251,191,36,0.2);
+    }
+
+    .carton-head h2 {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fbbf24;
+    }
+
+    .carton-head span {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: rgba(248,250,252,0.5);
+      background: rgba(255,255,255,0.08);
+      padding: 3px 12px;
+      border-radius: 999px;
+    }
+
+    .celdas {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+    }
+
+    .celda {
+      aspect-ratio: 1;
+      background: rgba(255,255,255,0.88);
+      color: #111;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px;
+      line-height: 1.1;
+      transition: transform 0.15s;
+    }
+
+    .celda:hover { transform: scale(1.05); }
+
+    .celda.libre {
+      background: #ef4444;
+      color: #fff;
+      font-size: 0.8rem;
+      box-shadow: 0 2px 8px rgba(239,68,68,0.3);
+    }
+
+    /* Print styles */
+    @media print {
+      body { background: #fff; color: #000; }
+      .barra { display: none; }
+
+      .hojas {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        gap: 12px;
+      }
+
+      .carton {
+        background: #fff;
+        border: 2px solid #333;
+        border-radius: 10px;
+        padding: 12px;
+      }
+
+      .carton:hover { transform: none; }
+
+      .carton-head {
+        border-bottom-color: #333;
+      }
+
+      .carton-head h2 { color: #111; }
+      .carton-head span { color: #555; background: #eee; }
+
+      .celda {
+        background: #fff;
+        border: 1.5px solid #333;
+      }
+
+      .celda:hover { transform: none; }
+
+      .celda.libre {
+        background: #ef4444;
+        color: #fff;
+        border-color: #ef4444;
+      }
+
+      @page { size: A4 portrait; margin: 8mm; }
+    }
+  </style>
+</head>
+<body>
+  <div class="barra">
+    <h1>🎄 Bingo de Nochebuena — 8 Cartones</h1>
+    <div class="barra-btns">
+      <button class="btn btn-secondary" id="mezclar">🎲 Mezclar</button>
+      <button class="btn btn-primary" id="imprimir">🖨️ Imprimir</button>
+    </div>
+  </div>
+  <div class="hojas" id="hojas"></div>
+
+  <script>
+    const PALABRAS = [
+      'Papá Noel', 'Reno', 'Trineo', 'Chimenea', 'Muérdago', 'Campana', 'Pesebre', 'Estrella',
+      'Regalo', 'Turrón', 'Sidra', 'Pan dulce', 'Ángel', 'Villancico', 'Vela', 'Galletas',
+      'Calcetín', 'Copos de nieve', 'Duende', 'Cascabel', 'Moño', 'Guirnalda', 'Arbolito',
+      'Pavo', 'Vitel toné', 'Champán', 'Bolas', 'Reyes Magos', 'Zanahoria', 'Mantecol',
+    ];
+
+    function mezclar(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function generar() {
+      const cont = document.getElementById('hojas');
+      cont.innerHTML = '';
+      for (let n = 1; n <= 8; n++) {
+        const seleccion = mezclar(PALABRAS).slice(0, 24);
+        seleccion.splice(12, 0, '🎄 LIBRE');
+        const div = document.createElement('div');
+        div.className = 'carton';
+        div.innerHTML = `
+          <div class="carton-head">
+            <h2>🎄 Bingo de Nochebuena</h2>
+            <span>Cartón #${n}</span>
+          </div>
+          <div class="celdas">
+            ${seleccion.map(p => `<div class="celda ${p.includes('LIBRE') ? 'libre' : ''}">${p}</div>`).join('')}
+          </div>`;
+        cont.appendChild(div);
+      }
+    }
+
+    document.getElementById('mezclar').onclick = generar;
+    document.getElementById('imprimir').onclick = () => window.print();
+    generar();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1179 @@
+// ===================================================
+//  100 ARGENTINOS DICEN — Edición Navidad
+//  Juego completo por equipos: Mano a mano, Jugar o Pasar,
+//  escritura con reconocimiento inteligente y sinónimos,
+//  strikes (X), Robo de puntos, Multiplicadores (x1/x2/x3)
+//  y Ronda Final de Dinero Rápido.
+// ===================================================
+
+// ---------- Sonidos (Web Audio API, sin archivos externos) ----------
+const Sonido100 = (() => {
+  let ctx = null;
+  let silenciado = false;
+
+  function obtenerCtx() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function tono(freq, dur, tipo = 'sine', vol = 0.2, delay = 0) {
+    if (silenciado) return;
+    const c = obtenerCtx();
+    if (!c) return;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = tipo;
+    osc.frequency.setValueAtTime(freq, c.currentTime + delay);
+    gain.gain.setValueAtTime(vol, c.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + dur);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(c.currentTime + delay);
+    osc.stop(c.currentTime + delay + dur);
+  }
+
+  return {
+    get silenciado() { return silenciado; },
+    alternar() { silenciado = !silenciado; return silenciado; },
+    acierto() {
+      tono(587.33, 0.14, 'triangle', 0.25, 0);
+      tono(880, 0.28, 'triangle', 0.25, 0.09);
+    },
+    error() {
+      tono(140, 0.45, 'sawtooth', 0.22, 0);
+      tono(115, 0.45, 'sawtooth', 0.18, 0.05);
+    },
+    repetida() {
+      tono(300, 0.12, 'square', 0.12, 0);
+      tono(240, 0.15, 'square', 0.12, 0.13);
+    },
+    victoria() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        tono(f, 0.24, 'triangle', 0.22, i * 0.09);
+      });
+    },
+  };
+})();
+
+// ---------- Matching inteligente de texto en español ----------
+const STOPWORDS_100 = new Set([
+  'el', 'la', 'los', 'las', 'un', 'una', 'unos', 'unas',
+  'de', 'del', 'al', 'a', 'en', 'con', 'por', 'para', 'mi', 'su', 'tu', 'que', 'se', 'lo', 'y', 'o',
+]);
+
+function normalizar100(texto) {
+  return String(texto)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function quitarStopwords(norm) {
+  const palabras = norm.split(' ').filter(p => p && !STOPWORDS_100.has(p));
+  return palabras.length ? palabras.join(' ') : norm;
+}
+
+function levenshtein(a, b) {
+  if (a === b) return 0;
+  if (!a.length) return b.length;
+  if (!b.length) return a.length;
+  const fila = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = i;
+    for (let j = 1; j <= b.length; j++) {
+      const val = a[i - 1] === b[j - 1]
+        ? fila[j - 1]
+        : 1 + Math.min(fila[j - 1], prev, fila[j]);
+      fila[j - 1] = prev;
+      prev = val;
+    }
+    fila[b.length] = prev;
+  }
+  return fila[b.length];
+}
+
+// Palabras clave de una respuesta visible (sin artículos ni palabras cortas)
+function palabrasClave100(norm) {
+  return norm.split(' ').filter(p => p && p.length >= 4 && !STOPWORDS_100.has(p));
+}
+
+// Una palabra dicha cuenta solo si está en la respuesta visible (tolera errores de tipeo y singular/plural)
+function palabraCoincide100(dicha, enRespuesta) {
+  if (dicha === enRespuesta) return true;
+  const largo = Math.max(dicha.length, enRespuesta.length);
+  const tolerancia = largo >= 7 ? 2 : largo >= 5 ? 1 : 0;
+  return tolerancia > 0 && levenshtein(dicha, enRespuesta) <= tolerancia;
+}
+
+// Devuelve el índice de la respuesta cuyo texto visible contiene la palabra dicha, o -1.
+// Los alias ocultos no cuentan: "aplausos" no vale por "Gritos de ¡Feliz Navidad!".
+function buscarRespuesta100(entrada, respuestas) {
+  const entradaNorm = normalizar100(entrada);
+  if (!entradaNorm || entradaNorm.length < 2) return -1;
+  const dichas = palabrasClave100(entradaNorm);
+  if (!dichas.length) return -1;
+
+  let mejorIdx = -1;
+  let mejorAciertos = 0;
+
+  for (let i = 0; i < respuestas.length; i++) {
+    const visibles = palabrasClave100(normalizar100(respuestas[i].texto));
+    let aciertos = 0;
+    for (const d of dichas) {
+      if (visibles.some(v => palabraCoincide100(d, v))) aciertos++;
+    }
+    if (aciertos > mejorAciertos) {
+      mejorAciertos = aciertos;
+      mejorIdx = i;
+    }
+  }
+  return mejorIdx;
+}
+
+// ---------- Banco de 20 preguntas navideñas argentinas (adultos) ----------
+const PREGUNTAS_100 = [
+  {
+    pregunta: 'Algo que no puede faltar en la mesa de Nochebuena argentina',
+    respuestas: [
+      { texto: 'Vitel toné', pts: 28, alias: ['vitel tone', 'viteltone', 'vitel thone', 'bitel tone'] },
+      { texto: 'Asado / Vacío', pts: 21, alias: ['asado', 'vacio', 'parrilla', 'carne', 'costilla', 'tira de asado', 'churrasco'] },
+      { texto: 'Ensalada rusa', pts: 15, alias: ['rusa', 'ensalada', 'papas con mayonesa'] },
+      { texto: 'Pan dulce', pts: 13, alias: ['pandulce', 'panettone', 'panetone'] },
+      { texto: 'Pionono', pts: 9, alias: ['pionono salado', 'arrollado'] },
+      { texto: 'Matambre', pts: 7, alias: ['matambre arrollado', 'matambre relleno', 'matambrito'] },
+      { texto: 'Lechón', pts: 4, alias: ['lechon', 'cerdo', 'chancho', 'cochinillo'] },
+      { texto: 'Lengua a la vinagreta', pts: 3, alias: ['lengua', 'vinagreta'] },
+    ],
+  },
+  {
+    pregunta: 'Una bebida que se toma en las fiestas',
+    respuestas: [
+      { texto: 'Sidra', pts: 31, alias: ['sidra real', 'sidra 1888'] },
+      { texto: 'Fernet', pts: 22, alias: ['fernet con coca', 'branca', 'ferne'] },
+      { texto: 'Champagne / Espumante', pts: 18, alias: ['champagne', 'champan', 'champaña', 'espumante', 'chandon'] },
+      { texto: 'Vino', pts: 12, alias: ['vino tinto', 'vino blanco', 'malbec', 'vinos'] },
+      { texto: 'Cerveza', pts: 8, alias: ['birra', 'cervezas', 'porron'] },
+      { texto: 'Clericó', pts: 5, alias: ['clerico', 'ponche'] },
+      { texto: 'Ananá Fizz', pts: 4, alias: ['anana fizz', 'anana', 'fizz'] },
+    ],
+  },
+  {
+    pregunta: 'Algo dulce de la mesa navideña',
+    respuestas: [
+      { texto: 'Pan dulce', pts: 29, alias: ['pandulce', 'panettone', 'panetone'] },
+      { texto: 'Mantecol', pts: 22, alias: ['nucrem', 'pasta de mani'] },
+      { texto: 'Turrón', pts: 17, alias: ['turron', 'turrones', 'turron de mani', 'turron blando', 'turron duro'] },
+      { texto: 'Garrapiñada', pts: 12, alias: ['garrapinada', 'garrapiñadas', 'mani azucarado'] },
+      { texto: 'Budín', pts: 8, alias: ['budin', 'budin ingles'] },
+      { texto: 'Confites / Maní con chocolate', pts: 6, alias: ['confites', 'mani con chocolate', 'almendras con chocolate', 'pasas con chocolate', 'rocklets'] },
+      { texto: 'Ensalada de frutas', pts: 4, alias: ['ensalada de fruta', 'frutas'] },
+      { texto: 'Helado', pts: 2, alias: ['helados', 'almendrado', 'postre helado'] },
+    ],
+  },
+  {
+    pregunta: 'Un tema de discusión clásico en la mesa familiar de Navidad',
+    respuestas: [
+      { texto: 'Política', pts: 36, alias: ['politica', 'gobierno', 'presidente', 'elecciones', 'economia', 'dolar'] },
+      { texto: 'Fútbol', pts: 21, alias: ['futbol', 'boca', 'river', 'mundial', 'seleccion', 'partido'] },
+      { texto: 'Terrenos / Herencia / Plata', pts: 15, alias: ['terrenos', 'herencia', 'plata', 'dinero', 'la casa de la abuela', 'terreno'] },
+      { texto: 'El aire acondicionado / Calor', pts: 10, alias: ['aire', 'aire acondicionado', 'calor', 'ventilador', 'frio'] },
+      { texto: 'Parejas / Novios', pts: 8, alias: ['pareja', 'parejas', 'novio', 'novia', 'novios', 'ex', 'casamiento'] },
+      { texto: 'La comida / Quién cocina', pts: 6, alias: ['comida', 'quien cocina', 'lavar los platos', 'asado', 'pan dulce con frutas'] },
+      { texto: 'Religión', pts: 4, alias: ['religion', 'iglesia', 'dios'] },
+    ],
+  },
+  {
+    pregunta: 'Un regalo que nadie quiere pero siempre te regalan',
+    respuestas: [
+      { texto: 'Medias', pts: 34, alias: ['media', 'soquetes', 'calcetines'] },
+      { texto: 'Ropa interior / Calzoncillos', pts: 22, alias: ['ropa interior', 'calzoncillos', 'calzoncillo', 'boxer', 'bombacha', 'bombachas', 'tanga'] },
+      { texto: 'Desodorante / Perfume barato', pts: 16, alias: ['desodorante', 'perfume', 'colonia', 'axe', 'jabon', 'crema'] },
+      { texto: 'Taza', pts: 11, alias: ['tazas', 'jarro', 'vaso'] },
+      { texto: 'Adorno / Vela', pts: 8, alias: ['adorno', 'vela', 'velas', 'portarretrato', 'llavero'] },
+      { texto: 'Pantuflas / Ojotas', pts: 5, alias: ['pantuflas', 'pantufla', 'ojotas', 'chancletas'] },
+      { texto: 'Corbata / Pañuelo', pts: 4, alias: ['corbata', 'panuelo', 'pañuelo', 'bufanda'] },
+    ],
+  },
+  {
+    pregunta: 'Algo que hacés el 25 de diciembre',
+    respuestas: [
+      { texto: 'Comer las sobras', pts: 35, alias: ['sobras', 'comer sobras', 'recalentar', 'comer lo que quedo', 'vitel tone', 'sanguchitos'] },
+      { texto: 'Dormir hasta tarde / Siesta', pts: 25, alias: ['dormir', 'siesta', 'descansar', 'levantarse tarde', 'fiaca'] },
+      { texto: 'Ir a la pileta / Playa', pts: 15, alias: ['pileta', 'playa', 'piscina', 'tomar sol', 'nadar'] },
+      { texto: 'Curar la resaca', pts: 10, alias: ['resaca', 'tomar agua', 'ibuprofeno', 'alikal', 'dolor de cabeza'] },
+      { texto: 'Visitar a la otra parte de la familia', pts: 8, alias: ['visitar familia', 'familia', 'suegros', 'abuelos', 'almuerzo familiar'] },
+      { texto: 'Abrir / Probar regalos', pts: 7, alias: ['regalos', 'abrir regalos', 'estrenar'] },
+    ],
+  },
+  {
+    pregunta: 'Una pregunta incómoda que te hacen las tías o abuelas en la cena',
+    respuestas: [
+      { texto: '¿Y el novio / la novia?', pts: 38, alias: ['novio', 'novia', 'pareja', 'cuando te casas', 'estas saliendo con alguien', 'soltero', 'soltera'] },
+      { texto: '¿Cuándo tienen hijos?', pts: 21, alias: ['hijos', 'bebe', 'bebes', 'embarazo', 'nietos', 'para cuando el bebe'] },
+      { texto: '¿Cuándo te recibís?', pts: 15, alias: ['recibis', 'facultad', 'estudios', 'carrera', 'universidad', 'tesis'] },
+      { texto: '¿Estás más gordo/a o flaco/a?', pts: 12, alias: ['gordo', 'gorda', 'flaco', 'flaca', 'peso', 'engordaste', 'adelgazaste'] },
+      { texto: '¿Cómo anda el trabajo / Cuánto ganás?', pts: 9, alias: ['trabajo', 'laburo', 'sueldo', 'plata', 'ganas', 'empleo'] },
+      { texto: '¿Cuándo te mudás solo/a?', pts: 5, alias: ['mudas', 'vivir solo', 'departamento', 'casa propia'] },
+    ],
+  },
+  {
+    pregunta: 'Algo que se escucha a las 12 de la noche del 24',
+    respuestas: [
+      { texto: 'Fuegos artificiales / Cohetes', pts: 34, alias: ['fuegos artificiales', 'cohetes', 'pirotecnia', 'petardos', 'cuetes', 'bombas', 'estruendos'] },
+      { texto: 'Gritos de "¡Feliz Navidad!"', pts: 22, alias: ['feliz navidad', 'gritos', 'saludos', 'aplausos', 'brindis', 'chin chin'] },
+      { texto: 'Descorche de sidra / champagne', pts: 16, alias: ['descorche', 'corcho', 'sidra', 'champagne', 'copas'] },
+      { texto: 'Perros ladrando', pts: 12, alias: ['perros', 'ladridos', 'perro', 'mascotas'] },
+      { texto: 'Música / Cumbia fuerte', pts: 10, alias: ['musica', 'cumbia', 'villancicos', 'cuarteto', 'parlante'] },
+      { texto: 'Bocinas / Alarmas de autos', pts: 6, alias: ['bocinas', 'alarmas', 'autos', 'campanas'] },
+    ],
+  },
+  {
+    pregunta: 'Una excusa para irse temprano de la reunión familiar',
+    respuestas: [
+      { texto: 'Mañana trabajo / Me levanto temprano', pts: 30, alias: ['trabajo', 'laburo', 'me levanto temprano', 'madrugo', 'trabajo manana'] },
+      { texto: 'Me duele la cabeza / la panza', pts: 22, alias: ['dolor de cabeza', 'dolor de panza', 'me siento mal', 'descompuesto', 'enfermo', 'cansado', 'sueno'] },
+      { texto: 'Tengo que ir a lo de la otra familia / suegros', pts: 18, alias: ['otra familia', 'suegros', 'suegra', 'familia de mi pareja', 'otra fiesta', 'amigos'] },
+      { texto: 'Los chicos tienen sueño', pts: 13, alias: ['chicos', 'ninos', 'bebe', 'hijos', 'tienen sueno'] },
+      { texto: 'Vivo lejos / El viaje', pts: 10, alias: ['lejos', 'viaje', 'manejar', 'trafico', 'colectivo', 'uber'] },
+      { texto: 'Dejé al perro solo', pts: 7, alias: ['perro', 'mascota', 'gato', 'animales'] },
+    ],
+  },
+  {
+    pregunta: 'Algo que siempre sale mal o se arruina en Nochebuena',
+    respuestas: [
+      { texto: 'Se corta la luz', pts: 31, alias: ['corte de luz', 'apagon', 'sin luz', 'se corto la luz', 'edesur', 'edenor'] },
+      { texto: 'Llueve / Se larga la tormenta', pts: 23, alias: ['lluvia', 'llueve', 'tormenta', 'se larga a llover', 'mal clima', 'meter la mesa'] },
+      { texto: 'Se acaba el hielo', pts: 15, alias: ['sin hielo', 'falta hielo', 'se termino el hielo', 'bebida caliente'] },
+      { texto: 'Se quema o se pasa la comida', pts: 12, alias: ['se quema la comida', 'comida quemada', 'se paso la comida', 'asado quemado', 'asado crudo', 'comida cruda', 'comida salada', 'se quema'] },
+      { texto: 'Alguien se pelea / Discusión', pts: 10, alias: ['pelea', 'discusion', 'se pelean', 'discusion familiar', 'tio borracho'] },
+      { texto: 'Se rompe una copa o vaso', pts: 5, alias: ['se rompe copa', 'se rompe vaso', 'copa rota', 'vaso roto', 'se rompe plato', 'se rompe algo'] },
+      { texto: 'Se acaba la bebida', pts: 4, alias: ['sin bebida', 'falta bebida', 'se acaba el alcohol', 'sin alcohol', 'falta alcohol', 'se termino la bebida', 'se acabo el fernet', 'se acabo la sidra'] },
+    ],
+  },
+  {
+    pregunta: 'Algo que hacés a último momento el 24 a la tarde',
+    respuestas: [
+      { texto: 'Comprar los regalos', pts: 36, alias: ['regalos', 'comprar regalos', 'shopping', 'regalo'] },
+      { texto: 'Comprar hielo', pts: 20, alias: ['hielo', 'buscar hielo'] },
+      { texto: 'Ir al supermercado / Comprar bebida', pts: 16, alias: ['supermercado', 'super', 'compras', 'bebida', 'almacen', 'panaderia'] },
+      { texto: 'Cocinar / Preparar la comida', pts: 12, alias: ['cocinar', 'comida', 'ensalada', 'vitel tone', 'prender el fuego'] },
+      { texto: 'Envolver los regalos', pts: 9, alias: ['envolver', 'papel', 'moño', 'tarjetas'] },
+      { texto: 'Bañarse / Elegir la ropa', pts: 7, alias: ['banarse', 'ducharse', 'ropa', 'planchar', 'arreglarse', 'peluqueria'] },
+    ],
+  },
+  {
+    pregunta: 'Una película clásica para ver en Navidad',
+    respuestas: [
+      { texto: 'Mi pobre angelito (Solo en casa)', pts: 38, alias: ['mi pobre angelito', 'solo en casa', 'home alone', 'kevin'] },
+      { texto: 'El Grinch', pts: 25, alias: ['grinch'] },
+      { texto: 'Duro de matar', pts: 12, alias: ['duro de matar', 'die hard', 'bruce willis'] },
+      { texto: 'El expreso polar', pts: 9, alias: ['expreso polar', 'polar express'] },
+      { texto: 'Elf (El duende)', pts: 7, alias: ['elf', 'duende', 'will ferrell'] },
+      { texto: 'El regalo prometido', pts: 5, alias: ['regalo prometido', 'turbo man', 'schwarzenegger'] },
+      { texto: 'El extraño mundo de Jack', pts: 4, alias: ['jack', 'extrano mundo de jack', 'pesadilla antes de navidad'] },
+    ],
+  },
+  {
+    pregunta: 'Algo que siempre sobra después de Navidad',
+    respuestas: [
+      { texto: 'Pan dulce', pts: 32, alias: ['pandulce', 'pan dulce con frutas'] },
+      { texto: 'Turrón / Garrapiñada', pts: 20, alias: ['turron', 'garrapinada', 'confites', 'mesa dulce'] },
+      { texto: 'Vitel toné', pts: 16, alias: ['vitel tone', 'viteltone'] },
+      { texto: 'Ensalada rusa', pts: 14, alias: ['rusa', 'ensalada'] },
+      { texto: 'Sidra', pts: 10, alias: ['sidra', 'champagne', 'bebida'] },
+      { texto: 'Asado / Carne', pts: 8, alias: ['asado', 'carne', 'lechon', 'pollo', 'matambre'] },
+    ],
+  },
+  {
+    pregunta: 'Un deseo clásico al brindar en las fiestas',
+    respuestas: [
+      { texto: 'Salud', pts: 39, alias: ['salud', 'estar sanos'] },
+      { texto: 'Dinero / Plata', pts: 24, alias: ['dinero', 'plata', 'guita', 'prosperidad', 'economia'] },
+      { texto: 'Amor', pts: 16, alias: ['amor', 'pareja', 'familia'] },
+      { texto: 'Trabajo', pts: 11, alias: ['trabajo', 'laburo', 'empleo'] },
+      { texto: 'Paz', pts: 6, alias: ['paz', 'tranquilidad'] },
+      { texto: 'Viajar', pts: 4, alias: ['viajar', 'viajes', 'vacaciones'] },
+    ],
+  },
+  {
+    pregunta: 'Algo que se cuelga o pone en el arbolito de Navidad',
+    respuestas: [
+      { texto: 'Bolas / Esferas', pts: 32, alias: ['bolas', 'esferas', 'pelotitas', 'bochas', 'adornos'] },
+      { texto: 'Luces', pts: 28, alias: ['luces', 'lucecitas', 'guirnalda de luces', 'focos'] },
+      { texto: 'Estrella (en la punta)', pts: 18, alias: ['estrella', 'punta'] },
+      { texto: 'Guirnalda / Boa', pts: 10, alias: ['guirnalda', 'boa', 'cinta', 'espumillon'] },
+      { texto: 'Moños', pts: 6, alias: ['monos', 'moño', 'lazos'] },
+      { texto: 'Campanas / Bastones / Ángel', pts: 6, alias: ['campanas', 'campana', 'bastones', 'angel', 'pesebre', 'papa noel'] },
+    ],
+  },
+  {
+    pregunta: 'Música o género que suena en la fiesta después de las 12',
+    respuestas: [
+      { texto: 'Cumbia', pts: 36, alias: ['cumbia', 'los palmeras', 'damas gratis', 'gilda', 'cumbia vieja'] },
+      { texto: 'Cuarteto', pts: 22, alias: ['cuarteto', 'rodrigo', 'la mona', 'luck ra', 'la konga'] },
+      { texto: 'Reggaetón / Cachengue', pts: 16, alias: ['reggaeton', 'regueton', 'cachengue', 'trap', 'rkt', 'cumbia 420'] },
+      { texto: 'Rock nacional', pts: 11, alias: ['rock', 'rock nacional', 'soda stereo', 'redondos', 'charly'] },
+      { texto: 'Clásicos de los 80 / 90 / Pop', pts: 9, alias: ['80', '90', 'pop', 'disco', 'retro', 'luis miguel', 'chayanne'] },
+      { texto: 'Villancicos', pts: 6, alias: ['villancicos', 'mariah carey', 'michael buble', 'navidad'] },
+    ],
+  },
+  {
+    pregunta: 'Algo que te hace dar cuenta de que "ya estás grande" en Navidad',
+    respuestas: [
+      { texto: 'Te alegrás cuando te regalan medias o ropa', pts: 30, alias: ['medias', 'ropa', 'te alegras por medias', 'electrodomesticos', 'tupper'] },
+      { texto: 'Tenés que comprar / pagar los regalos vos', pts: 25, alias: ['comprar regalos', 'pagar', 'gastar plata', 'poner plata', 'hacer regalos'] },
+      { texto: 'Te da sueño temprano / Querés irte a dormir', pts: 18, alias: ['sueno', 'dormir', 'cansado', 'irse temprano', 'acostarse'] },
+      { texto: 'Te toca cocinar o lavar los platos', pts: 14, alias: ['cocinar', 'lavar', 'limpiar', 'organizar', 'hacer el asado'] },
+      { texto: 'Ya no recibís regalos (o recibís menos)', pts: 8, alias: ['no recibis regalos', 'menos regalos', 'sin regalos', 'no te dan plata'] },
+      { texto: 'Te sentás en la mesa de los grandes', pts: 5, alias: ['mesa de los grandes', 'mesa grande', 'disfrazarte de papa noel'] },
+    ],
+  },
+  {
+    pregunta: 'Un personaje famoso de la Navidad',
+    respuestas: [
+      { texto: 'Papá Noel / Santa Claus', pts: 40, alias: ['papa noel', 'santa', 'santa claus', 'san nicolas'] },
+      { texto: 'El Grinch', pts: 22, alias: ['grinch'] },
+      { texto: 'Los Reyes Magos', pts: 14, alias: ['reyes magos', 'reyes', 'melchor', 'gaspar', 'baltasar'] },
+      { texto: 'Rodolfo el reno', pts: 10, alias: ['rodolfo', 'reno', 'renos', 'rudolph'] },
+      { texto: 'Los duendes / Elfos', pts: 8, alias: ['duendes', 'duende', 'elfos', 'elfo'] },
+      { texto: 'El Niño Jesús / Pesebre', pts: 6, alias: ['jesus', 'nino jesus', 'nino dios', 'maria', 'jose', 'angel'] },
+    ],
+  },
+  {
+    pregunta: 'Un lugar donde la gente pasa Nochebuena además de su casa',
+    respuestas: [
+      { texto: 'Casa de los abuelos / padres', pts: 36, alias: ['abuelos', 'padres', 'mama', 'papa', 'suegros', 'familia', 'tios'] },
+      { texto: 'La playa / La costa', pts: 22, alias: ['playa', 'costa', 'mar del plata', 'pinamar', 'brasil', 'mar'] },
+      { texto: 'Quinta / Campo', pts: 16, alias: ['quinta', 'campo', 'casa quinta', 'country', 'pueblo'] },
+      { texto: 'Quincho / Club', pts: 11, alias: ['quincho', 'club', 'salon', 'sum'] },
+      { texto: 'Restaurante / Hotel', pts: 9, alias: ['restaurante', 'hotel', 'bar', 'afuera'] },
+      { texto: 'De viaje / En el exterior', pts: 6, alias: ['viaje', 'exterior', 'europa', 'avion', 'montana', 'bariloche'] },
+    ],
+  },
+  {
+    pregunta: 'Algo que se le deja a Papá Noel o a los Reyes Magos',
+    respuestas: [
+      { texto: 'Pasto', pts: 30, alias: ['pasto', 'cesped', 'hierba'] },
+      { texto: 'Agua', pts: 24, alias: ['agua', 'vaso de agua', 'balde'] },
+      { texto: 'Galletitas', pts: 18, alias: ['galletitas', 'galletas', 'cookies', 'pan dulce'] },
+      { texto: 'Leche', pts: 13, alias: ['leche', 'vaso de leche'] },
+      { texto: 'Zapatos / Cartita', pts: 9, alias: ['zapatos', 'zapatillas', 'carta', 'cartita'] },
+      { texto: 'Sidra / Vino / Copa', pts: 6, alias: ['sidra', 'vino', 'fernet', 'champagne', 'zanahoria', 'zanahorias'] },
+    ],
+  },
+];
+
+// ---------- Preguntas para Dinero Rápido (Ronda Final) ----------
+const DINERO_RAPIDO_100 = [
+  {
+    pregunta: 'Un gusto clásico de helado para el postre navideño',
+    respuestas: [
+      { texto: 'Dulce de leche', pts: 38, alias: ['dulce de leche', 'ddl', 'dulce de leche granizado'] },
+      { texto: 'Chocolate', pts: 24, alias: ['chocolate', 'choco'] },
+      { texto: 'Frutilla', pts: 15, alias: ['frutilla', 'frutilla a la crema'] },
+      { texto: 'Limón', pts: 12, alias: ['limon'] },
+      { texto: 'Vainilla / Americana', pts: 11, alias: ['vainilla', 'americana', 'crema americana', 'tramontana', 'menta'] },
+    ],
+  },
+  {
+    pregunta: 'Algo de color rojo típico de Navidad',
+    respuestas: [
+      { texto: 'Traje de Papá Noel', pts: 42, alias: ['papa noel', 'traje', 'gorro', 'santa'] },
+      { texto: 'Bolas / Adornos del árbol', pts: 22, alias: ['bolas', 'esferas', 'adornos', 'mono', 'moño'] },
+      { texto: 'La nariz de Rodolfo', pts: 14, alias: ['nariz', 'rodolfo', 'reno'] },
+      { texto: 'Vino tinto / Manteles / Velas', pts: 12, alias: ['vino', 'mantel', 'vela', 'velas', 'ropa interior', 'bombacha'] },
+      { texto: 'Regalos / Papel', pts: 10, alias: ['regalo', 'regalos', 'papel', 'cinta'] },
+    ],
+  },
+  {
+    pregunta: 'Un corte de carne para el asado de Nochebuena',
+    respuestas: [
+      { texto: 'Vacío', pts: 36, alias: ['vacio'] },
+      { texto: 'Asado / Costilla', pts: 28, alias: ['asado', 'costilla', 'tira', 'tira de asado'] },
+      { texto: 'Matambre / Bondiola', pts: 18, alias: ['matambre', 'bondiola', 'matambrito'] },
+      { texto: 'Chorizo / Morcilla', pts: 12, alias: ['chorizo', 'chori', 'morcilla', 'achuras', 'molleja'] },
+      { texto: 'Pollo / Lechón', pts: 6, alias: ['pollo', 'lechon', 'entrana', 'entraña', 'colita'] },
+    ],
+  },
+  {
+    pregunta: 'Algo que hacés antes de sentarte a cenar el 24',
+    respuestas: [
+      { texto: 'Picar / Comer picada', pts: 34, alias: ['picada', 'picar', 'salame', 'queso', 'mani', 'papas fritas'] },
+      { texto: 'Tomar algo (Fernet / Cerveza)', pts: 26, alias: ['tomar', 'fernet', 'cerveza', 'aperitivo', 'vermut', 'vino', 'trago'] },
+      { texto: 'Armar la mesa', pts: 18, alias: ['mesa', 'armar la mesa', 'poner la mesa', 'sillas'] },
+      { texto: 'Bañarse / Cambiarse', pts: 13, alias: ['banarse', 'ducharse', 'cambiarse', 'vestirse', 'arreglarse'] },
+      { texto: 'Sacarse fotos / Saludar', pts: 9, alias: ['fotos', 'foto', 'saludar', 'mandar mensajes', 'whatsapp'] },
+    ],
+  },
+  {
+    pregunta: 'Algo que la gente tira o guarda después de abrir los regalos',
+    respuestas: [
+      { texto: 'Papel de regalo', pts: 45, alias: ['papel', 'papel de regalo', 'envoltorio'] },
+      { texto: 'Bolsas', pts: 24, alias: ['bolsa', 'bolsas'] },
+      { texto: 'Cajas', pts: 15, alias: ['caja', 'cajas', 'carton'] },
+      { texto: 'Moños / Cintas', pts: 10, alias: ['mono', 'moño', 'monos', 'cinta', 'cintas'] },
+      { texto: 'Ticket de cambio / Tarjeta', pts: 6, alias: ['ticket', 'cambio', 'tarjeta', 'etiqueta'] },
+    ],
+  },
+  {
+    pregunta: 'Una fruta que se come en las fiestas',
+    respuestas: [
+      { texto: 'Durazno', pts: 28, alias: ['durazno', 'duraznos'] },
+      { texto: 'Cereza / Frutilla', pts: 24, alias: ['cereza', 'cerezas', 'frutilla', 'frutillas'] },
+      { texto: 'Ananá / Melón / Sandía', pts: 22, alias: ['anana', 'pina', 'piña', 'melon', 'sandia'] },
+      { texto: 'Uva', pts: 16, alias: ['uva', 'uvas'] },
+      { texto: 'Manzana / Banana / Naranja', pts: 10, alias: ['manzana', 'banana', 'naranja', 'kiwi'] },
+    ],
+  },
+  {
+    pregunta: 'Algo que siempre se pide prestado al vecino o familiar el 24',
+    respuestas: [
+      { texto: 'Sillas / Mesa', pts: 38, alias: ['sillas', 'silla', 'mesa', 'tablones', 'banquetas'] },
+      { texto: 'Hielo', pts: 26, alias: ['hielo', 'conservadora'] },
+      { texto: 'Copas / Vasos / Platos', pts: 18, alias: ['copas', 'vasos', 'platos', 'cubiertos', 'fuentes'] },
+      { texto: 'Carbón / Parrilla', pts: 10, alias: ['carbon', 'lena', 'leña', 'parrilla', 'encendedor'] },
+      { texto: 'Parlante / Alargue', pts: 8, alias: ['parlante', 'alargue', 'zapatilla', 'sal', 'limon'] },
+    ],
+  },
+  {
+    pregunta: 'Un ingrediente que divide opiniones en la mesa navideña',
+    respuestas: [
+      { texto: 'Frutas abrillantadas / Pasas de uva', pts: 48, alias: ['frutas abrillantadas', 'fruta abrillantada', 'pasas', 'pasas de uva', 'frutas confitadas', 'pan dulce con frutas'] },
+      { texto: 'Anchoas / Alcaparras', pts: 20, alias: ['anchoas', 'alcaparras', 'salsa del vitel tone'] },
+      { texto: 'Aceitunas', pts: 14, alias: ['aceitunas', 'aceituna'] },
+      { texto: 'Mayonesa / Arvejas', pts: 11, alias: ['mayonesa', 'arvejas', 'remolacha', 'cebolla'] },
+      { texto: 'Agridulce (manzana/ananá con carne)', pts: 7, alias: ['agridulce', 'anana', 'manzana', 'ciruela'] },
+    ],
+  },
+];
+
+// ---------- Overlay de X roja gigante ----------
+function mostrarCruzGigante(cantidad = 1, textoExtra = '') {
+  document.querySelectorAll('.overlay-x100').forEach(e => e.remove());
+  const ov = document.createElement('div');
+  ov.className = 'overlay-x100';
+  const cruces = icono('x').repeat(Math.max(1, Math.min(3, cantidad)));
+  ov.innerHTML = `
+    <div class="x-gigante-caja">
+      <div class="x-gigante">${cruces}</div>
+      ${textoExtra ? `<div class="x-gigante-texto">${esc(textoExtra)}</div>` : ''}
+    </div>`;
+  document.body.appendChild(ov);
+  setTimeout(() => ov.remove(), 1100);
+}
+
+// ===================================================
+//  MOTOR PRINCIPAL DEL JUEGO
+// ===================================================
+function juego100(cont) {
+  const MULTIPLICADORES = [1, 1, 2, 3]; // Ronda 1 x1, Ronda 2 x1, Ronda 3 x2, Ronda 4 x3
+
+  let mazo = mezclar(PREGUNTAS_100);
+  let rondaNum = 1; // 1..4 (y sigue en x3 si quieren jugar más)
+  let eqA = 0;
+  let eqB = equipos.length > 1 ? 1 : 0;
+
+  // Estado de la ronda actual
+  let preguntaActual = null;
+  let reveladas = new Set();
+  let recienRevelada = -1;
+  let errores = 0;
+  let pozoBase = 0; // suma sin multiplicar
+  let intentosFallidos = [];
+  let modoConductor = false;
+  let mensajeEstado = '';
+
+  // Fases: 'mano' | 'decidir' | 'jugando' | 'robo' | 'fin_ronda' | 'dinero_rapido'
+  let fase = 'mano';
+  let turnoMano = 0; // índice de equipo que responde en mano a mano
+  let manoPrimerEq = -1;
+  let manoPrimerIdx = -1; // índice de respuesta que acertó el primero (-1 si falló)
+  let manoIntentos = 0;
+
+  let equipoControl = 0; // equipo dueño de la ronda
+  let ganadorRonda = -1;
+  let puntosGanadosRonda = 0;
+  let motivoFin = '';
+
+  // Estado de Dinero Rápido
+  let dr = null;
+
+  // ---------- Micrófono: cada frase reconocida entra como si la hubieran escrito ----------
+  function onVozFinal(texto) {
+    if (!texto) return;
+    if (fase === 'dinero_rapido') {
+      if (dr && dr.etapa === 'turno') enviarRespuestaDR(texto);
+      return;
+    }
+    procesarRespuesta(texto);
+  }
+
+  function alternarMicrofono() {
+    if (Microfono.activo) Microfono.detener();
+    else Microfono.iniciar(onVozFinal, () => render());
+    render();
+  }
+
+  function asegurarEquiposValidos() {
+    if (eqA >= equipos.length) eqA = 0;
+    if (eqB >= equipos.length) eqB = equipos.length > 1 ? (eqA === 0 ? 1 : 0) : 0;
+    if (equipos.length > 1 && eqA === eqB) eqB = (eqA + 1) % equipos.length;
+  }
+
+  function nombreEq(idx) {
+    return equipos[idx]?.nombre || 'Equipo';
+  }
+
+  function otroEq(idx) {
+    if (equipos.length < 2) return idx;
+    return idx === eqA ? eqB : eqA;
+  }
+
+  function multiplicador() {
+    return MULTIPLICADORES[Math.min(rondaNum - 1, MULTIPLICADORES.length - 1)];
+  }
+
+  function pozoTotal() {
+    return pozoBase * multiplicador();
+  }
+
+  function nuevaRonda(avanzarNumero = false) {
+    asegurarEquiposValidos();
+    if (avanzarNumero) rondaNum++;
+    if (mazo.length === 0) mazo = mezclar(PREGUNTAS_100);
+    preguntaActual = mazo.shift();
+    reveladas = new Set();
+    recienRevelada = -1;
+    errores = 0;
+    pozoBase = 0;
+    intentosFallidos = [];
+    mensajeEstado = '';
+    ganadorRonda = -1;
+    puntosGanadosRonda = 0;
+    motivoFin = '';
+
+    // Si solo hay 1 equipo, arranca directo a jugar
+    if (equipos.length < 2) {
+      fase = 'jugando';
+      equipoControl = 0;
+    } else {
+      fase = 'mano';
+      turnoMano = rondaNum % 2 === 1 ? eqA : eqB;
+      manoPrimerEq = -1;
+      manoPrimerIdx = -1;
+      manoIntentos = 0;
+    }
+    render();
+    enfocarInput();
+  }
+
+  function enfocarInput() {
+    setTimeout(() => {
+      const inp = cont.querySelector('#c100-input');
+      if (inp && !inp.disabled) inp.focus();
+    }, 30);
+  }
+
+  function revelarTarjeta(idx) {
+    if (reveladas.has(idx)) return false;
+    reveladas.add(idx);
+    recienRevelada = idx;
+    pozoBase += preguntaActual.respuestas[idx].pts;
+    return true;
+  }
+
+  function cerrarRonda(ganadorIdx, motivo) {
+    fase = 'fin_ronda';
+    ganadorRonda = ganadorIdx;
+    puntosGanadosRonda = pozoTotal();
+    motivoFin = motivo;
+    if (puntosGanadosRonda > 0) {
+      sumarPuntos(puntosGanadosRonda, ganadorIdx);
+    }
+    Sonido100.victoria();
+    render();
+  }
+
+  function procesarRespuesta(textoCrudo) {
+    const texto = textoCrudo.trim();
+    if (!texto) return;
+
+    const idx = buscarRespuesta100(texto, preguntaActual.respuestas);
+    recienRevelada = -1;
+
+    // --- FASE MANO A MANO ---
+    if (fase === 'mano') {
+      if (idx >= 0 && reveladas.has(idx)) {
+        Sonido100.repetida();
+        mensajeEstado = `“${texto}” ya está en el tablero. Probá con otra.`;
+        render();
+        enfocarInput();
+        return;
+      }
+
+      if (manoIntentos === 0) {
+        manoPrimerEq = turnoMano;
+        manoIntentos = 1;
+        if (idx >= 0) {
+          revelarTarjeta(idx);
+          Sonido100.acierto();
+          manoPrimerIdx = idx;
+          if (idx === 0) {
+            // Sacó la #1: gana el mano a mano automáticamente
+            equipoControl = turnoMano;
+            fase = 'decidir';
+            mensajeEstado = `¡${nombreEq(turnoMano)} acertó la #1 (${preguntaActual.respuestas[0].texto})! Elige si juega o pasa.`;
+          } else {
+            turnoMano = otroEq(turnoMano);
+            mensajeEstado = `¡Bien! Ahora ${nombreEq(turnoMano)} debe superar la #${idx + 1}.`;
+          }
+        } else {
+          Sonido100.error();
+          mostrarCruzGigante(1, '¡No está!');
+          manoPrimerIdx = -1;
+          intentosFallidos.push(texto);
+          turnoMano = otroEq(turnoMano);
+          mensajeEstado = `“${texto}” no está. Oportunidad para ${nombreEq(turnoMano)}.`;
+        }
+        render();
+        enfocarInput();
+        return;
+      }
+
+      // Segundo turno del mano a mano (o desempate si ambos fallaron)
+      if (idx >= 0) {
+        revelarTarjeta(idx);
+        Sonido100.acierto();
+        if (manoPrimerIdx === -1 || idx < manoPrimerIdx) {
+          // Superó al primero (o el primero había fallado)
+          equipoControl = turnoMano;
+          fase = 'decidir';
+          mensajeEstado = `¡${nombreEq(turnoMano)} ganó el mano a mano con la #${idx + 1}! Elige si juega o pasa.`;
+        } else {
+          // No superó al primero -> gana el primero
+          equipoControl = manoPrimerEq;
+          fase = 'decidir';
+          mensajeEstado = `La #${idx + 1} no supera la #${manoPrimerIdx + 1}. ¡${nombreEq(manoPrimerEq)} gana el mano a mano!`;
+        }
+      } else {
+        Sonido100.error();
+        mostrarCruzGigante(1, '¡No está!');
+        intentosFallidos.push(texto);
+        if (manoPrimerIdx >= 0) {
+          // El primero había acertado y el segundo falló -> gana el primero
+          equipoControl = manoPrimerEq;
+          fase = 'decidir';
+          mensajeEstado = `“${texto}” no está. ¡${nombreEq(manoPrimerEq)} gana el mano a mano!`;
+        } else {
+          // Ambos fallaron -> vuelve al otro equipo hasta que alguien acierte
+          turnoMano = otroEq(turnoMano);
+          manoIntentos = 0;
+          mensajeEstado = `Nadie acertó todavía. Vuelve a intentar ${nombreEq(turnoMano)}.`;
+        }
+      }
+      render();
+      enfocarInput();
+      return;
+    }
+
+    // --- FASE RONDA EN JUEGO ---
+    if (fase === 'jugando') {
+      if (idx >= 0 && reveladas.has(idx)) {
+        Sonido100.repetida();
+        mensajeEstado = `“${texto}” ya fue dicha. ¡Probá con otra!`;
+        render();
+        enfocarInput();
+        return;
+      }
+
+      if (idx >= 0) {
+        revelarTarjeta(idx);
+        Sonido100.acierto();
+        mensajeEstado = `¡Correcto! ${preguntaActual.respuestas[idx].texto} (+${preguntaActual.respuestas[idx].pts * multiplicador()} pts al pozo)`;
+        if (reveladas.size === preguntaActual.respuestas.length) {
+          cerrarRonda(equipoControl, `¡Tablero completo! ${nombreEq(equipoControl)} se lleva el pozo.`);
+          return;
+        }
+      } else {
+        errores++;
+        intentosFallidos.push(texto);
+        Sonido100.error();
+        mostrarCruzGigante(errores, errores >= 3 ? '¡3 errores!' : `Error ${errores} de 3`);
+        if (errores >= 3) {
+          if (equipos.length < 2) {
+            cerrarRonda(equipoControl, `Se acumularon 3 errores. ${nombreEq(equipoControl)} se queda con lo sumado.`);
+            return;
+          }
+          fase = 'robo';
+          mensajeEstado = `¡3 X para ${nombreEq(equipoControl)}! ${nombreEq(otroEq(equipoControl))} tiene 1 intento para ROBAR ${pozoTotal()} pts.`;
+        } else {
+          mensajeEstado = `“${texto}” no está en el tablero (${errores}/3 X).`;
+        }
+      }
+      render();
+      enfocarInput();
+      return;
+    }
+
+    // --- FASE ROBO ---
+    if (fase === 'robo') {
+      if (idx >= 0 && reveladas.has(idx)) {
+        Sonido100.repetida();
+        mensajeEstado = `“${texto}” ya está revelada. Digan una que falte para el robo.`;
+        render();
+        enfocarInput();
+        return;
+      }
+
+      const ladron = otroEq(equipoControl);
+      if (idx >= 0) {
+        revelarTarjeta(idx);
+        cerrarRonda(ladron, `¡Robo exitoso! ${nombreEq(ladron)} acertó “${preguntaActual.respuestas[idx].texto}” y se llevó ${pozoTotal()} pts.`);
+      } else {
+        intentosFallidos.push(texto);
+        Sonido100.error();
+        mostrarCruzGigante(1, '¡Robo fallido!');
+        cerrarRonda(equipoControl, `“${texto}” no estaba. ¡${nombreEq(equipoControl)} defiende y se lleva ${pozoTotal()} pts!`);
+      }
+    }
+  }
+
+  // ===================================================
+  //  DINERO RÁPIDO (RONDA FINAL)
+  // ===================================================
+  function iniciarDineroRapido() {
+    const pregs = mezclar(DINERO_RAPIDO_100).slice(0, 5);
+    dr = {
+      preguntas: pregs,
+      jugador: 1, // 1 o 2
+      etapa: 'intro', // intro | turno | pausa_j2 | resultado
+      idx: 0,
+      respJ1: [], // { texto, matchIdx, pts }
+      respJ2: [],
+      tiempo: 20,
+      timer: null,
+      aviso: '',
+    };
+    fase = 'dinero_rapido';
+    render();
+  }
+
+  function iniciarTurnoDR() {
+    const segs = dr.jugador === 1 ? 20 : 25;
+    dr.idx = 0;
+    dr.etapa = 'turno';
+    dr.aviso = '';
+    if (dr.timer) dr.timer.pausar();
+    dr.timer = crearTemporizador(
+      segs,
+      t => {
+        dr.tiempo = t;
+        const el = document.getElementById('dr-tiempo');
+        if (el) el.textContent = t;
+      },
+      () => finalizarTurnoDR()
+    );
+    dr.tiempo = segs;
+    dr.timer.iniciar();
+    render();
+    enfocarInput();
+  }
+
+  function finalizarTurnoDR() {
+    if (dr.timer) dr.timer.pausar();
+    const lista = dr.jugador === 1 ? dr.respJ1 : dr.respJ2;
+    while (lista.length < 5) {
+      lista.push({ texto: '—', matchIdx: -1, pts: 0 });
+    }
+    if (dr.jugador === 1) {
+      dr.etapa = 'pausa_j2';
+      dr.jugador = 2;
+    } else {
+      dr.etapa = 'resultado';
+      const total = totalDR();
+      if (total >= 200) Sonido100.victoria();
+    }
+    render();
+  }
+
+  function enviarRespuestaDR(textoCrudo) {
+    const texto = textoCrudo.trim();
+    const p = dr.preguntas[dr.idx];
+    const matchIdx = texto ? buscarRespuesta100(texto, p.respuestas) : -1;
+
+    // Si es Jugador 2 y repitió la misma respuesta que Jugador 1 -> chicharra!
+    if (dr.jugador === 2 && matchIdx >= 0 && dr.respJ1[dr.idx]?.matchIdx === matchIdx) {
+      Sonido100.repetida();
+      dr.aviso = '¡Repetida! El Jugador 1 ya dijo eso. ¡Decí otra!';
+      render();
+      enfocarInput();
+      return;
+    }
+
+    const pts = matchIdx >= 0 ? p.respuestas[matchIdx].pts : 0;
+    const registro = {
+      texto: matchIdx >= 0 ? p.respuestas[matchIdx].texto : (texto || 'Paso'),
+      matchIdx,
+      pts,
+    };
+
+    if (dr.jugador === 1) dr.respJ1.push(registro);
+    else dr.respJ2.push(registro);
+
+    dr.aviso = '';
+    dr.idx++;
+    if (dr.idx >= 5) {
+      finalizarTurnoDR();
+    } else {
+      render();
+      enfocarInput();
+    }
+  }
+
+  function totalDR() {
+    const s1 = dr.respJ1.reduce((a, b) => a + b.pts, 0);
+    const s2 = dr.respJ2.reduce((a, b) => a + b.pts, 0);
+    return s1 + s2;
+  }
+
+  function renderDineroRapido() {
+    if (dr.etapa === 'intro') {
+      cont.innerHTML = `
+        <div class="panel c100-dr-panel">
+          <div class="tarjeta-icono">${icono('zap')}</div>
+          <h2 class="pregunta">Dinero Rápido — Ronda Final</h2>
+          <p class="meta">Dos personas del equipo ganador juegan por separado contra el reloj.</p>
+          <p class="meta"><strong>Jugador 1</strong> tiene <strong>20 segundos</strong> para responder 5 preguntas.<br>
+          <strong>Jugador 2</strong> (sin mirar antes) tiene <strong>25 segundos</strong> para las mismas 5, sin repetir respuestas.</p>
+          <p class="meta">Si entre los dos suman <strong>200 puntos o más</strong>, ¡ganan el bonus de +200 pts!</p>
+          <div class="acciones">
+            <button class="btn btn-oro" id="dr-start">${icono('play')}Empezar Jugador 1 (20 s)</button>
+            <button class="btn btn-fantasma" id="dr-volver">${icono('arrow-left')}Volver a rondas</button>
+          </div>
+        </div>`;
+      cont.querySelector('#dr-start').onclick = iniciarTurnoDR;
+      cont.querySelector('#dr-volver').onclick = () => { nuevaRonda(false); };
+      return;
+    }
+
+    if (dr.etapa === 'pausa_j2') {
+      cont.innerHTML = `
+        <div class="panel c100-dr-panel">
+          <div class="tarjeta-icono">${icono('hourglass')}</div>
+          <h2 class="pregunta">¡Tiempo del Jugador 1 terminado!</h2>
+          <p class="meta">Las respuestas del Jugador 1 quedan ocultas para que no haga trampa el Jugador 2.</p>
+          <p class="meta">¡Que pase el <strong>Jugador 2</strong>! Tiene <strong>25 segundos</strong>.</p>
+          <div class="acciones">
+            <button class="btn btn-oro" id="dr-start2">${icono('play')}Empezar Jugador 2 (25 s)</button>
+          </div>
+        </div>`;
+      cont.querySelector('#dr-start2').onclick = iniciarTurnoDR;
+      return;
+    }
+
+    if (dr.etapa === 'turno') {
+      const p = dr.preguntas[dr.idx];
+      cont.innerHTML = `
+        <div class="panel c100-dr-panel">
+          <div class="c100-dr-top">
+            <span class="badge-mult">${icono('zap')}Jugador ${dr.jugador}</span>
+            <span class="meta">Pregunta ${dr.idx + 1} de 5</span>
+            <span class="tiempo" id="dr-tiempo">${dr.tiempo}</span>
+          </div>
+          <h2 class="pregunta">${esc(p.pregunta)}</h2>
+          ${dr.aviso ? `<p class="c100-alerta">${esc(dr.aviso)}</p>` : ''}
+          <form class="c100-form" id="dr-form" autocomplete="off">
+            <input id="c100-input" class="c100-input" placeholder="Escribí rápido y apretá Enter…" autocomplete="off">
+            <button type="submit" class="btn btn-oro">${icono('send')}Enviar</button>
+            <button type="button" class="btn btn-fantasma" id="dr-pasar">${icono('skip-forward')}Pasar</button>
+          </form>
+        </div>`;
+      cont.querySelector('#dr-form').onsubmit = e => {
+        e.preventDefault();
+        enviarRespuestaDR(cont.querySelector('#c100-input').value);
+      };
+      cont.querySelector('#dr-pasar').onclick = () => enviarRespuestaDR('');
+      return;
+    }
+
+    // Resultado de Dinero Rápido
+    const total = totalDR();
+    const gano = total >= 200;
+    cont.innerHTML = `
+      <div class="panel c100-dr-panel">
+        <div class="tarjeta-icono">${icono(gano ? 'trophy' : 'flag')}</div>
+        <h2 class="pregunta">${gano ? '¡Ganaron Dinero Rápido!' : 'Fin de Dinero Rápido'}</h2>
+        <p class="grande">${total} / 200 puntos</p>
+        <div class="dr-tabla">
+          ${dr.preguntas.map((p, i) => `
+            <div class="dr-fila">
+              <div class="dr-preg">${i + 1}. ${esc(p.pregunta)}</div>
+              <div class="dr-celda"><strong>J1:</strong> ${esc(dr.respJ1[i]?.texto || '—')} <span>${dr.respJ1[i]?.pts ?? 0}</span></div>
+              <div class="dr-celda"><strong>J2:</strong> ${esc(dr.respJ2[i]?.texto || '—')} <span>${dr.respJ2[i]?.pts ?? 0}</span></div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="acciones">
+          ${gano ? `<button class="btn btn-oro" id="dr-premio">${icono('trophy')}Sumar +200 pts a <strong class="etiqueta-activo"></strong></button>` : ''}
+          <button class="btn btn-sec" id="dr-otra">${icono('zap')}Jugar otro Dinero Rápido</button>
+          <button class="btn btn-fantasma" id="dr-volver">${icono('arrow-left')}Volver a rondas</button>
+        </div>
+      </div>`;
+    const btnPremio = cont.querySelector('#dr-premio');
+    if (btnPremio) {
+      btnPremio.onclick = () => {
+        sumarPuntos(200);
+        btnPremio.disabled = true;
+        btnPremio.innerHTML = `${icono('check')}Premio sumado`;
+      };
+    }
+    cont.querySelector('#dr-otra').onclick = iniciarDineroRapido;
+    cont.querySelector('#dr-volver').onclick = () => nuevaRonda(false);
+    actualizarEtiquetas();
+  }
+
+  // ===================================================
+  //  RENDER PRINCIPAL
+  // ===================================================
+  function render() {
+    if (fase === 'dinero_rapido') {
+      renderDineroRapido();
+      return;
+    }
+
+    asegurarEquiposValidos();
+    const mult = multiplicador();
+    const p = preguntaActual;
+    const totalRes = p.respuestas.length;
+    const mitad = Math.ceil(totalRes / 2);
+
+    // Orden estilo TV: columna izquierda 1..mitad, columna derecha mitad+1..total
+    const colIzq = p.respuestas.slice(0, mitad).map((r, idx) => ({ r, idx }));
+    const colDer = p.respuestas.slice(mitad).map((r, idx) => ({ r, idx: idx + mitad }));
+
+    const tarjetaHtml = ({ r, idx }) => {
+      const abierta = reveladas.has(idx);
+      const nueva = idx === recienRevelada;
+      const clickeable = modoConductor && !abierta;
+      return `
+        <button type="button" class="respuesta c100-card ${abierta ? 'revelada' : ''} ${nueva ? 'recien' : ''} ${clickeable ? 'conductor' : ''}" data-idx="${idx}" ${clickeable ? '' : 'tabindex="-1"'}>
+          <span class="num">${idx + 1}</span>
+          <span class="c100-txt">${abierta ? esc(r.texto) : '???'}</span>
+          ${abierta ? `<em class="c100-pts">${r.pts}</em>` : ''}
+        </button>`;
+    };
+
+    // Selector de equipos que se enfrentan (útil si hay 3 o 4 equipos)
+    const enfrentamientoHtml = equipos.length >= 2 ? `
+      <div class="c100-vs">
+        <span class="c100-eq ${((fase === 'mano' && turnoMano === eqA) || (fase === 'jugando' && equipoControl === eqA) || (fase === 'robo' && otroEq(equipoControl) === eqA)) ? 'en-turno' : ''}" style="--color:${COLORES[eqA % COLORES.length]}">${esc(nombreEq(eqA))}</span>
+        <span class="c100-vs-sep">VS</span>
+        <span class="c100-eq ${((fase === 'mano' && turnoMano === eqB) || (fase === 'jugando' && equipoControl === eqB) || (fase === 'robo' && otroEq(equipoControl) === eqB)) ? 'en-turno' : ''}" style="--color:${COLORES[eqB % COLORES.length]}">${esc(nombreEq(eqB))}</span>
+        ${equipos.length > 2 ? `<button type="button" class="btn btn-fantasma c100-mini" id="c100-rotar">${icono('shuffle')}Cambiar equipos</button>` : ''}
+      </div>` : '';
+
+    // Banner de fase
+    let bannerHtml = '';
+    if (fase === 'mano') {
+      bannerHtml = `<div class="c100-banner mano">${icono('zap')}<span>Mano a mano — responde <strong>${esc(nombreEq(turnoMano))}</strong></span></div>`;
+    } else if (fase === 'decidir') {
+      bannerHtml = `<div class="c100-banner decidir">${icono('target')}<span><strong>${esc(nombreEq(equipoControl))}</strong> ganó el mano a mano — ¿Juega o Pasa?</span></div>`;
+    } else if (fase === 'jugando') {
+      bannerHtml = `<div class="c100-banner jugando">${icono('mic')}<span>Turno de <strong>${esc(nombreEq(equipoControl))}</strong></span></div>`;
+    } else if (fase === 'robo') {
+      const ladron = otroEq(equipoControl);
+      bannerHtml = `<div class="c100-banner robo">${icono('siren')}<span>¡Oportunidad de robo! — responde <strong>${esc(nombreEq(ladron))}</strong> por ${pozoTotal()} pts</span></div>`;
+    } else if (fase === 'fin_ronda') {
+      bannerHtml = `<div class="c100-banner fin">${icono('trophy')}<span>${esc(motivoFin)}</span></div>`;
+    }
+
+    // Zona de interacción según la fase
+    let controlesHtml = '';
+    if (fase === 'mano' || fase === 'jugando' || fase === 'robo') {
+      const placeholder = fase === 'robo'
+        ? `Respuesta de robo de ${nombreEq(otroEq(equipoControl))}…`
+        : `Escribí la respuesta de ${nombreEq(fase === 'mano' ? turnoMano : equipoControl)} y apretá Enter…`;
+
+      controlesHtml = `
+        <form class="c100-form" id="c100-form" autocomplete="off">
+          <input id="c100-input" class="c100-input" placeholder="${esc(placeholder)}" autocomplete="off">
+          <button type="submit" class="btn btn-oro">${icono('send')}Probar</button>
+        </form>`;
+    } else if (fase === 'decidir') {
+      controlesHtml = `
+        <div class="acciones">
+          <button class="btn btn-oro" id="c100-jugar">${icono('play')}Jugar (${esc(nombreEq(equipoControl))})</button>
+          <button class="btn btn-sec" id="c100-pasar">${icono('skip-forward')}Pasar a ${esc(nombreEq(otroEq(equipoControl)))}</button>
+        </div>`;
+    } else if (fase === 'fin_ronda') {
+      const faltan = reveladas.size < p.respuestas.length;
+      controlesHtml = `
+        <div class="acciones">
+          ${faltan ? `<button class="btn btn-fantasma" id="c100-ver-faltantes">${icono('eye')}Revelar las que faltaban</button>` : ''}
+          <button class="btn btn-oro" id="c100-siguiente">Siguiente ronda (Ronda ${rondaNum + 1}${MULTIPLICADORES[Math.min(rondaNum, MULTIPLICADORES.length - 1)] > 1 ? ' · x' + MULTIPLICADORES[Math.min(rondaNum, MULTIPLICADORES.length - 1)] : ''})${icono('chevron-right')}</button>
+          ${rondaNum >= 4 ? `<button class="btn btn-sec" id="c100-dr">${icono('zap')}Jugar Dinero Rápido</button>` : ''}
+        </div>`;
+    }
+
+    cont.innerHTML = `
+      <div class="c100-header">
+        <div class="c100-meta-izq">
+          <span class="badge-ronda">${icono('flag')}Ronda ${rondaNum}</span>
+          ${mult > 1 ? `<span class="badge-mult">${icono('flame')}x${mult} ${mult === 2 ? 'doble' : 'triple'}</span>` : ''}
+        </div>
+        <div class="c100-pozo">
+          <span class="c100-pozo-label">POZO</span>
+          <span class="c100-pozo-num">${pozoTotal()}</span>
+        </div>
+        <div class="c100-meta-der">
+          <button type="button" class="btn btn-fantasma c100-mini" id="c100-sonido" title="Sonido">${icono(Sonido100.silenciado ? 'volume-x' : 'volume-2')}</button>
+          <button type="button" class="btn btn-fantasma c100-mini" id="c100-ir-dr" title="Ir directo a Dinero Rápido">${icono('zap')}Final</button>
+        </div>
+      </div>
+
+      ${enfrentamientoHtml}
+      ${bannerHtml}
+
+      <h2 class="pregunta c100-pregunta">${esc(p.pregunta)}</h2>
+
+      <div class="errores">
+        ${[0, 1, 2].map(n => `<span class="x ${n < errores ? 'on' : ''}">${icono('x')}</span>`).join('')}
+      </div>
+
+      ${mensajeEstado ? `<p class="c100-estado">${esc(mensajeEstado)}</p>` : ''}
+
+      ${controlesHtml}
+
+      <div class="c100-tablero">
+        <div class="c100-col">${colIzq.map(tarjetaHtml).join('')}</div>
+        <div class="c100-col">${colDer.map(tarjetaHtml).join('')}</div>
+      </div>
+
+      ${intentosFallidos.length ? `
+        <div class="c100-fallos">
+          <span>No estaban:</span>
+          ${intentosFallidos.map(f => `<span class="chip-fallo">${esc(f)}</span>`).join('')}
+        </div>` : ''}
+
+      <div class="acciones c100-footer">
+        ${fase === 'mano' ? `<button type="button" class="btn btn-fantasma c100-mini" id="c100-saltar-mano">${icono('skip-forward')}Saltar mano a mano (juega ${esc(nombreEq(turnoMano))})</button>` : ''}
+        <button type="button" class="btn btn-fantasma c100-mini" id="c100-modo-conductor">${icono(modoConductor ? 'lock-open' : 'lock')}${modoConductor ? 'Modo conductor: ON (clic revela)' : 'Modo conductor: OFF'}</button>
+        <button type="button" class="btn btn-fantasma c100-mini" id="c100-cambiar-preg">${icono('refresh-cw')}Otra pregunta</button>
+        <button type="button" class="btn ${Microfono.activo ? 'btn-sec' : 'btn-fantasma'} c100-mini" id="c100-mic">${icono(Microfono.activo ? 'mic' : 'mic-off')}Micrófono: ${Microfono.activo ? 'ON' : 'OFF'}</button>
+      </div>`;
+
+    // --- Eventos ---
+    const form = cont.querySelector('#c100-form');
+    if (form) {
+      form.onsubmit = e => {
+        e.preventDefault();
+        const inp = cont.querySelector('#c100-input');
+        const val = inp.value;
+        inp.value = '';
+        procesarRespuesta(val);
+      };
+    }
+
+    const btnJugar = cont.querySelector('#c100-jugar');
+    if (btnJugar) {
+      btnJugar.onclick = () => {
+        fase = 'jugando';
+        mensajeEstado = `¡Juega ${nombreEq(equipoControl)}! Tienen 3 errores permitidos.`;
+        render();
+        enfocarInput();
+      };
+    }
+
+    const btnPasar = cont.querySelector('#c100-pasar');
+    if (btnPasar) {
+      btnPasar.onclick = () => {
+        equipoControl = otroEq(equipoControl);
+        fase = 'jugando';
+        mensajeEstado = `¡Pasaron la ronda! Ahora juega ${nombreEq(equipoControl)}.`;
+        render();
+        enfocarInput();
+      };
+    }
+
+    const btnVerFaltantes = cont.querySelector('#c100-ver-faltantes');
+    if (btnVerFaltantes) {
+      btnVerFaltantes.onclick = () => {
+        p.respuestas.forEach((_, k) => reveladas.add(k));
+        render();
+      };
+    }
+
+    const btnSig = cont.querySelector('#c100-siguiente');
+    if (btnSig) btnSig.onclick = () => nuevaRonda(true);
+
+    const btnDr = cont.querySelector('#c100-dr');
+    if (btnDr) btnDr.onclick = iniciarDineroRapido;
+
+    cont.querySelector('#c100-ir-dr').onclick = iniciarDineroRapido;
+
+    cont.querySelector('#c100-sonido').onclick = () => {
+      Sonido100.alternar();
+      render();
+    };
+
+    const btnSaltar = cont.querySelector('#c100-saltar-mano');
+    if (btnSaltar) {
+      btnSaltar.onclick = () => {
+        equipoControl = turnoMano;
+        fase = 'jugando';
+        mensajeEstado = `Arranca jugando ${nombreEq(equipoControl)}.`;
+        render();
+        enfocarInput();
+      };
+    }
+
+    cont.querySelector('#c100-modo-conductor').onclick = () => {
+      modoConductor = !modoConductor;
+      render();
+    };
+
+    cont.querySelector('#c100-cambiar-preg').onclick = () => nuevaRonda(false);
+    cont.querySelector('#c100-mic').onclick = alternarMicrofono;
+
+    const btnRotar = cont.querySelector('#c100-rotar');
+    if (btnRotar) {
+      btnRotar.onclick = () => {
+        eqA = (eqA + 1) % equipos.length;
+        eqB = (eqA + 1) % equipos.length;
+        nuevaRonda(false);
+      };
+    }
+
+    // En modo conductor, clic en una tarjeta oculta la revela manualmente
+    if (modoConductor) {
+      cont.querySelectorAll('.c100-card').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.idx);
+          if (reveladas.has(idx)) return;
+          if (fase === 'robo') {
+            revelarTarjeta(idx);
+            const ladron = otroEq(equipoControl);
+            cerrarRonda(ladron, `¡Robo exitoso! ${nombreEq(ladron)} acertó “${p.respuestas[idx].texto}” y se llevó ${pozoTotal()} pts.`);
+            return;
+          }
+          revelarTarjeta(idx);
+          Sonido100.acierto();
+          if (fase === 'jugando' && reveladas.size === p.respuestas.length) {
+            cerrarRonda(equipoControl, `¡Tablero completo! ${nombreEq(equipoControl)} se lleva el pozo.`);
+            return;
+          }
+          render();
+        };
+      });
+    }
+  }
+
+  nuevaRonda(false);
+}
