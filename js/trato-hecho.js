@@ -423,15 +423,19 @@ function juegoTratoHecho(cont) {
     document.body.appendChild(overlay);
 
     // A los 4s se levanta la tapa y cambia a música de alivio (barato) o dramática (grande)
+    // Si ya salieron del juego, el cartel ya no está y no tiene que sonar nada.
     setTimeout(() => {
+      if (!overlay.isConnected) return;
       overlay.classList.add('abierta');
       reproducirYtTrato(esAlto ? 'alto' : 'bajo', 5500);
     }, 4000);
 
     // A los 7.8s se cierra el overlay y sigue el juego (la música termina suavemente o se corta al abrir otro)
     setTimeout(() => {
+      if (!overlay.isConnected) return;
       overlay.classList.add('saliendo');
       setTimeout(() => {
+        if (!overlay.isConnected) return;
         overlay.remove();
         abriendo = false;
         onDone();
@@ -554,8 +558,10 @@ function juegoTratoHecho(cont) {
       }
 
       setTimeout(() => {
+        if (!overlay.isConnected) return;
         overlay.classList.add('saliendo');
         setTimeout(() => {
+          if (!overlay.isConnected) return;
           overlay.remove();
           abriendo = false;
           premioGanadoValor = elegido.premio.valor;
