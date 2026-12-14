@@ -130,6 +130,23 @@ function detenerTodos() {
   document.querySelectorAll('.overlay').forEach(o => o.remove());
 }
 
+let _relojesEnPausa = [];
+
+function pausarRelojes() {
+  _relojesEnPausa = _temporizadores.filter(t => typeof t.corriendo === 'function' && t.corriendo());
+  _relojesEnPausa.forEach(t => t.pausar());
+  if (window.speechSynthesis?.speaking) {
+    try { window.speechSynthesis.pause(); } catch (_) {}
+  }
+}
+
+function reanudarRelojes() {
+  const lista = _relojesEnPausa;
+  _relojesEnPausa = [];
+  lista.forEach(t => { if (typeof t.iniciar === 'function') t.iniciar(); });
+  try { window.speechSynthesis?.resume(); } catch (_) {}
+}
+
 function avisar(texto) {
   let t = document.getElementById('toast');
   if (!t) {
@@ -384,13 +401,16 @@ function abrirJuego(juego) {
   const main = document.getElementById('app');
   main.innerHTML = `
     <div class="barra-juego" style="--acento:${juego.acento}">
+      <button class="btn btn-fantasma" id="pausa">${icono('pause')}Pausa</button>
       <button class="btn btn-fantasma" id="volver">${icono('arrow-left')}Menú</button>
       <h2 class="subtitulo">${icono(juego.icono)}<span class="subtitulo-txt">${esc(juego.titulo)}</span></h2>
-      <span class="barra-live">En vivo</span>
+      <button class="btn btn-oro" id="terminar">Terminamos${icono('skip-forward')}</button>
     </div>
     ${juego.individual ? '<div id="tira-jugador"></div>' : ''}
     <div class="juego" id="juego"></div>`;
   document.getElementById('volver').onclick = () => ir('');
+  document.getElementById('pausa').onclick = () => { if (typeof Noche !== 'undefined') Noche.pausar(); };
+  document.getElementById('terminar').onclick = () => { if (typeof Noche !== 'undefined') Noche.terminar(); };
   juego.iniciar(document.getElementById('juego'));
   if (juego.individual && typeof montarTiraJugadores === 'function') {
     montarTiraJugadores(document.getElementById('tira-jugador'));

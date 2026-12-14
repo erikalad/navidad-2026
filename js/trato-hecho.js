@@ -332,6 +332,7 @@ function lanzarLluviaPlata(cantidad = 46) {
 
 function juegoTratoHecho(cont) {
   precargarYtTrato();
+  const arranque = typeof marcarArranque === 'function' ? marcarArranque('trato-hecho') : { persona: null, decirAhora: false };
   let maletines = [];       // [{ num, premio: {id, label, valor}, abierto, esPropio }]
   let fase = 'elegir';      // 'elegir' | 'abrir' | 'banca' | 'final' | 'fin'
   let rondaIdx = 0;
@@ -685,6 +686,7 @@ function juegoTratoHecho(cont) {
 
     return `
       <div class="th-banner">
+        ${arranque.persona ? `<div class="arranque-aviso">Empieza <strong>${esc(arranque.persona.nombre)}</strong></div>` : ''}
         <div class="th-instruccion">${instruccion}</div>
         ${ultimoAbierto ? `
           <div class="th-ultimo ${ultimoAbierto.premio.valor >= 50000 ? 'alto' : 'bajo'}">
@@ -773,4 +775,7 @@ function juegoTratoHecho(cont) {
   }
 
   iniciarPartida();
+  if (arranque.decirAhora && arranque.persona && typeof decir === 'function') {
+    decir(`Empieza ${arranque.persona.nombre}.`);
+  }
 }

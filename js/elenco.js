@@ -356,6 +356,33 @@ function elegirJugador(id) {
   if (host) montarTiraJugadores(host);
 }
 
+let arranqueReservado = null;
+
+function poolArranque() {
+  const conEquipo = ELENCO.filter(p => equipoDe(p.id) >= 0);
+  return conEquipo.length ? conEquipo : ELENCO;
+}
+
+function reservarArranque(slug) {
+  const pool = poolArranque();
+  const p = pool[Math.floor(Math.random() * pool.length)];
+  arranqueReservado = { slug, id: p.id };
+  return p;
+}
+
+function marcarArranque(slug) {
+  let yaDicho = false;
+  let p = null;
+  if (arranqueReservado && arranqueReservado.slug === slug) {
+    yaDicho = true;
+    p = participantePorId(arranqueReservado.id);
+  }
+  arranqueReservado = null;
+  if (!p) p = poolArranque()[Math.floor(Math.random() * poolArranque().length)];
+  if (p && equipoDe(p.id) >= 0) elegirJugador(p.id);
+  return { persona: p, decirAhora: !yaDicho };
+}
+
 function puntosParaElenco(nombre, cantidad) {
   const p = buscarParticipante(nombre);
   if (!p || typeof sumarPuntos !== 'function') return false;
@@ -506,7 +533,7 @@ function abrirPresentacion() {
     if (idx >= slides.length - 1) {
       localStorage.setItem(CLAVE_CINE, '1');
       cerrarCine();
-      abrirBolsa();
+      abrirBolsa(() => { if (typeof Noche !== 'undefined') Noche.empezar(); });
       return;
     }
     idx += 1;
@@ -550,7 +577,10 @@ function destinoEquilibrado() {
   return Math.random() < 0.5 ? 0 : 1;
 }
 
-function abrirBolsa() {
+let bolsaSiguiente = null;
+
+function abrirBolsa(alTerminar) {
+  bolsaSiguiente = typeof alTerminar === 'function' ? alTerminar : null;
   cerrarCine();
   bolsaOcupada = false;
   document.querySelector('.bolsa-root')?.remove();
@@ -634,7 +664,10 @@ function pintarBolsa() {
 function cerrarBolsa() {
   document.querySelector('.bolsa-root')?.remove();
   callar();
+  const seguir = bolsaSiguiente;
+  bolsaSiguiente = null;
   if (typeof renderMarcador === 'function') renderMarcador();
+  if (seguir) { seguir(); return; }
   if (document.querySelector('.menu-juegos') && typeof renderMenu === 'function') renderMenu();
   const tira = document.getElementById('tira-jugador');
   if (tira && typeof montarTiraJugadores === 'function') montarTiraJugadores(tira);
@@ -712,9 +745,15 @@ function engancharElencoMenu() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const slug = (location.hash || '').replace(/^#\/?/, '').split(/[?#]/)[0];
-  if (slug) return;
-  if (!localStorage.getItem(CLAVE_CINE)) {
-    setTimeout(abrirPresentacion, 400);
-  }
+  const root = document.getElementById('bienvenida');
+  if (!root) return;
+  const pasar = () => {
+    try { sessionStorage.setItem('navidad-bienvenida-ok', '1'); } catch (_) {}
+    root.remove();
+  };
+  root.querySelector('#bienvenida-x').onclick = pasar;
+  root.querySelector('#bienvenida-empezar').onclick = () => {
+    pasar();
+    abrirPresentacion();
+  };
 });

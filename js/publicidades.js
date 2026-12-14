@@ -241,12 +241,14 @@ const PublicidadesTV = (() => {
   }
 
   function enPortada() {
-    return !document.querySelector('.cine-root, .bolsa-root, .barra-juego');
+    return !document.querySelector('.bienvenida, .cine-root, .bolsa-root, .barra-juego, .noche-placa, .noche-pausa');
   }
 
-  function mostrar(spotElegido) {
-    if (activa) return;
-    if (!enPortada()) return;
+  function mostrar(spotElegido, alCerrar) {
+    if (activa || !enPortada()) {
+      if (typeof alCerrar === 'function') alCerrar();
+      return;
+    }
     activa = true;
     const spot = spotElegido || siguienteSpot();
     const segsTotales = Math.round(spot.duracionMs / 1000);
@@ -292,7 +294,14 @@ const PublicidadesTV = (() => {
       } catch (_) {}
     }
 
-    overlay.querySelector('#pub-saltar').onclick = () => cerrar(overlay);
+    let cerrado = false;
+    const fin = () => {
+      if (cerrado) return;
+      cerrado = true;
+      cerrar(overlay);
+      if (typeof alCerrar === 'function') setTimeout(alCerrar, 400);
+    };
+    overlay.querySelector('#pub-saltar').onclick = fin;
 
     timerCuenta = setInterval(() => {
       restantes--;
@@ -300,7 +309,7 @@ const PublicidadesTV = (() => {
       if (el && restantes > 0) el.textContent = `Volvemos en ${restantes}s`;
     }, 1000);
 
-    timerFin = setTimeout(() => cerrar(overlay), spot.duracionMs);
+    timerFin = setTimeout(fin, spot.duracionMs);
   }
 
   function iniciar() {

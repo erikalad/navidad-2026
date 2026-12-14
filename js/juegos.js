@@ -6,14 +6,14 @@
 
 // ---------- Registro de juegos (aparecen en el menú) ----------
 const JUEGOS = [
-  { slug: '100-argentinos', icono: 'messages-square', acento: '#2f7bff', titulo: '100 argentinos dicen', descripcion: 'Adiviná las respuestas más votadas de la familia.', iniciar: juego100 },
-  { slug: 'pasapalabra', icono: 'whole-word', acento: '#ff8a1f', titulo: 'Pasapalabra', descripcion: 'El rosco clásico con definiciones de Navidad, cronómetro y micrófono.', iniciar: juegoRosco, individual: true },
-  { slug: 'adivina-la-cancion', icono: 'eighth-notes', acento: '#d946ef', titulo: 'Adiviná la canción', descripcion: 'Sale un nombre al azar y tiene que adivinar. Hay un montón de temas.', iniciar: juegoVillancicos, individual: true },
-  { slug: 'trivia', icono: 'circle-question-mark', acento: '#8b5cf6', titulo: 'Trivia navideña', descripcion: 'Pregunta fácil o difícil. La difícil vale el doble.', iniciar: juegoTrivia, individual: true },
-  { slug: 'pasa-el-regalo', icono: 'gift', acento: '#16c47f', titulo: 'Pasá el regalo', descripcion: 'Suena una canción navideña de YouTube y se corta sola en un momento random.', iniciar: juegoPasarRegalo, individual: true },
-  { slug: 'silueta', icono: 'scan-search', acento: '#38d6ff', titulo: 'Adiviná la silueta', descripcion: 'Silueta en negro con opciones y micrófono: dice OK o NO OK.', iniciar: juegoSiluetas, individual: true },
-  { slug: 'karaoke', icono: 'mic-vocal', acento: '#e11d48', titulo: 'La Voz Karaoke', descripcion: 'Pegá un karaoke de YouTube, cantá y hacé girar las 4 sillas de los jurados.', iniciar: juegoKaraoke },
-  { slug: 'trato-hecho', icono: 'briefcase', acento: '#f59e0b', titulo: 'Trato Hecho', descripcion: 'Elegí maletines por voz o clic y negociá las ofertas con La Banca.', iniciar: juegoTratoHecho, individual: true },
+  { slug: 'pasa-el-regalo', icono: 'gift', acento: '#16c47f', nivel: 'Fácil', titulo: 'Pasá el regalo', descripcion: 'Suena la música y se corta sola. Al que le toca, cumple la prenda.', voz: 'Arrancamos fácil. Pasá el regalo. Suena la música y se corta sola. Al que le toca, cumple la prenda.', iniciar: juegoPasarRegalo, individual: true },
+  { slug: 'trato-hecho', icono: 'briefcase', acento: '#f59e0b', nivel: 'Maletines', titulo: 'Trato Hecho', descripcion: 'Maletines, ofertas y La Banca.', voz: 'Trato Hecho. Maletines, ofertas y La Banca.', iniciar: juegoTratoHecho, individual: true },
+  { slug: 'pasapalabra', icono: 'whole-word', acento: '#ff8a1f', nivel: 'El rosco', titulo: 'Pasapalabra', descripcion: 'El rosco. Definición, letra y tiempo.', voz: 'Pasapalabra. El rosco, con definición, letra y tiempo.', iniciar: juegoRosco, individual: true },
+  { slug: 'silueta', icono: 'scan-search', acento: '#38d6ff', nivel: 'Fácil', titulo: 'Adiviná la silueta', descripcion: 'Una sombra y tres opciones. Decí OK o no OK.', voz: 'Ahora más fácil. Adiviná la silueta. Una sombra, tres opciones. Decí OK, o no OK.', iniciar: juegoSiluetas, individual: true },
+  { slug: 'adivina-la-cancion', icono: 'eighth-notes', acento: '#d946ef', nivel: 'Para cantar', titulo: 'Adiviná la canción', descripcion: 'Sale un nombre al azar y tiene que adivinar el tema.', voz: 'Adiviná la canción. Sale un nombre, y esa persona tiene que adivinar el tema.', iniciar: juegoVillancicos, individual: true },
+  { slug: 'trivia', icono: 'circle-question-mark', acento: '#8b5cf6', nivel: 'Preguntas', titulo: 'Trivia navideña', descripcion: 'Pregunta fácil o difícil. La difícil vale el doble.', voz: 'Trivia navideña. Hay preguntas fáciles y difíciles. La difícil vale el doble.', iniciar: juegoTrivia, individual: true },
+  { slug: 'karaoke', icono: 'mic-vocal', acento: '#e11d48', nivel: 'Show', titulo: 'La Voz Karaoke', descripcion: 'Cantá y hacé girar las cuatro sillas.', voz: 'La Voz. Karaoke. Se canta, y se hacen girar las sillas.', iniciar: juegoKaraoke },
+  { slug: '100-argentinos', icono: 'messages-square', acento: '#2f7bff', nivel: 'En familia', titulo: '100 argentinos dicen', descripcion: 'Adiviná las respuestas más votadas de la familia.', voz: 'Cien argentinos dicen. Hay que adivinar lo que más contestó la familia.', iniciar: juego100 },
 ];
 
 // ===================================================
@@ -62,6 +62,7 @@ function esPasapalabra(texto) {
 
 function juegoRosco(cont) {
   const TIEMPO = 120;
+  const arranque = typeof marcarArranque === 'function' ? marcarArranque('pasapalabra') : { persona: null, decirAhora: false };
   const estado = ROSCO.map(() => 'pendiente'); // pendiente | ok | mal | pasa
   let actual = 0;
   let terminado = false;
@@ -210,6 +211,7 @@ function juegoRosco(cont) {
     }
 
     cont.innerHTML = `
+      ${arranque.persona ? `<p class="arranque-aviso">Empieza <strong>${esc(arranque.persona.nombre)}</strong></p>` : ''}
       <div class="rosco-marcador">
         <div class="rosco-contador ok"><span class="rosco-contador-num">${aciertos}</span><span class="rosco-contador-txt">Aciertos</span></div>
         <div class="rosco-reloj">
@@ -270,6 +272,9 @@ function juegoRosco(cont) {
   }
 
   render();
+  if (arranque.decirAhora && arranque.persona && typeof decir === 'function') {
+    decir(`Empieza ${arranque.persona.nombre}.`);
+  }
 }
 
 // ===================================================
@@ -378,6 +383,13 @@ const CANCIONES_GENERAL = [
 
 const DURACION_PISTA = 10;
 
+function ponerPrimero(lista, id) {
+  if (!id) return lista;
+  const idx = lista.findIndex(item => item.quien === id);
+  if (idx > 0) lista.unshift(lista.splice(idx, 1)[0]);
+  return lista;
+}
+
 function armarRondaCanciones() {
   const ronda = [];
   const nombreDe = (id) => (typeof ELENCO !== 'undefined' && ELENCO.find(p => p.id === id)?.nombre) || id;
@@ -407,7 +419,9 @@ function pistaTexto(titulo) {
 }
 
 function juegoVillancicos(cont) {
-  const lista = armarRondaCanciones();
+  const arranque = typeof marcarArranque === 'function' ? marcarArranque('adivina-la-cancion') : { persona: null, decirAhora: false };
+  const lista = ponerPrimero(armarRondaCanciones(), arranque.persona && arranque.persona.id);
+  let avisarArranque = arranque.decirAhora;
   let i = 0;
   let revelado = false;
   let audio = null;
@@ -469,7 +483,9 @@ function juegoVillancicos(cont) {
   }
 
   function anunciar(v) {
-    if (typeof decir === 'function') decir(`${v.nombre}, adiviná.`);
+    const texto = avisarArranque ? `Empieza ${v.nombre}. Adiviná.` : `${v.nombre}, adiviná.`;
+    avisarArranque = false;
+    if (typeof decir === 'function') decir(texto);
     if (typeof equipoDe !== 'function') return;
     if (equipoDe(v.quien) >= 0 && typeof elegirJugador === 'function') {
       elegirJugador(v.quien);
@@ -498,7 +514,7 @@ function juegoVillancicos(cont) {
         ${foto ? `<img src="${foto}" alt="">` : ''}
         <div>
           <p class="cancion-nombre">${esc(v.nombre.toUpperCase())}</p>
-          <p class="cancion-adivina">ADIVINÁ</p>
+          <p class="cancion-adivina">${i === 0 ? 'EMPIEZA · ADIVINÁ' : 'ADIVINÁ'}</p>
         </div>
       </div>
       <div class="tarjeta-grande">
@@ -802,7 +818,9 @@ function dijoLaRespuesta(texto, respuesta) {
 }
 
 function juegoTrivia(cont) {
-  let lista = armarRondaTrivia();
+  const arranque = typeof marcarArranque === 'function' ? marcarArranque('trivia') : { persona: null, decirAhora: false };
+  let lista = ponerPrimero(armarRondaTrivia(), arranque.persona && arranque.persona.id);
+  let avisarArranque = arranque.decirAhora;
   let i = 0;
   let revelada = false;
   let sumado = false;
@@ -843,7 +861,10 @@ function juegoTrivia(cont) {
   function anunciar(v) {
     const marca = ++turnoVoz;
     esperandoVoz = true;
-    const texto = `${v.nombre}, respondé. ${textoNivel(v)}. ${v.p}`;
+    const texto = avisarArranque
+      ? `Empieza ${v.nombre}. Respondé. ${textoNivel(v)}. ${v.p}`
+      : `${v.nombre}, respondé. ${textoNivel(v)}. ${v.p}`;
+    avisarArranque = false;
     const alTerminar = () => {
       if (marca !== turnoVoz) return;
       arrancarReloj();
@@ -1122,7 +1143,9 @@ function juegoTrivia(cont) {
           <div class="acciones"><button class="btn btn-oro" id="t-otra">${icono('rotate-ccw')}Jugar de nuevo</button></div>
         </div>`;
       cont.querySelector('#t-otra').onclick = () => {
-        lista = armarRondaTrivia();
+        const nuevo = typeof marcarArranque === 'function' ? marcarArranque('trivia') : null;
+        lista = ponerPrimero(armarRondaTrivia(), nuevo && nuevo.persona && nuevo.persona.id);
+        avisarArranque = true;
         i = 0;
         cargarPregunta();
         render(true);
@@ -1148,7 +1171,7 @@ function juegoTrivia(cont) {
         ${foto ? `<img src="${foto}" alt="">` : ''}
         <div>
           <p class="cancion-nombre">${esc(v.nombre.toUpperCase())}</p>
-          <p class="cancion-adivina">RESPONDÉ</p>
+          <p class="cancion-adivina">${i === 0 ? 'EMPIEZA · RESPONDÉ' : 'RESPONDÉ'}</p>
           <p class="nivel-trivia ${v.nivel === 'dificil' ? 'dificil' : 'facil'}">${esc(textoNivel(v).toUpperCase())}</p>
         </div>
       </div>
@@ -1388,6 +1411,7 @@ function crearMusicaYoutube(contenedor, videoId) {
   });
 
   const controlador = {
+    corriendo() { return sonando; },
     iniciar() {
       obtenerCtx(); // desbloquea audio con el clic del usuario
       sonando = true;
@@ -1408,6 +1432,7 @@ function crearMusicaYoutube(contenedor, videoId) {
 }
 
 function juegoPasarRegalo(contExterior) {
+  const arranque = typeof marcarArranque === 'function' ? marcarArranque('pasa-el-regalo') : { persona: null, decirAhora: false };
   // El reproductor de YouTube queda oculto fuera de pantalla para que solo se escuche la música
   contExterior.innerHTML = `
     <div id="p-yt-box" style="position:fixed;left:-9999px;top:0;width:200px;height:200px;opacity:0;pointer-events:none" aria-hidden="true"></div>
@@ -1438,6 +1463,9 @@ function juegoPasarRegalo(contExterior) {
     fase = 'jugando';
     quienEmpieza = siguiente || elegirAlAzar();
     elegido = null;
+    const p = typeof buscarParticipante === 'function' ? buscarParticipante(quienEmpieza) : null;
+    if (p && typeof elegirJugador === 'function' && equipoDe(p.id) >= 0) elegirJugador(p.id);
+    if (typeof decir === 'function') decir(`Empieza ${quienEmpieza}.`);
     // Corte random entre 6 y 18 segundos
     const segundos = 6 + Math.floor(Math.random() * 13);
     timer.reiniciar(segundos);
@@ -1461,8 +1489,9 @@ function juegoPasarRegalo(contExterior) {
         <div class="ronda panel">
           <div class="regalo">${icono('gift')}</div>
           <h2 class="pregunta">¡Pasá el regalo!</h2>
+          ${arranque.persona ? `<p class="arranque-aviso">Empieza <strong>${esc(arranque.persona.nombre)}</strong></p>` : ''}
           <p class="meta">¿Quiénes juegan? (uno por línea)</p>
-          <textarea id="p-nombres">Dylan\nErika\nAngie\nGatu\nSeba\nCami\nSofi\nLuchi</textarea>
+          <textarea id="p-nombres">${esc((typeof ELENCO !== 'undefined' ? ELENCO.map(p => p.nombre) : ['Dylan', 'Erika', 'Angie', 'Gatu', 'Seba', 'Cami', 'Sofi', 'Luchi']).join('\n'))}</textarea>
           <div class="acciones">
             <button class="btn btn-oro" id="p-empezar">${icono('play')}Empezar música</button>
           </div>
@@ -1470,7 +1499,11 @@ function juegoPasarRegalo(contExterior) {
       cont.querySelector('#p-empezar').onclick = () => {
         nombres = cont.querySelector('#p-nombres').value.split('\n').map(s => s.trim()).filter(Boolean);
         if (nombres.length < 2) { avisar('Necesitás al menos 2 personas'); return; }
-        arrancarMusica();
+        const preferido = arranque.persona && nombres.find(n => {
+          const p = typeof buscarParticipante === 'function' ? buscarParticipante(n) : null;
+          return p && p.id === arranque.persona.id;
+        });
+        arrancarMusica(preferido || elegirAlAzar());
       };
       return;
     }
@@ -1506,6 +1539,8 @@ function juegoPasarRegalo(contExterior) {
     cont.querySelectorAll('[data-persona]').forEach(btn => {
       btn.onclick = () => {
         elegido = nombres[Number(btn.dataset.persona)];
+        const p = typeof buscarParticipante === 'function' ? buscarParticipante(elegido) : null;
+        if (p && typeof elegirJugador === 'function' && equipoDe(p.id) >= 0) elegirJugador(p.id);
         render();
       };
     });
@@ -1655,6 +1690,8 @@ const SILUETAS_NIVELES = {
 
 function juegoSiluetas(cont) {
   const TIEMPO = 5;
+  const arranque = typeof marcarArranque === 'function' ? marcarArranque('silueta') : { persona: null, decirAhora: false };
+  let frenarReloj = !!(arranque.decirAhora && arranque.persona);
   let nivelKey = 'muy_facil';
   let pool = [];
   let i = 0;
@@ -1723,6 +1760,7 @@ function juegoSiluetas(cont) {
       ? angulos[Math.floor(Math.random() * angulos.length)]
       : 0;
     timer.reiniciar(TIEMPO);
+    if (frenarReloj) return;
     timer.iniciar();
     sonarPip(false, false);
   }
@@ -1802,7 +1840,7 @@ function juegoSiluetas(cont) {
       <div class="trivia-top">
         <span class="badge-ronda">${icono('scan-search')}Silueta ${i + 1} de ${pool.length} · ${esc(nv.nombre)}</span>
         <span class="tiempo" id="s-tiempo" style="${timer.restante <= 2 ? 'color:var(--rojo)' : ''}">${timer.restante}s</span>
-        <span class="badge-ronda">${icono('users')}<strong class="etiqueta-activo"></strong></span>
+        <span class="badge-ronda">${icono('users')}${arranque.persona ? `Empieza <strong>${esc(arranque.persona.nombre)}</strong>` : '<strong class="etiqueta-activo"></strong>'}</span>
       </div>
       <div class="silueta-caja">
         <div class="silueta-icono ${revelada ? 'revelada' : ''}" ${estiloRot}>${s.icono}</div>
@@ -1842,4 +1880,157 @@ function juegoSiluetas(cont) {
   }
 
   iniciarNivel('muy_facil');
+  if (frenarReloj && typeof decir === 'function') {
+    decir(`Empieza ${arranque.persona.nombre}.`, () => {
+      frenarReloj = false;
+      if (!resultado && !timer.corriendo()) {
+        timer.iniciar();
+        sonarPip(false, false);
+        render();
+      }
+    });
+  }
+}
+
+// La noche va de a un juego. El menú con todos aparece solo si salen.
+const Noche = (() => {
+  let placaToken = 0;
+
+  function presentar(juego) {
+    if (!juego) {
+      if (typeof ir === 'function') ir('');
+      return;
+    }
+    const token = ++placaToken;
+    detenerTodos();
+    if (typeof callar === 'function') callar();
+    document.querySelector('.noche-pausa')?.remove();
+    const n = JUEGOS.indexOf(juego) + 1;
+    const quien = juego.individual && typeof reservarArranque === 'function' ? reservarArranque(juego.slug) : null;
+    const main = document.getElementById('app');
+    main.innerHTML = `
+      <article class="noche-placa">
+        <span class="cine-kicker">Juego ${n} de ${JUEGOS.length}</span>
+        <span class="noche-nivel">${esc(juego.nivel || '')}</span>
+        <h2>${esc(juego.titulo)}</h2>
+        ${quien ? `<div class="noche-arranca"><img src="${quien.foto}" alt="" style="object-position:${quien.foco}"><span>Empieza <strong>${esc(quien.nombre)}</strong></span></div>` : ''}
+        <div class="noche-demo demo-${esc(juego.slug)}">${demoDe(juego.slug)}</div>
+        <p>${esc(juego.descripcion)}</p>
+      </article>`;
+    const arrancar = () => {
+      if (token !== placaToken) return;
+      placaToken += 1;
+      const dest = `#/${juego.slug}`;
+      if ((location.hash || '#/') !== dest) location.hash = dest;
+      else if (typeof navegar === 'function') navegar();
+    };
+    const texto = `${juego.voz || `${juego.titulo}. ${juego.descripcion}`}${quien ? ` Empieza ${quien.nombre}.` : ''}`;
+    if (typeof decir === 'function') decir(texto, arrancar, 0.92);
+    else arrancar();
+  }
+
+  function cierre() {
+    placaToken += 1;
+    if (typeof callar === 'function') callar();
+    const main = document.getElementById('app');
+    main.innerHTML = `
+      <article class="noche-placa">
+        <span class="cine-kicker">Fin de la noche</span>
+        <h2>Gracias por jugar</h2>
+        <p>Mirá el marcador. Si quieren, el menú tiene todos los juegos.</p>
+        <button type="button" class="btn btn-oro" id="noche-menu">Ver todos los juegos</button>
+      </article>`;
+    main.querySelector('#noche-menu').onclick = () => { if (typeof ir === 'function') ir(''); };
+    if (typeof decir === 'function') decir('Se terminó la noche. Gracias por jugar.');
+  }
+
+  return {
+    empezar() { presentar(JUEGOS[0]); },
+    presentar,
+    terminar() {
+      const slug = typeof slugActual === 'function' ? slugActual() : '';
+      const i = JUEGOS.findIndex(j => j.slug === slug);
+      const siguiente = JUEGOS[i + 1];
+      detenerTodos();
+      if (typeof callar === 'function') callar();
+      document.querySelector('.noche-pausa')?.remove();
+      const main = document.getElementById('app');
+      if (main) main.innerHTML = '';
+      const seguir = () => { if (siguiente) presentar(siguiente); else cierre(); };
+      if (typeof PublicidadesTV !== 'undefined') PublicidadesTV.mostrar(null, seguir);
+      else seguir();
+    },
+    pausar() {
+      if (document.querySelector('.noche-pausa')) return;
+      if (typeof pausarRelojes === 'function') pausarRelojes();
+      const capa = document.createElement('div');
+      capa.className = 'noche-pausa';
+      capa.innerHTML = `
+        <span class="cine-kicker">En pausa</span>
+        <h2>Paramos un momento</h2>
+        <div class="acciones">
+          <button type="button" class="btn btn-oro" id="noche-reanudar">Reanudar</button>
+          <button type="button" class="btn btn-fantasma" id="noche-salir">Salir al menú</button>
+        </div>`;
+      document.body.appendChild(capa);
+      capa.querySelector('#noche-reanudar').onclick = () => {
+        capa.remove();
+        if (typeof reanudarRelojes === 'function') reanudarRelojes();
+      };
+      capa.querySelector('#noche-salir').onclick = () => {
+        capa.remove();
+        if (typeof reanudarRelojes === 'function') reanudarRelojes();
+        if (typeof ir === 'function') ir('');
+      };
+    },
+  };
+})();
+
+function demoDe(slug) {
+  const demos = {
+    'pasa-el-regalo': `
+      <div class="demo-manos">
+        <span>Cami</span><span>Dylan</span><span>Sofi</span>
+        <div class="demo-regalo">${icono('gift')}</div>
+      </div>
+      <div class="demo-corte">Se cortó</div>
+      <div class="demo-prenda">Cumplí la prenda</div>`,
+    'trato-hecho': `
+      <div class="demo-maletas">
+        <span>1</span><span class="demo-maleta-abre"><b>7</b><i>$ 50.000</i></span><span>3</span>
+      </div>
+      <div class="demo-banca">La Banca ofrece $ 20.000</div>`,
+    'pasapalabra': `
+      <div class="demo-rosco"><span>A</span><span class="pide">B</span><span>C</span><span>D</span><span>E</span></div>
+      <div class="demo-def">Con la B: lo que hacemos con las copas</div>
+      <div class="demo-acierto">BRINDIS</div>`,
+    'silueta': `
+      <div class="demo-sombra" aria-hidden="true">
+        <svg viewBox="0 0 80 86">
+          <path fill="#07080f" d="M40 2c1.2 12 18 18 22 36 2 8 7 10 12 12H6c5-2 10-4 12-12C22 20 39 14 40 2z"/>
+          <rect x="8" y="50" width="64" height="8" rx="2" fill="#07080f"/>
+          <circle cx="40" cy="72" r="7" fill="#07080f"/>
+        </svg>
+      </div>
+      <div class="demo-opciones"><span>Árbol</span><span class="ok">Campana</span><span>Reno</span></div>`,
+    'adivina-la-cancion': `
+      <div class="demo-notas">${icono('eighth-notes')}${icono('eighth-notes')}${icono('eighth-notes')}</div>
+      <div class="demo-quien">DYLAN ADIVINÁ</div>
+      <div class="demo-tema">Jingle Bells</div>`,
+    'trivia': `
+      <div class="demo-circulos"><span>R</span><span></span><span></span><span>O</span></div>
+      <div class="demo-cae">Cayó la J</div>
+      <div class="demo-palabra">ROJO · +2</div>`,
+    'karaoke': `
+      <div class="demo-sillas"><span></span><span class="gira"></span><span></span><span></span></div>
+      <div class="demo-canta">${icono('mic')}Se da vuelta una silla</div>`,
+    '100-argentinos': `
+      <div class="demo-pregunta">¿Qué no falta en la mesa?</div>
+      <div class="demo-votos">
+        <span style="--w:88%">Pan dulce <b>40</b></span>
+        <span style="--w:62%">Turrón <b>25</b></span>
+        <span style="--w:40%">Vitel toné <b>12</b></span>
+      </div>`,
+  };
+  return demos[slug] || '';
 }
