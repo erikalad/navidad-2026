@@ -347,6 +347,16 @@ function juegoTratoHecho(cont) {
   let micActivo = false;
   let textoEscuchado = '';
   let abriendo = false;
+  let timerFinalId = null;
+
+  // Al salir del juego (menú, Terminamos u otro juego) se corta la música de suspenso,
+  // la cuenta regresiva del maletín final y se sacan los carteles que tapan la pantalla.
+  function salirDeTrato() {
+    if (timerFinalId) { clearInterval(timerFinalId); timerFinalId = null; }
+    detenerYtTrato(false);
+    document.querySelectorAll('.th-apertura-overlay').forEach(o => o.remove());
+  }
+  if (typeof _temporizadores !== 'undefined') _temporizadores.push({ pausar: salirDeTrato });
 
   function iniciarPartida() {
     const premiosMezclados = mezclar(PREMIOS_TRATO);
@@ -413,15 +423,19 @@ function juegoTratoHecho(cont) {
     document.body.appendChild(overlay);
 
     // A los 4s se levanta la tapa y cambia a música de alivio (barato) o dramática (grande)
+    // Si ya salieron del juego, el cartel ya no está y no tiene que sonar nada.
     setTimeout(() => {
+      if (!overlay.isConnected) return;
       overlay.classList.add('abierta');
       reproducirYtTrato(esAlto ? 'alto' : 'bajo', 5500);
     }, 4000);
 
     // A los 7.8s se cierra el overlay y sigue el juego (la música termina suavemente o se corta al abrir otro)
     setTimeout(() => {
+      if (!overlay.isConnected) return;
       overlay.classList.add('saliendo');
       setTimeout(() => {
+        if (!overlay.isConnected) return;
         overlay.remove();
         abriendo = false;
         onDone();
@@ -528,6 +542,7 @@ function juegoTratoHecho(cont) {
       if (abiertoYa) return;
       abiertoYa = true;
       if (timerId) { clearInterval(timerId); timerId = null; }
+      timerFinalId = null;
       detenerYtTrato();
       // En el final, si te llevás un premio grande suena festejo; si te llevás algo chico/pepino suena dramático
       reproducirYtTrato(esAlto ? 'bajo' : 'alto', 8000);
@@ -543,8 +558,10 @@ function juegoTratoHecho(cont) {
       }
 
       setTimeout(() => {
+        if (!overlay.isConnected) return;
         overlay.classList.add('saliendo');
         setTimeout(() => {
+          if (!overlay.isConnected) return;
           overlay.remove();
           abriendo = false;
           premioGanadoValor = elegido.premio.valor;
@@ -561,7 +578,7 @@ function juegoTratoHecho(cont) {
     const btnYa = overlay.querySelector('#th-abrir-ya');
     if (btnYa) btnYa.onclick = revelarAhora;
 
-    timerId = setInterval(() => {
+    timerFinalId = timerId = setInterval(() => {
       restantes--;
       const cuentaEl = overlay.querySelector('#th-final-cuenta');
       if (restantes <= 0) {

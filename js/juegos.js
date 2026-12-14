@@ -1270,11 +1270,8 @@ function crearMusicaNavidad() {
   let paso = 0;
 
   function obtenerCtx() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) ctx = new AC();
-    }
-    if (ctx && ctx.state === 'suspended') ctx.resume();
+    // Contexto compartido (ver audioCompartido en app.js): no se abre uno nuevo por partida
+    ctx = audioCompartido();
     return ctx;
   }
 
@@ -1363,11 +1360,8 @@ function crearMusicaYoutube(contenedor, videoId) {
   let ctx = null;
 
   function obtenerCtx() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) ctx = new AC();
-    }
-    if (ctx && ctx.state === 'suspended') ctx.resume();
+    // Contexto compartido (ver audioCompartido en app.js): no se abre uno nuevo por partida
+    ctx = audioCompartido();
     return ctx;
   }
 
@@ -1704,12 +1698,8 @@ function juegoSiluetas(cont) {
 
   function sonarPip(urgente, largo) {
     try {
-      if (!audioCtx) {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
-      }
+      audioCtx = audioCompartido(); // compartido: no se abre uno nuevo por partida
       if (!audioCtx) return;
-      if (audioCtx.state === 'suspended') audioCtx.resume();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = 'sine';

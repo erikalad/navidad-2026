@@ -744,6 +744,22 @@ function engancharElencoMenu() {
   }
 }
 
+// Precarga las fotos del elenco apenas abre la página, así en la presentación,
+// la bolsa y el cartel de "Empieza…" aparecen enteras de una, sin cargarse a pedazos.
+const _fotosPrecargadas = [];
+function precargarFotosElenco() {
+  const urls = new Set();
+  ELENCO.forEach(p => { if (p.foto) urls.add(p.foto); if (p.placa) urls.add(p.placa); });
+  urls.forEach(url => {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = url;
+    if (img.decode) img.decode().catch(() => {});
+    _fotosPrecargadas.push(img);
+  });
+}
+window.addEventListener('load', () => setTimeout(precargarFotosElenco, 300));
+
 document.addEventListener('DOMContentLoaded', () => {
   const root = document.getElementById('bienvenida');
   if (!root) return;
