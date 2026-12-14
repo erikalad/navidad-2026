@@ -62,6 +62,23 @@ function crearTemporizador(segundos, onTick, onFin) {
   return t;
 }
 
+// ---------- Audio compartido ----------
+// Un único contexto de audio para los efectos de sonido de todos los juegos.
+// Antes cada juego abría el suyo y nunca lo cerraba: a lo largo de la noche se
+// acumulaban y el audio (y la música de YouTube) empezaba a entrecortarse.
+let _audioCompartido = null;
+function audioCompartido() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!_audioCompartido || _audioCompartido.state === 'closed') {
+    try { _audioCompartido = new AC(); } catch (_) { return null; }
+  }
+  if (_audioCompartido.state === 'suspended') {
+    try { _audioCompartido.resume(); } catch (_) { /* se reanuda con el próximo clic */ }
+  }
+  return _audioCompartido;
+}
+
 // ---------- Micrófono (reconocimiento de voz del navegador: Chrome / Edge) ----------
 const Microfono = (() => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;

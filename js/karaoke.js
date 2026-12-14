@@ -187,6 +187,8 @@ function extraerIdYoutube(entrada) {
   return m ? m[1] : '';
 }
 
+let _corrPitch = new Float32Array(0);
+
 function detectarPitch(buf, sampleRate) {
   const SIZE = buf.length;
   let rms = 0;
@@ -202,21 +204,28 @@ function detectarPitch(buf, sampleRate) {
   for (let i = 1; i < SIZE / 2; i++) {
     if (Math.abs(buf[SIZE - i]) < thres) { r2 = SIZE - i; break; }
   }
-  const slice = buf.slice(r1, r2);
+  // subarray no copia el audio (slice creaba un array nuevo en cada cuadro)
+  const slice = buf.subarray(r1, r2);
   const len = slice.length;
   if (len < 32) return { hz: -1, rms, claridad: 0 };
 
-  const c = new Float32Array(len);
-  for (let i = 0; i < len; i++) {
+  // Solo calculamos los desfasajes útiles: más allá de sampleRate/75 el tono
+  // daría menos de 75 Hz y se descarta igual. Esto corta el cálculo a la mitad
+  // y el buffer se reutiliza para no generar basura 60 veces por segundo.
+  const maxLag = Math.min(len, Math.ceil(sampleRate / 75) + 2);
+  if (_corrPitch.length < maxLag) _corrPitch = new Float32Array(maxLag);
+  const c = _corrPitch;
+  for (let i = 0; i < maxLag; i++) {
     let sum = 0;
-    for (let j = 0; j < len - i; j++) sum += slice[j] * slice[j + i];
+    const lim = len - i;
+    for (let j = 0; j < lim; j++) sum += slice[j] * slice[j + i];
     c[i] = sum;
   }
 
   let d = 0;
-  while (d < len - 1 && c[d] > c[d + 1]) d++;
+  while (d < maxLag - 1 && c[d] > c[d + 1]) d++;
   let maxval = -1, maxpos = -1;
-  for (let i = d; i < len; i++) {
+  for (let i = d; i < maxLag; i++) {
     if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
   }
   if (maxpos <= 0) return { hz: -1, rms, claridad: 0 };
@@ -239,8 +248,9 @@ function hzANota(hz) {
 
 function sonarGiroSilla() {
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
+    // Un solo contexto de audio compartido: crear uno nuevo por cada silla traba el audio
+    const ctx = audioCompartido();
+    if (!ctx) return;
     const ahora = ctx.currentTime;
     // Golpe grave de botón + acorde brillante de estudio
     [130.81, 261.63, 329.63, 392.0, 523.25].forEach((f, idx) => {
@@ -256,7 +266,6 @@ function sonarGiroSilla() {
       osc.start(ahora + idx * 0.035);
       osc.stop(ahora + idx * 0.035 + 0.75);
     });
-    setTimeout(() => ctx.close(), 1000);
   } catch {}
 }
 
@@ -606,8 +615,18 @@ function juegoKaraoke(cont) {
     Microfono.detener();
   }
 
-  if (typeof timersActivos !== 'undefined') {
-    timersActivos.push({ pausar: limpiarAudio });
+  // Al salir del karaoke (menú, otro juego, "Terminamos") se apaga TODO:
+  // micrófono, análisis de tono y reproductor de YouTube. Antes esto apuntaba a una
+  // lista que no existe (timersActivos), así que el micrófono y el análisis seguían
+  // corriendo en segundo plano y se acumulaban cada vez que se volvía a entrar.
+  function salirDelKaraoke() {
+    cantando = false;
+    limpiarAudio();
+    soltarReproductorYt();
+  }
+  if (typeof _temporizadores !== 'undefined') {
+    // Sin corriendo(): la Pausa de la noche no lo toca, solo detenerTodos al salir
+    _temporizadores.push({ pausar: salirDelKaraoke });
   }
 
   function prepararLetraRef(txt) {
@@ -830,8 +849,19 @@ function juegoKaraoke(cont) {
     actualizarMedidoresDOM();
   }
 
+  let arrancando = false; // evita que un doble clic abra dos micrófonos a la vez
+
   async function iniciarCanto() {
-    if (cantando) return;
+    if (cantando || arrancando) return;
+    arrancando = true;
+    try {
+      await arrancarCanto();
+    } finally {
+      arrancando = false;
+    }
+  }
+
+  async function arrancarCanto() {
     finalizado = false;
     samplesAfinados = 0;
     samplesTotales = 0;
@@ -889,7 +919,13 @@ function juegoKaraoke(cont) {
       analyser.fftSize = 2048;
       source.connect(analyser);
     } catch {
+      limpiarAudio();
       avisar('No se pudo acceder al micrófono. Habilitalo en el navegador.');
+      return;
+    }
+    // Si mientras se pedía el permiso del micrófono salieron del juego, no arrancamos nada
+    if (!cont.isConnected) {
+      limpiarAudio();
       return;
     }
 
@@ -903,7 +939,10 @@ function juegoKaraoke(cont) {
         contarPalabrasNuevas(t, false);
       }
     });
-    render();
+    // Antes se redibujaba toda la pantalla, y eso recargaba el video de YouTube
+    // (se cortaba o volvía al principio justo al empezar a cantar). Ahora solo se
+    // cambian los botones y carteles, y el video sigue sonando.
+    pasarAModoEnVivo();
 
     const buf = new Float32Array(analyser.fftSize);
     const freq = new Uint8Array(analyser.frequencyBinCount);
@@ -1010,6 +1049,28 @@ function juegoKaraoke(cont) {
       rafId = requestAnimationFrame(loop);
     };
     rafId = requestAnimationFrame(loop);
+  }
+
+  // Cambia solo lo que se ve distinto al empezar a cantar, sin tocar el video
+  function pasarAModoEnVivo() {
+    const estudio = cont.querySelector('.voz-estudio');
+    if (!estudio) { render(); return; }
+    estudio.classList.add('en-vivo');
+    const pill = cont.querySelector('.voz-live-pill');
+    if (pill) {
+      pill.classList.add('on');
+      pill.innerHTML = `${icono('radio')}En vivo · Audiciones a ciegas`;
+    }
+    cont.querySelectorAll('#voz-volver-lista, #voz-ver-llave, [data-dif]').forEach(b => { b.disabled = true; });
+    const btnStart = cont.querySelector('#voz-start');
+    if (btnStart) {
+      const btnStop = document.createElement('button');
+      btnStop.className = 'btn btn-peligro';
+      btnStop.id = 'voz-stop';
+      btnStop.innerHTML = `${icono('square')}Terminar`;
+      btnStop.onclick = terminarCanto;
+      btnStart.replaceWith(btnStop);
+    }
   }
 
   function notaRealJurado(idx) {
@@ -1161,15 +1222,19 @@ function juegoKaraoke(cont) {
       slot.classList.toggle('girada', girados[idx]);
       const globo = slot.querySelector('.voz-globo');
       if (globo) {
-        globo.textContent = comentarios[idx] || '';
+        fijarTexto(globo, comentarios[idx] || '');
         globo.classList.toggle('visible', Boolean(comentarios[idx]));
       }
       const placa = slot.querySelector('.voz-placa-txt');
-      if (placa) {
-        placa.textContent = girados[idx] ? '¡Quiero tu voz!' : j.nombre;
-      }
+      if (placa) fijarTexto(placa, girados[idx] ? '¡Quiero tu voz!' : j.nombre);
     });
   }
+
+  // Solo escribe en la pantalla si el valor cambió: así el navegador no recalcula
+  // estilos y posiciones del estudio 12 veces por segundo mientras se canta
+  function fijarTexto(el, txt) { if (el && el.textContent !== txt) el.textContent = txt; }
+  function fijarClase(el, clase) { if (el && el.className !== clase) el.className = clase; }
+  function fijarEstilo(el, prop, valor) { if (el && el.style[prop] !== valor) el.style[prop] = valor; }
 
   function actualizarMedidoresDOM(freq) {
     if (finalizado) return; // al terminar, el marcador muestra el total fijo
@@ -1185,16 +1250,16 @@ function juegoKaraoke(cont) {
     const elLetraDetalle = cont.querySelector('#voz-letra-detalle');
     const elOido = cont.querySelector('#voz-oido');
 
-    if (elScore) elScore.textContent = `${p}%`;
+    fijarTexto(elScore, `${p}%`);
     if (elBar) {
-      elBar.style.height = `${p}%`;
-      elBar.className = `voz-barra-fill ${nivelBarra(p)}`;
+      fijarEstilo(elBar, 'height', `${p}%`);
+      fijarClase(elBar, `voz-barra-fill ${nivelBarra(p)}`);
     }
     const elMini = cont.querySelector('#voz-mini-resumen');
     if (elMini) {
-      elMini.textContent = frasesRef.length > 0
+      fijarTexto(elMini, frasesRef.length > 0
         ? `Tono ${puntajeTono}% · Letra ${puntajeLetra}%`
-        : `Afinación ${puntajeTono}%`;
+        : `Afinación ${puntajeTono}%`);
     }
     [50, 75, 90].forEach(hito => {
       if (p >= hito && !hitosConfeti.has(hito)) {
@@ -1203,40 +1268,40 @@ function juegoKaraoke(cont) {
       }
     });
     if (elNota) {
-      elNota.textContent = notaActual;
-      elNota.className = `voz-big tono-${estadoTono}`;
+      fijarTexto(elNota, notaActual);
+      fijarClase(elNota, `voz-big tono-${estadoTono}`);
     }
     if (elCents) {
       const pos = estadoTono === 'ok'
         ? 50 + Math.max(-10, Math.min(10, centsSuave * 0.35))
         : 50 + Math.max(-46, Math.min(46, centsSuave));
-      elCents.style.left = `${pos}%`;
-      elCents.className = `voz-tuner-dot tono-${estadoTono}`;
+      fijarEstilo(elCents, 'left', `${Math.round(pos * 10) / 10}%`);
+      fijarClase(elCents, `voz-tuner-dot tono-${estadoTono}`);
     }
     if (elTonoBadge) {
       const c = Math.round(centsActual);
-      elTonoBadge.className = `voz-tono-badge tono-${estadoTono}`;
-      if (estadoTono === 'ok') elTonoBadge.textContent = 'Afinado';
-      else if (estadoTono === 'bajo') elTonoBadge.textContent = `⬇ BAJO (${c}c)`;
-      else if (estadoTono === 'alto') elTonoBadge.textContent = `⬆ ALTO (+${c}c)`;
-      else elTonoBadge.textContent = 'Esperando voz…';
+      fijarClase(elTonoBadge, `voz-tono-badge tono-${estadoTono}`);
+      if (estadoTono === 'ok') fijarTexto(elTonoBadge, 'Afinado');
+      else if (estadoTono === 'bajo') fijarTexto(elTonoBadge, `⬇ BAJO (${c}c)`);
+      else if (estadoTono === 'alto') fijarTexto(elTonoBadge, `⬆ ALTO (+${c}c)`);
+      else fijarTexto(elTonoBadge, 'Esperando voz…');
     }
-    if (elTono) elTono.textContent = `${puntajeTono}%`;
-    if (elLetra) elLetra.textContent = `${puntajeLetra}%`;
-    if (elLetraBar) elLetraBar.style.width = `${puntajeLetra}%`;
+    fijarTexto(elTono, `${puntajeTono}%`);
+    fijarTexto(elLetra, `${puntajeLetra}%`);
+    fijarEstilo(elLetraBar, 'width', `${puntajeLetra}%`);
     if (elLetraDetalle) {
-      elLetraDetalle.textContent = palabrasRef.size > 0
+      fijarTexto(elLetraDetalle, palabrasRef.size > 0
         ? `${palabrasAcertadas}/${palabrasCantadas} palabras de la letra`
-        : `${palabrasCantadas} palabras cantadas`;
+        : `${palabrasCantadas} palabras cantadas`);
     }
-    if (elOido && ultimoCantado) elOido.textContent = `“${ultimoCantado}”`;
+    if (elOido && ultimoCantado) fijarTexto(elOido, `“${ultimoCantado}”`);
 
     if (freq) {
       const barras = cont.querySelectorAll('.voz-eq-bar');
       barras.forEach((b, idx) => {
         const v = freq[4 + idx * 3] || 0;
         const h = Math.max(8, Math.round((v / 255) * 100));
-        b.style.height = `${h}%`;
+        fijarEstilo(b, 'height', `${h}%`);
       });
     }
     actualizarSillasDOM();
@@ -1529,12 +1594,23 @@ function juegoKaraoke(cont) {
     if (intentos < 30) setTimeout(() => medirDuracion(intentos + 1), 500);
   }
 
+  // Libera el reproductor anterior para que no se acumulen reproductores huérfanos
+  function soltarReproductorYt() {
+    if (ytPlayer && typeof ytPlayer.destroy === 'function') {
+      try { ytPlayer.destroy(); } catch (_) { /* el iframe ya no estaba */ }
+    }
+    ytPlayer = null;
+    ytPlayerIframe = null;
+  }
+
   function engancharYoutube() {
     const iframe = cont.querySelector('#voz-yt-iframe');
     if (!iframe) return;
+    if (ytPlayerIframe === iframe) return; // mismo video en pantalla: no se toca
     cargarYoutubeApi().then(() => {
       if (!iframe.isConnected) return; // se re-renderizó mientras cargaba
       if (ytPlayerIframe === iframe) return;
+      if (ytPlayer && ytPlayerIframe && !ytPlayerIframe.isConnected) soltarReproductorYt();
       ytPlayerIframe = iframe;
       ytPlayer = new YT.Player(iframe, {
         events: {
