@@ -629,7 +629,24 @@ function juegoKaraoke(cont) {
     _temporizadores.push({ pausar: salirDelKaraoke });
   }
 
+  // Lo que reconoce el micrófono a veces difiere un poco de la letra (plural, una letra mal):
+  // se lleva a la palabra de la letra más parecida, si hay una clara.
+  let _equivalentes = new Map();
+  function palabraDeLaLetra(w) {
+    if (palabrasRef.has(w)) return w;
+    if (_equivalentes.has(w)) return _equivalentes.get(w);
+    let hallada = null;
+    if (w.length >= 4 && typeof palabraCoincide100 === 'function') {
+      for (const ref of palabrasRef) {
+        if (palabraCoincide100(w, ref)) { hallada = ref; break; }
+      }
+    }
+    _equivalentes.set(w, hallada);
+    return hallada;
+  }
+
   function prepararLetraRef(txt) {
+    _equivalentes = new Map();
     letraRef = txt || '';
     const norm = typeof normalizar100 === 'function' ? normalizar100(letraRef) : letraRef.toLowerCase();
     palabrasRef = new Set(norm.split(/\s+/).filter(w => w.length >= 3));
@@ -824,7 +841,8 @@ function juegoKaraoke(cont) {
     palabrasCantadas += nuevas.length;
     if (frasesRef.length > 0) {
       let hits = 0;
-      nuevas.forEach(w => {
+      nuevas.forEach(dicha => {
+        const w = palabraDeLaLetra(dicha) || dicha;
         if (palabrasRef.has(w)) {
           hits++;
           palabrasUnicasAcertadas.add(w);

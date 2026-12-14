@@ -25,30 +25,30 @@ const JUEGOS = [
 // ===================================================
 // [letra, definición, respuesta, tipo]  tipo: 'empieza' | 'contiene'
 const ROSCO = [
-  ['A', 'Lo armamos y decoramos en diciembre', 'ÁRBOL', 'empieza'],
-  ['B', 'Lo que hacemos chocando las copas a las 12', 'BRINDIS', 'empieza'],
-  ['C', 'Suena en los villancicos y en las iglesias', 'CAMPANA', 'empieza'],
-  ['D', 'El mes de la Navidad', 'DICIEMBRE', 'empieza'],
-  ['E', 'Lo que va en la punta del arbolito', 'ESTRELLA', 'empieza'],
-  ['F', 'Con quienes nos juntamos a pasar Nochebuena', 'FAMILIA', 'empieza'],
-  ['G', 'Personaje verde que odia la Navidad', 'GRINCH', 'empieza'],
-  ['H', 'Lo que siempre falta en la bebida el 24', 'HIELO', 'empieza'],
-  ['I', 'Estación en la que cae Navidad en el hemisferio norte', 'INVIERNO', 'empieza'],
-  ['J', 'Regalo clásico que piden los chicos', 'JUGUETE', 'empieza'],
-  ['L', 'Se enroscan en el arbolito para que brille', 'LUCES', 'empieza'],
-  ['M', 'Clásico dulce de maní de la mesa navideña argentina', 'MANTECOL', 'empieza'],
-  ['N', 'La fiesta del 25 de diciembre', 'NAVIDAD', 'empieza'],
-  ['Ñ', 'Adorno que se le pone arriba a los regalos', 'MOÑO', 'contiene'],
-  ['O', 'Uno de los regalos de los Reyes Magos', 'ORO', 'empieza'],
-  ['P', 'El señor de barba blanca y traje rojo', 'PAPÁ NOEL', 'empieza'],
-  ['Q', 'Como vienen envueltos los regalos', 'PAQUETE', 'contiene'],
-  ['R', 'Animal que tira del trineo de Papá Noel', 'RENO', 'empieza'],
-  ['S', 'Bebida clásica para brindar a medianoche', 'SIDRA', 'empieza'],
-  ['T', 'Dulce navideño de almendras o maní', 'TURRÓN', 'empieza'],
-  ['U', 'Fruta que se come a las 12 para pedir deseos', 'UVAS', 'empieza'],
-  ['V', 'Plato frío con carne y salsa que no falta en la mesa argentina', 'VITEL TONÉ', 'empieza'],
-  ['Y', 'Melchor, Gaspar y Baltasar', 'REYES', 'contiene'],
-  ['Z', 'Lo que se deja al lado del arbolito para los Reyes Magos', 'ZAPATOS', 'empieza'],
+  ['A', 'Lo armamos y decoramos en diciembre', 'ÁRBOL', 'empieza', ['arbolito', 'arbol de navidad', 'pino']],
+  ['B', 'Lo que hacemos chocando las copas a las 12', 'BRINDIS', 'empieza', ['brindar', 'brindamos']],
+  ['C', 'Suena en los villancicos y en las iglesias', 'CAMPANA', 'empieza', ['campanas', 'campanita', 'campanitas']],
+  ['D', 'El mes de la Navidad', 'DICIEMBRE', 'empieza', []],
+  ['E', 'Lo que va en la punta del arbolito', 'ESTRELLA', 'empieza', ['estrellita', 'la estrella']],
+  ['F', 'Con quienes nos juntamos a pasar Nochebuena', 'FAMILIA', 'empieza', ['la familia', 'familiares', 'flia']],
+  ['G', 'Personaje verde que odia la Navidad', 'GRINCH', 'empieza', ['el grinch']],
+  ['H', 'Lo que siempre falta en la bebida el 24', 'HIELO', 'empieza', ['hielito', 'cubitos de hielo']],
+  ['I', 'Estación en la que cae Navidad en el hemisferio norte', 'INVIERNO', 'empieza', []],
+  ['J', 'Regalo clásico que piden los chicos', 'JUGUETE', 'empieza', ['juguetes', 'juguetito']],
+  ['L', 'Se enroscan en el arbolito para que brille', 'LUCES', 'empieza', ['luz', 'lucecitas', 'las luces']],
+  ['M', 'Clásico dulce de maní de la mesa navideña argentina', 'MANTECOL', 'empieza', ['mantecol']],
+  ['N', 'La fiesta del 25 de diciembre', 'NAVIDAD', 'empieza', []],
+  ['Ñ', 'Adorno que se le pone arriba a los regalos', 'MOÑO', 'contiene', ['monos', 'moñito', 'monito']],
+  ['O', 'Uno de los regalos de los Reyes Magos', 'ORO', 'empieza', []],
+  ['P', 'El señor de barba blanca y traje rojo', 'PAPÁ NOEL', 'empieza', ['papa noel', 'papa noe']],
+  ['Q', 'Como vienen envueltos los regalos', 'PAQUETE', 'contiene', ['paquetes', 'paquetito']],
+  ['R', 'Animal que tira del trineo de Papá Noel', 'RENO', 'empieza', ['renos', 'rodolfo']],
+  ['S', 'Bebida clásica para brindar a medianoche', 'SIDRA', 'empieza', ['sidrita']],
+  ['T', 'Dulce navideño de almendras o maní', 'TURRÓN', 'empieza', ['turrones']],
+  ['U', 'Fruta que se come a las 12 para pedir deseos', 'UVAS', 'empieza', ['uva']],
+  ['V', 'Plato frío con carne y salsa que no falta en la mesa argentina', 'VITEL TONÉ', 'empieza', ['vitel', 'vitel tone', 'vitel thone']],
+  ['Y', 'Melchor, Gaspar y Baltasar', 'REYES', 'contiene', ['reyes magos', 'los reyes', 'tres reyes']],
+  ['Z', 'Lo que se deja al lado del arbolito para los Reyes Magos', 'ZAPATOS', 'empieza', ['zapato', 'zapatitos', 'zapatillas', 'zapatilla']],
 ];
 
 // Reconoce "pasapalabra" aunque el micrófono lo separe: "pasa palabra", "pasa la palabra", "pasar la palabra", etc.
@@ -163,8 +163,17 @@ function juegoRosco(cont) {
       marcar('pasa');
       return;
     }
-    const rta = ROSCO[actual][2];
-    const ok = buscarRespuesta100(texto, [{ texto: rta, alias: [] }]) >= 0;
+    const [, def, rta, , alias] = ROSCO[actual];
+    const ev = typeof evaluarUnica100 === 'function'
+      ? evaluarUnica100(texto, rta, alias || [], def)
+      : { tipo: buscarRespuesta100(texto, [{ texto: rta, alias: alias || [] }]) >= 0 ? 'ok' : 'no' };
+    const ok = ev.tipo === 'ok';
+    if (ev.tipo === 'pista') {
+      // Dijeron algo general: se repregunta sin sonido de error
+      avisar(ev.texto);
+      render();
+      return;
+    }
     if (ok) {
       if (typeof Sonido100 !== 'undefined') Sonido100.acierto();
       sumarPuntos(1);
@@ -817,6 +826,65 @@ function dijoLaRespuesta(texto, respuesta) {
   return k === partes.length;
 }
 
+// Otras formas válidas de decir cada respuesta de la Trivia (por voz).
+// La clave es la respuesta sin tildes ni mayúsculas.
+const SINONIMOS_TRIVIA = {
+  'rojo': ['roja', 'colorado', 'rojo y blanco'],
+  'roja': ['rojo', 'colorada'],
+  'verde': ['verdecito', 'verde oscuro'],
+  'blanca': ['blanco'],
+  'regalos': ['regalo', 'paquetes', 'los regalos'],
+  'estrella': ['estrellita', 'la estrella'],
+  'papa noel': ['santa', 'santa claus', 'santa clos', 'papa noel'],
+  'reno': ['renos', 'los renos'],
+  'nieve': ['copos de nieve', 'nevada'],
+  'tres': ['tres reyes', 'son tres'],
+  'polo norte': ['el polo norte', 'laponia'],
+  'media': ['medias', 'calcetin', 'bota navidena'],
+  'luces': ['luz', 'lucecitas', 'las luces'],
+  'rodolfo': ['rudolph', 'rodolfo el reno'],
+  'pan dulce': ['pandulce', 'panettone', 'panetone'],
+  'nochebuena': ['noche buena'],
+  'turron': ['turrones'],
+  'navidad': ['la navidad', 'navidades'],
+  'maria': ['virgen maria', 'la virgen'],
+  'jose': ['san jose'],
+  'burro': ['burrito', 'burra', 'asno'],
+  'galletitas': ['galletas', 'galletita', 'cookies', 'masitas'],
+  'leche': ['vaso de leche', 'lechita'],
+  'bolas': ['bolitas', 'esferas', 'bola'],
+  'guantes': ['guante'],
+  'solo en casa': ['mi pobre angelito'],
+  'mariah carey': ['carey', 'maraia carey', 'maria carey'],
+  'ana': ['anna'],
+  'doce': ['doce uvas'],
+  'uvas': ['uva'],
+  'dos': ['dos equipos'],
+  'ano nuevo': ['fin de ano', 'el ano nuevo'],
+  'galera': ['sombrero de copa', 'galerita', 'sombrero de copa negro'],
+  'papelitos': ['papel picado', 'papeles', 'papelito'],
+  'ocho': ['ocho renos'],
+  'reyes': ['dia de reyes', 'reyes magos', 'los reyes'],
+  'establo': ['pesebre', 'en un establo'],
+  'villancico': ['villancicos'],
+  'campana': ['campanas', 'campanita'],
+  'pandereta': ['pandero'],
+  'feliciano': ['jose feliciano'],
+  'wham': ['guam', 'wam'],
+  'cascabeles': ['cascabel', 'navidad navidad'],
+  'carey': ['mariah carey', 'maria carey'],
+  'salud': ['chin chin'],
+  'nombres': ['los nombres', 'papelitos con nombres', 'nombres de todos'],
+  'duende': ['duendes', 'elfo', 'elfos'],
+  'jose feliciano': ['feliciano'],
+  'mirra': ['la mirra'],
+  'grinch': ['el grinch'],
+};
+
+function sinonimosTrivia(respuesta) {
+  return SINONIMOS_TRIVIA[normalizar100(respuesta)] || [];
+}
+
 function juegoTrivia(cont) {
   const arranque = typeof marcarArranque === 'function' ? marcarArranque('trivia') : { persona: null, decirAhora: false };
   let lista = ponerPrimero(armarRondaTrivia(), arranque.persona && arranque.persona.id);
@@ -999,8 +1067,12 @@ function juegoTrivia(cont) {
     if (dicho.length < 3) return false;
     const palabras = dicho.split(' ').filter(Boolean);
     if (!palabras.length || palabras.length > 3) return false;
-    const relleno = new Set(['no', 'si', 'eh', 'ehm', 'este', 'bueno', 'espera', 'ok', 'dale', 'para', 'que', 'no se', 'nose', 'a ver']);
+    const relleno = new Set(['no', 'si', 'eh', 'ehm', 'este', 'bueno', 'espera', 'ok', 'dale', 'para', 'que', 'no se', 'nose', 'a ver',
+      'que dificil', 'no me acuerdo', 'no tengo idea', 'ni idea', 'repeti', 'repetila', 'otra vez', 'como', 'que dijo',
+      'espera espera', 'mmm', 'uh', 'ay', 'pasa', 'paso', 'ayuda', 'una pista', 'dame una pista', 'como era', 'la se', 'lo se']);
     if (relleno.has(dicho)) return false;
+    // Charla de la mesa, no un intento: preguntas, "no sé…", "esperá…"
+    if (/^(que|como|cual|no se|espera|a ver|ay|uh|mmm|eh)\b/.test(dicho) && palabras.length > 1) return false;
     const preg = normalizar100(pregunta);
     if (preg.includes(dicho)) return false;
     return true;
@@ -1082,13 +1154,41 @@ function juegoTrivia(cont) {
     if (e.key.length === 1) escribir(e.key);
   }
 
+  // Si dicen algo general o solo una parte ("José" por "José Feliciano"), el conductor repregunta sin marcar error.
+  let ultimaPista = 0;
+  function repreguntarTrivia(pista) {
+    const ahora = Date.now();
+    if (ahora - ultimaPista < 2500) return;
+    ultimaPista = ahora;
+    if (typeof Sonido100 !== 'undefined' && Sonido100.pista) Sonido100.pista();
+    avisar(pista);
+    const estaba = typeof Microfono !== 'undefined' && Microfono.activo;
+    if (typeof decir !== 'function') return;
+    if (estaba) Microfono.detener();
+    decir(pista, () => {
+      if (estaba && !revelada && !esperandoVoz) escuchar();
+    });
+  }
+
   function onVoz(texto) {
     if (!texto || revelada || i >= lista.length) return;
-    if (dijoLaRespuesta(texto, lista[i].r)) {
+    const q = lista[i];
+    if (dijoLaRespuesta(texto, q.r)) {
       acertar();
       return;
     }
-    if (!pareceIntento(texto, lista[i].p)) return;
+    const ev = typeof evaluarUnica100 === 'function'
+      ? evaluarUnica100(texto, q.r, sinonimosTrivia(q.r), q.p, { parcialEsPista: true })
+      : { tipo: 'no' };
+    if (ev.tipo === 'ok') {
+      acertar();
+      return;
+    }
+    if (ev.tipo === 'pista') {
+      repreguntarTrivia(ev.texto);
+      return;
+    }
+    if (!pareceIntento(texto, q.p)) return;
     const ahora = Date.now();
     if (ahora - ultimoIntentoVoz < 1200) return;
     ultimoIntentoVoz = ahora;
@@ -1774,10 +1874,13 @@ function juegoSiluetas(cont) {
     if (!texto || resultado) return;
     ultimoOido = texto;
     const norm = normalizar100(texto);
-    const letra = norm.match(/(?:opcion|letra)\s+([abcd])\b/);
+    const letra = norm.match(/(?:opcion|letra)\s+([abcd])\b/) || norm.match(/^(?:la\s+)?([abcd])$/);
+    const orden = norm.match(/\b(primera|segunda|tercera|cuarta)\b/);
     let idx = -1;
     if (letra) {
       idx = 'abcd'.indexOf(letra[1]);
+    } else if (orden && norm.split(' ').length <= 3) {
+      idx = ['primera', 'segunda', 'tercera', 'cuarta'].indexOf(orden[1]);
     } else {
       idx = buscarRespuesta100(texto, opciones.map(o => ({ texto: o, alias: [] })));
     }

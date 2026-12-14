@@ -148,8 +148,14 @@ function palabraCoincide100(dicha, otra) {
 }
 
 // Palabras que importan de un texto: sin artículos, conectores ni muletillas.
+// El micrófono a veces escribe números con dígitos ("3", "12"): se comparan como palabras.
+const NUMEROS_100 = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez',
+  'once', 'doce', 'trece', 'catorce', 'quince', 'dieciseis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte'];
+
 function tokens100(texto) {
-  return normalizar100(texto).split(' ').filter(p => p && !STOPWORDS_100.has(p) && !MULETILLAS_100.has(p));
+  return normalizar100(texto).split(' ')
+    .map(p => (/^\d+$/.test(p) && Number(p) < NUMEROS_100.length ? NUMEROS_100[Number(p)] : p))
+    .filter(p => p && !STOPWORDS_100.has(p) && !MULETILLAS_100.has(p));
 }
 
 function quitarStopwords(norm) {
@@ -190,7 +196,10 @@ function categoriaDe100(tokens) {
 //   { tipo: 'ok', idx }        → es esa respuesta (puede estar ya revelada)
 //   { tipo: 'pista', texto }   → dijeron algo general o ambiguo: repreguntar sin marcar error
 //   { tipo: 'no' }             → no está
-function evaluarRespuesta100(entrada, pregunta, reveladas) {
+// Opciones para juegos de una sola respuesta (Trivia): parcialEsPista hace que decir solo
+// una parte ("José" por "José Feliciano") repregunte en vez de aceptar.
+function evaluarRespuesta100(entrada, pregunta, reveladas, opciones) {
+  const opts = opciones || {};
   const respuestas = pregunta.respuestas;
   const yaSalio = reveladas || new Set();
   const dichas = tokens100(entrada);
@@ -218,6 +227,7 @@ function evaluarRespuesta100(entrada, pregunta, reveladas) {
   });
 
   let tope = Math.max(...puntajes);
+  const fuerte = tope > 0;
   if (tope === 0) {
     // 2) Coincidencia débil: alguna palabra suelta del texto visible
     const utiles = dichas.filter(t => !esDeLaPregunta(t));
@@ -234,6 +244,9 @@ function evaluarRespuesta100(entrada, pregunta, reveladas) {
     ? ((pregunta.repreguntas && pregunta.repreguntas[categoria]) || CATEGORIAS_100[categoria].pregunta)
     : null;
 
+  if (tope > 0 && !fuerte && opts.parcialEsPista) {
+    return { tipo: 'pista', texto: preguntaCat || 'Casi. ¿Y qué más?' };
+  }
   if (tope > 0) {
     const empatadas = puntajes.map((p, i) => (p === tope ? i : -1)).filter(i => i >= 0);
     if (empatadas.length === 1) return { tipo: 'ok', idx: empatadas[0] };
@@ -248,10 +261,18 @@ function evaluarRespuesta100(entrada, pregunta, reveladas) {
     const hayDeEseTipo = respuestas.some((r, i) => !yaSalio.has(i) && (r.cat || []).includes(categoria));
     if (hayDeEseTipo) return { tipo: 'pista', texto: preguntaCat };
   }
-  if (dichas.every(esDeLaPregunta)) {
+  if (!opts.unica && dichas.every(esDeLaPregunta)) {
     return { tipo: 'pista', texto: 'Eso es lo que pregunta el tablero. ¿Cuál, concretamente?' };
   }
   return { tipo: 'no' };
+}
+
+// Para juegos de una sola respuesta: { tipo: 'ok' | 'pista' | 'no', texto }.
+function evaluarUnica100(entrada, respuesta, alias, preguntaTexto, opciones) {
+  const r = evaluarRespuesta100(entrada,
+    { pregunta: preguntaTexto || '', respuestas: [{ texto: respuesta, alias: alias || [], cat: Object.keys(CATEGORIAS_100) }] },
+    null, Object.assign({ unica: true }, opciones || {}));
+  return r.tipo === 'ok' ? { tipo: 'ok' } : r;
 }
 
 // Compatibilidad: índice de la respuesta o -1 (sin repreguntas).
