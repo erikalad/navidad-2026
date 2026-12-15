@@ -18,9 +18,9 @@
 const INTERVALO_TANDA_SEG = 60 * 60; // 1 hora entre tandas
 
 // Tiempos de la tanda (ms)
-const TANDA_INTRO_MS = 1900;   // placa "Tanda comercial"
+const TANDA_INTRO_MS = 2800;   // placa "Tanda comercial"
 const TANDA_SPOT_MS = 11600;   // el aviso
-const TANDA_VUELTA_MS = 2300;  // placa "Ya volvemos"
+const TANDA_VUELTA_MS = 2600;  // placa "Ya volvemos"
 const TANDA_ESCENA_2 = 4100;   // dentro del aviso: beneficios
 const TANDA_ESCENA_3 = 8100;   // dentro del aviso: cierre de marca
 const TANDA_CORTINA_MEDIO = 380; // cuando la cortina tapa toda la pantalla
