@@ -63,6 +63,23 @@ const Sonido100 = (() => {
     tic() {
       tono(880, 0.09, 'square', 0.1, 0);
     },
+    // Dinero rápido: alarma de los últimos 5 segundos (tic-tac que sube de tono)
+    alarma(quedan) {
+      const f = 740 + (5 - quedan) * 110;
+      tono(f, 0.16, 'square', 0.24, 0);
+      tono(f * 0.75, 0.1, 'square', 0.16, 0.5);
+    },
+    // Chicharra de fin de tiempo, como la del programa
+    chicharra() {
+      tono(165, 0.9, 'sawtooth', 0.26, 0);
+      tono(131, 0.9, 'sawtooth', 0.2, 0);
+      tono(98, 0.9, 'square', 0.12, 0);
+    },
+    // Se destapa una pregunta del tablero
+    destapa() {
+      tono(520, 0.08, 'triangle', 0.16, 0);
+      tono(780, 0.14, 'triangle', 0.16, 0.06);
+    },
     // Cuenta regresiva: pip corto, y el último segundo un pip largo.
     cuenta(final = false) {
       if (final) tono(988, 0.55, 'square', 0.16, 0);
@@ -653,7 +670,7 @@ function juego100(cont) {
   function onVozFinal(texto) {
     if (!texto) return;
     if (fase === 'dinero_rapido') {
-      if (dr && dr.etapa === 'turno') enviarRespuestaDR(texto);
+      vozDR(texto);
       return;
     }
     procesarRespuesta(texto);
@@ -1013,205 +1030,566 @@ function juego100(cont) {
 
   // ===================================================
   //  DINERO RÁPIDO (RONDA FINAL)
+  //  Como en la tele: las 5 preguntas en un tablero, tapadas, que se
+  //  destapan de a una y se leen en voz alta. Jugador 1 tiene 20 s y
+  //  Jugador 2 tiene 25 s (el reloj arranca cuando termina de leer la
+  //  primera). Se puede pasar y volver. Si el Jugador 2 repite, chicharra
+  //  y "probá otra". Al terminar cada turno, la encuesta destapa los
+  //  puntos de a uno. Con 200 o más entre los dos, ganan.
   // ===================================================
+  const DR_SEGUNDOS = { 1: 20, 2: 25 };
+  const DR_META = 200;
+  const DR_CLAVE_MIC = 'navidad-dr-mic';
+  const DR_CLAVE_VOZ = 'navidad-dr-voz';
+  const DR_PASO = new Set(['paso', 'pasar', 'pase', 'paso paso', 'siguiente', 'otra', 'no se', 'ni idea']);
+  let drFinHabla = 0;
+
+  function drPref(clave, porDefecto) {
+    try {
+      const v = localStorage.getItem(clave);
+      return v === null ? porDefecto : v === '1';
+    } catch (_) { return porDefecto; }
+  }
+  function drGuardarPref(clave, valor) {
+    try { localStorage.setItem(clave, valor ? '1' : '0'); } catch (_) { /* sin almacenamiento */ }
+  }
+
+  function drVivo(d) {
+    return dr === d && fase === 'dinero_rapido' && cont.isConnected;
+  }
+
+  // Mientras la tele está en pausa o mostrando "Cómo se juega", la encuesta espera.
+  function drEnPausa() {
+    return !!document.querySelector('.noche-pausa, .pj-root');
+  }
+
+  function drEsperar(d, ms, fn) {
+    const id = setTimeout(function paso() {
+      if (!drVivo(d)) return;
+      if (drEnPausa()) { d.esperas.push(setTimeout(paso, 400)); return; }
+      fn();
+    }, ms);
+    d.esperas.push(id);
+  }
+
+  function cortarDR() {
+    if (!dr) return;
+    if (dr.timer) dr.timer.pausar();
+    dr.esperas.forEach(clearTimeout);
+    dr.esperas = [];
+    dr.marca++;
+    if (typeof callar === 'function') callar();
+  }
+
+  // Lee en voz alta (si la voz está prendida). alTerminar se llama igual sin voz.
+  function leerDR(texto, alTerminar) {
+    const d = dr;
+    const fin = () => { drFinHabla = Date.now(); if (alTerminar && drVivo(d)) alTerminar(); };
+    if (!d.voz || typeof decir !== 'function') { fin(); return; }
+    decir(texto, fin, 1.08);
+  }
+
+  // El micrófono también escucha a la compu leyendo: eso no cuenta como respuesta.
+  function esEcoDR(texto) {
+    const p = dr.preguntas[dr.actual];
+    const dichas = tokens100(texto);
+    if (!dichas.length) return true;
+    const dePregunta = p ? tokens100(p.pregunta) : [];
+    const enPregunta = dichas.filter(t => dePregunta.some(q => palabraCoincide100(t, q))).length;
+    const hablando = !!window.speechSynthesis?.speaking || Date.now() - drFinHabla < 700;
+    if (hablando) return enPregunta * 2 >= dichas.length;
+    return enPregunta === dichas.length;
+  }
+
+  function vozDR(texto) {
+    if (!dr || dr.etapa !== 'turno') return;
+    if (esEcoDR(texto)) return;
+    enviarRespuestaDR(texto);
+  }
+
+  function parcialDR(texto) {
+    if (!dr || dr.etapa !== 'turno' || esEcoDR(texto)) return;
+    const el = cont.querySelector('#dr-oido-txt');
+    if (el) el.textContent = `“${texto}”`;
+  }
+
+  function prenderMicDR() {
+    if (Microfono.activo || !Microfono.soportado()) return;
+    Microfono.iniciar(onVozFinal, on => {
+      if (on === false) { dr && (dr.mic = false); drGuardarPref(DR_CLAVE_MIC, false); }
+      if (dr) renderDineroRapido();
+    }, { interim: true, onParcial: parcialDR });
+  }
+
+  function alternarMicDR() {
+    if (Microfono.activo) {
+      Microfono.detener();
+      dr.mic = false;
+    } else {
+      dr.mic = true;
+      prenderMicDR();
+    }
+    drGuardarPref(DR_CLAVE_MIC, dr.mic);
+    renderDineroRapido();
+    enfocarInput();
+  }
+
   function iniciarDineroRapido() {
     pararReloj();
+    cortarDR();
     const pregs = mezclar(DINERO_RAPIDO_100).slice(0, 5);
     dr = {
       preguntas: pregs,
-      jugador: 1, // 1 o 2
-      etapa: 'intro', // intro | turno | pausa_j2 | resultado
-      idx: 0,
-      respJ1: [], // { texto, matchIdx, pts }
-      respJ2: [],
-      tiempo: 20,
+      jugador: 1,
+      etapa: 'intro', // intro | turno | revela | pausa_j2 | resultado
+      resp: { 1: [null, null, null, null, null], 2: [null, null, null, null, null] },
+      pts: { 1: new Set(), 2: new Set() }, // filas con los puntos ya destapados
+      cola: [],
+      destapadas: new Set(),
+      pasadas: new Set(),
+      actual: -1,
+      tiempo: DR_SEGUNDOS[1],
+      corriendo: false,
       timer: null,
       aviso: '',
+      avisoTipo: '',
+      recienFila: -1,
+      recienPts: -1,
+      repetida: -1,
+      revelando: -1,
+      mic: drPref(DR_CLAVE_MIC, true),
+      voz: drPref(DR_CLAVE_VOZ, true),
+      esperas: [],
+      marca: 0,
     };
     fase = 'dinero_rapido';
     render();
   }
 
-  function iniciarTurnoDR() {
-    const segs = dr.jugador === 1 ? 20 : 25;
-    dr.idx = 0;
-    dr.etapa = 'turno';
-    dr.aviso = '';
-    if (dr.timer) dr.timer.pausar();
-    dr.timer = crearTemporizador(
-      segs,
-      t => {
-        dr.tiempo = t;
-        const el = document.getElementById('dr-tiempo');
-        if (el) el.textContent = t;
-      },
-      () => finalizarTurnoDR()
-    );
-    dr.tiempo = segs;
-    dr.timer.iniciar();
-    render();
-    enfocarInput();
+  function totalJugadorDR(j) {
+    return dr.resp[j].reduce((s, r, i) => s + (r && dr.pts[j].has(i) ? r.pts : 0), 0);
   }
 
-  function finalizarTurnoDR() {
-    if (dr.timer) dr.timer.pausar();
-    const lista = dr.jugador === 1 ? dr.respJ1 : dr.respJ2;
-    while (lista.length < 5) {
-      lista.push({ texto: '—', matchIdx: -1, pts: 0 });
+  function totalDR() {
+    return totalJugadorDR(1) + totalJugadorDR(2);
+  }
+
+  function empezarTurnoDR() {
+    const d = dr;
+    const segs = DR_SEGUNDOS[d.jugador];
+    d.etapa = 'turno';
+    d.cola = [0, 1, 2, 3, 4];
+    d.destapadas = new Set();
+    d.pasadas = new Set();
+    d.actual = -1;
+    d.aviso = '';
+    d.tiempo = segs;
+    d.corriendo = false;
+    if (d.timer) d.timer.pausar();
+    d.timer = crearTemporizador(segs, tickDR, () => finalizarTurnoDR(true));
+    if (d.mic) prenderMicDR();
+    destaparSiguienteDR(true);
+  }
+
+  function tickDR(t) {
+    if (!dr) return;
+    dr.tiempo = t;
+    const num = cont.querySelector('#dr-reloj-num');
+    const caja = cont.querySelector('.dr-reloj');
+    const raiz = cont.querySelector('.dr');
+    if (num) num.textContent = t;
+    if (caja) {
+      caja.style.setProperty('--resto', String(t / DR_SEGUNDOS[dr.jugador]));
+      caja.classList.toggle('urgente', t > 0 && t <= 5);
+      if (t > 0 && t <= 5) {
+        caja.classList.remove('late');
+        void caja.offsetWidth;
+        caja.classList.add('late');
+      }
     }
-    if (dr.jugador === 1) {
-      dr.etapa = 'pausa_j2';
-      dr.jugador = 2;
-    } else {
-      dr.etapa = 'resultado';
-      const total = totalDR();
-      if (total >= 200) Sonido100.victoria();
-    }
-    render();
+    if (raiz) raiz.classList.toggle('dr-urgente', t > 0 && t <= 5);
+    if (t > 0 && t <= 5) Sonido100.alarma(t);
+  }
+
+  // Destapa la próxima pregunta de la cola, la lee y (la primera vez) arranca el reloj.
+  function destaparSiguienteDR(primera) {
+    const d = dr;
+    if (!d.cola.length) { finalizarTurnoDR(false); return; }
+    d.actual = d.cola.shift();
+    const nueva = !d.destapadas.has(d.actual);
+    d.destapadas.add(d.actual);
+    d.recienFila = nueva ? d.actual : -1;
+    if (nueva) Sonido100.destapa();
+    renderDineroRapido();
+    enfocarInput();
+    d.recienFila = -1;
+    leerDR(d.preguntas[d.actual].pregunta, primera ? () => {
+      if (d.etapa !== 'turno' || d.corriendo) return;
+      d.corriendo = true;
+      d.timer.iniciar();
+      renderDineroRapido();
+      enfocarInput();
+    } : null);
+  }
+
+  function pasarDR() {
+    const d = dr;
+    if (!d || d.etapa !== 'turno') return;
+    d.pasadas.add(d.actual);
+    d.cola.push(d.actual);
+    d.aviso = '';
+    d.repetida = -1;
+    destaparSiguienteDR(false);
   }
 
   function enviarRespuestaDR(textoCrudo) {
-    const texto = textoCrudo.trim();
-    const p = dr.preguntas[dr.idx];
-    const evaluada = texto ? evaluarRespuesta100(texto, p) : { tipo: 'no' };
+    const d = dr;
+    if (!d || d.etapa !== 'turno' || d.actual < 0) return;
+    const texto = String(textoCrudo || '').trim();
+    if (!texto || DR_PASO.has(normalizar100(texto))) { pasarDR(); return; }
+    const i = d.actual;
+    const p = d.preguntas[i];
+    const evaluada = evaluarRespuesta100(texto, p);
     if (evaluada.tipo === 'pista') {
       Sonido100.pista();
-      dr.aviso = `“${texto}”… ${evaluada.texto}`;
-      render();
+      d.aviso = `“${texto}”… ${evaluada.texto}`;
+      d.avisoTipo = 'pista';
+      renderDineroRapido();
       enfocarInput();
       return;
     }
     const matchIdx = evaluada.tipo === 'ok' ? evaluada.idx : -1;
 
-    // Si es Jugador 2 y repitió la misma respuesta que Jugador 1 -> chicharra!
-    if (dr.jugador === 2 && matchIdx >= 0 && dr.respJ1[dr.idx]?.matchIdx === matchIdx) {
+    // Jugador 2 repite lo del Jugador 1: chicharra y "probá otra", como en la tele
+    if (d.jugador === 2 && matchIdx >= 0 && d.resp[1][i]?.matchIdx === matchIdx) {
       Sonido100.repetida();
-      dr.aviso = '¡Repetida! El Jugador 1 ya dijo eso. ¡Decí otra!';
-      render();
+      d.aviso = `¡Repetida! “${texto}” ya lo dijo el Jugador 1. Probá otra.`;
+      d.avisoTipo = 'repetida';
+      d.repetida = i;
+      renderDineroRapido();
       enfocarInput();
       return;
     }
 
-    const pts = matchIdx >= 0 ? p.respuestas[matchIdx].pts : 0;
-    const registro = {
-      texto: matchIdx >= 0 ? p.respuestas[matchIdx].texto : (texto || 'Paso'),
+    d.resp[d.jugador][i] = {
+      dicho: texto.charAt(0).toUpperCase() + texto.slice(1),
       matchIdx,
-      pts,
+      pts: matchIdx >= 0 ? p.respuestas[matchIdx].pts : 0,
     };
+    d.pasadas.delete(i);
+    d.aviso = '';
+    d.repetida = -1;
+    Sonido100.tic();
+    destaparSiguienteDR(false);
+  }
 
-    if (dr.jugador === 1) dr.respJ1.push(registro);
-    else dr.respJ2.push(registro);
-
-    dr.aviso = '';
-    dr.idx++;
-    if (dr.idx >= 5) {
-      finalizarTurnoDR();
-    } else {
-      render();
-      enfocarInput();
+  function finalizarTurnoDR(porTiempo) {
+    const d = dr;
+    if (!d || d.etapa !== 'turno') return;
+    if (d.timer) d.timer.pausar();
+    d.corriendo = false;
+    if (typeof callar === 'function') callar();
+    if (porTiempo) Sonido100.chicharra();
+    for (let i = 0; i < 5; i++) {
+      if (!d.resp[d.jugador][i]) d.resp[d.jugador][i] = { dicho: '', matchIdx: -1, pts: 0, vacia: true };
     }
+    d.etapa = 'revela';
+    d.actual = -1;
+    d.aviso = '';
+    d.repetida = -1;
+    d.revelando = -1;
+    renderDineroRapido();
+    drEsperar(d, porTiempo ? 1500 : 900, () => leerDR('¡La encuesta dice!', () => drEsperar(d, 250, () => revelarPasoDR(d))));
   }
 
-  function totalDR() {
-    const s1 = dr.respJ1.reduce((a, b) => a + b.pts, 0);
-    const s2 = dr.respJ2.reduce((a, b) => a + b.pts, 0);
-    return s1 + s2;
+  // La encuesta destapa los puntos de a uno: lee lo que dijo y muestra cuánto vale.
+  function revelarPasoDR(d) {
+    const j = d.jugador;
+    const i = d.revelando + 1;
+    if (i >= 5) { drEsperar(d, 1200, cerrarRevelaDR); return; }
+    d.revelando = i;
+    const r = d.resp[j][i];
+    renderDineroRapido();
+    const mostrar = () => drEsperar(d, 350, () => {
+      d.pts[j].add(i);
+      d.recienPts = i;
+      if (r.pts > 0) Sonido100.acierto(); else Sonido100.error();
+      renderDineroRapido();
+      d.recienPts = -1;
+      drEsperar(d, 1100, () => revelarPasoDR(d));
+    });
+    if (r.vacia) mostrar();
+    else leerDR(r.dicho, mostrar);
   }
 
-  function renderDineroRapido() {
+  function mostrarTodoDR() {
+    const d = dr;
+    if (!d || d.etapa !== 'revela') return;
+    cortarDR();
+    for (let i = 0; i < 5; i++) d.pts[d.jugador].add(i);
+    d.revelando = 5;
+    cerrarRevelaDR();
+  }
+
+  function cerrarRevelaDR() {
+    const d = dr;
+    d.revelando = -1;
+    if (d.jugador === 1) {
+      d.etapa = 'pausa_j2';
+      d.jugador = 2;
+      d.tiempo = DR_SEGUNDOS[2];
+      renderDineroRapido();
+      leerDR('Muy bien. Ahora que pase el jugador dos.');
+      return;
+    }
+    d.etapa = 'resultado';
+    const total = totalDR();
+    if (total >= DR_META) Sonido100.victoria(); else Sonido100.repetida();
+    renderDineroRapido();
+    leerDR(total >= DR_META
+      ? `¡${total} puntos! ¡Ganaron el dinero rápido!`
+      : `${total} puntos. Faltaron ${DR_META - total}.`);
+  }
+
+  // ---------- Pantalla ----------
+  function preguntaVisibleDR(i) {
+    if (dr.etapa === 'intro' || dr.etapa === 'pausa_j2') return false;
+    if (dr.etapa === 'turno') return dr.destapadas.has(i);
+    return true;
+  }
+
+  function columnaOcultaDR(j) {
+    return j === 1 && dr.jugador === 2 && (dr.etapa === 'pausa_j2' || dr.etapa === 'turno');
+  }
+
+  function celdaDR(j, i) {
+    if (columnaOcultaDR(j)) {
+      return `<div class="dr-celda oculta"><span class="dr-dicho"></span><span class="dr-pts"></span></div>`;
+    }
+    const r = dr.resp[j][i];
+    const enJuego = dr.etapa === 'turno' && dr.jugador === j && dr.actual === i;
+    const repetida = enJuego && dr.repetida === i;
+    const ptsVisibles = r && dr.pts[j].has(i);
+    const clases = ['dr-celda'];
+    if (enJuego) clases.push('en-juego');
+    if (repetida) clases.push('repetida');
+    if (r) clases.push('llena');
+    if (ptsVisibles) clases.push(r.pts > 0 ? 'suma' : 'cero');
+    if (dr.etapa === 'revela' && dr.jugador === j && dr.revelando === i) clases.push('leyendo');
+    let dicho = '';
+    if (r) dicho = r.vacia ? '—' : esc(r.dicho);
+    else if (enJuego) dicho = `<span class="dr-escucha" id="dr-oido-txt">${Microfono.activo ? 'Escuchando…' : 'Respondé…'}</span>`;
+    else if (dr.etapa === 'turno' && dr.jugador === j && dr.pasadas.has(i)) dicho = '<span class="dr-paso">Pasó</span>';
+    const pts = ptsVisibles ? String(r.pts) : '';
+    return `<div class="${clases.join(' ')}">
+        <span class="dr-dicho">${dicho}</span>
+        <span class="dr-pts ${ptsVisibles && dr.recienPts === i && dr.jugador === j ? 'recien' : ''}">${pts}</span>
+      </div>`;
+  }
+
+  function filaDR(p, i) {
+    const visible = preguntaVisibleDR(i);
+    const actual = dr.etapa === 'turno' && dr.actual === i;
+    const clases = ['dr-fila'];
+    if (!visible) clases.push('tapada');
+    if (actual) clases.push('actual');
+    if (dr.recienFila === i) clases.push('recien');
+    return `
+      <div class="${clases.join(' ')}">
+        <span class="dr-n">${i + 1}</span>
+        <div class="dr-preg"><span class="dr-preg-txt">${visible ? esc(p.pregunta) : ''}</span></div>
+        ${celdaDR(1, i)}
+        ${celdaDR(2, i)}
+      </div>`;
+  }
+
+  function relojDR() {
+    const segs = DR_SEGUNDOS[dr.jugador];
+    const urg = dr.corriendo && dr.tiempo > 0 && dr.tiempo <= 5;
+    return `
+      <div class="dr-reloj ${urg ? 'urgente' : ''} ${dr.corriendo ? '' : 'quieto'}" style="--resto:${dr.tiempo / segs}">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="dr-reloj-fondo" cx="60" cy="60" r="52"></circle>
+          <circle class="dr-reloj-arco" cx="60" cy="60" r="52" pathLength="100"></circle>
+        </svg>
+        <span class="dr-reloj-num" id="dr-reloj-num">${dr.tiempo}</span>
+        <span class="dr-reloj-leyenda">segundos</span>
+      </div>`;
+  }
+
+  function botonesSonidoDR() {
+    return `
+      <div class="dr-ajustes">
+        <button type="button" class="btn ${Microfono.activo ? 'btn-sec' : 'btn-fantasma'} c100-mini" id="dr-mic">${icono(Microfono.activo ? 'mic' : 'mic-off')}Micrófono ${Microfono.activo ? 'prendido' : 'apagado'}</button>
+        <button type="button" class="btn ${dr.voz ? 'btn-sec' : 'btn-fantasma'} c100-mini" id="dr-voz">${icono(dr.voz ? 'megaphone' : 'volume-x')}${dr.voz ? 'Lee en voz alta' : 'Sin lectura'}</button>
+        <button type="button" class="btn btn-fantasma c100-mini" id="dr-sonido" title="Sonidos">${icono(Sonido100.silenciado ? 'volume-x' : 'volume-2')}</button>
+      </div>`;
+  }
+
+  function ladoDR() {
+    const eqNombre = esc(equipos[activo]?.nombre || 'el equipo');
+    const total = totalDR();
+
     if (dr.etapa === 'intro') {
-      cont.innerHTML = `
-        <div class="panel c100-dr-panel">
-          <div class="tarjeta-icono">${icono('zap')}</div>
-          <h2 class="pregunta">Dinero Rápido — Ronda Final</h2>
-          <p class="meta">Dos personas del equipo ganador juegan por separado contra el reloj.</p>
-          <p class="meta"><strong>Jugador 1</strong> tiene <strong>20 segundos</strong> para responder 5 preguntas.<br>
-          <strong>Jugador 2</strong> (sin mirar antes) tiene <strong>25 segundos</strong> para las mismas 5, sin repetir respuestas.</p>
-          <p class="meta">Si entre los dos suman <strong>200 puntos o más</strong>, ¡ganan el bonus de +200 pts!</p>
-          <div class="acciones">
-            <button class="btn btn-oro" id="dr-start">${icono('play')}Empezar Jugador 1 (20 s)</button>
-            <button class="btn btn-fantasma" id="dr-volver">${icono('arrow-left')}Volver a rondas</button>
-          </div>
+      return `
+        <div class="dr-lado-titulo">
+          <span class="dr-kicker">${icono('zap')}Ronda final</span>
+          <h2 class="dr-gran">Dinero rápido</h2>
+        </div>
+        <ul class="dr-reglas">
+          <li><b>1</b><span>Juegan dos de <strong>${eqNombre}</strong>. El Jugador 2 sale del cuarto.</span></li>
+          <li><b>2</b><span>Jugador 1: <strong>20 segundos</strong> para las 5 preguntas. Se puede pasar y volver.</span></li>
+          <li><b>3</b><span>Jugador 2: <strong>25 segundos</strong>, sin repetir lo del Jugador 1.</span></li>
+          <li><b>4</b><span>Entre los dos, <strong>200 puntos</strong> ganan +200 para el equipo.</span></li>
+        </ul>
+        ${botonesSonidoDR()}
+        <div class="dr-botones">
+          <button class="btn btn-oro dr-btn-grande" id="dr-start">${icono('play')}Empieza el Jugador 1</button>
+          <button class="btn btn-fantasma" id="dr-volver">${icono('arrow-left')}Volver a las rondas</button>
         </div>`;
-      cont.querySelector('#dr-start').onclick = iniciarTurnoDR;
-      cont.querySelector('#dr-volver').onclick = () => { nuevaRonda(false); };
-      return;
-    }
-
-    if (dr.etapa === 'pausa_j2') {
-      cont.innerHTML = `
-        <div class="panel c100-dr-panel">
-          <div class="tarjeta-icono">${icono('hourglass')}</div>
-          <h2 class="pregunta">¡Tiempo del Jugador 1 terminado!</h2>
-          <p class="meta">Las respuestas del Jugador 1 quedan ocultas para que no haga trampa el Jugador 2.</p>
-          <p class="meta">¡Que pase el <strong>Jugador 2</strong>! Tiene <strong>25 segundos</strong>.</p>
-          <div class="acciones">
-            <button class="btn btn-oro" id="dr-start2">${icono('play')}Empezar Jugador 2 (25 s)</button>
-          </div>
-        </div>`;
-      cont.querySelector('#dr-start2').onclick = iniciarTurnoDR;
-      return;
     }
 
     if (dr.etapa === 'turno') {
-      const p = dr.preguntas[dr.idx];
-      cont.innerHTML = `
-        <div class="panel c100-dr-panel">
-          <div class="c100-dr-top">
-            <span class="badge-mult">${icono('zap')}Jugador ${dr.jugador}</span>
-            <span class="meta">Pregunta ${dr.idx + 1} de 5</span>
-            <span class="tiempo" id="dr-tiempo">${dr.tiempo}</span>
-          </div>
-          <h2 class="pregunta">${esc(p.pregunta)}</h2>
-          ${dr.aviso ? `<p class="c100-alerta">${esc(dr.aviso)}</p>` : ''}
-          <form class="c100-form" id="dr-form" autocomplete="off">
-            <input id="c100-input" class="c100-input" placeholder="Escribí rápido y apretá Enter…" autocomplete="off">
-            <button type="submit" class="btn btn-oro">${icono('send')}Enviar</button>
-            <button type="button" class="btn btn-fantasma" id="dr-pasar">${icono('skip-forward')}Pasar</button>
-          </form>
-        </div>`;
-      cont.querySelector('#dr-form').onsubmit = e => {
-        e.preventDefault();
-        enviarRespuestaDR(cont.querySelector('#c100-input').value);
-      };
-      cont.querySelector('#dr-pasar').onclick = () => enviarRespuestaDR('');
-      return;
+      const p = dr.preguntas[dr.actual];
+      const respondidas = dr.resp[dr.jugador].filter(Boolean).length;
+      return `
+        <div class="dr-quien">
+          <span class="dr-jugador">Jugador ${dr.jugador}</span>
+          <span class="dr-quien-sub">${respondidas} de 5 respondidas</span>
+        </div>
+        ${relojDR()}
+        <div class="dr-actual">
+          <span class="dr-actual-n">${dr.corriendo ? `Pregunta ${dr.actual + 1}` : 'Escuchen la primera'}</span>
+          <p class="dr-actual-txt">${esc(p.pregunta)}</p>
+        </div>
+        <p class="dr-aviso ${dr.avisoTipo}" aria-live="polite">${dr.aviso ? esc(dr.aviso) : ''}</p>
+        <form class="dr-form" id="dr-form" autocomplete="off">
+          <input id="c100-input" class="c100-input" placeholder="${Microfono.activo ? 'Decilo en voz alta o escribilo…' : 'Escribí y apretá Enter…'}" autocomplete="off">
+          <button type="submit" class="btn btn-oro">${icono('send')}Listo</button>
+          <button type="button" class="btn btn-fantasma" id="dr-pasar">${icono('skip-forward')}Paso</button>
+        </form>
+        ${botonesSonidoDR()}`;
     }
 
-    // Resultado de Dinero Rápido
-    const total = totalDR();
-    const gano = total >= 200;
-    cont.innerHTML = `
-      <div class="panel c100-dr-panel">
-        <div class="tarjeta-icono">${icono(gano ? 'trophy' : 'flag')}</div>
-        <h2 class="pregunta">${gano ? '¡Ganaron Dinero Rápido!' : 'Fin de Dinero Rápido'}</h2>
-        <p class="grande">${total} / 200 puntos</p>
-        <div class="dr-tabla">
-          ${dr.preguntas.map((p, i) => `
-            <div class="dr-fila">
-              <div class="dr-preg">${i + 1}. ${esc(p.pregunta)}</div>
-              <div class="dr-celda"><strong>J1:</strong> ${esc(dr.respJ1[i]?.texto || '—')} <span>${dr.respJ1[i]?.pts ?? 0}</span></div>
-              <div class="dr-celda"><strong>J2:</strong> ${esc(dr.respJ2[i]?.texto || '—')} <span>${dr.respJ2[i]?.pts ?? 0}</span></div>
-            </div>
-          `).join('')}
+    if (dr.etapa === 'revela') {
+      const j = dr.jugador;
+      return `
+        <div class="dr-lado-titulo">
+          <span class="dr-kicker">${icono('users')}Jugador ${j}</span>
+          <h2 class="dr-gran">La encuesta dice…</h2>
         </div>
-        <div class="acciones">
-          ${gano ? `<button class="btn btn-oro" id="dr-premio">${icono('trophy')}Sumar +200 pts a <strong class="etiqueta-activo"></strong></button>` : ''}
-          <button class="btn btn-sec" id="dr-otra">${icono('zap')}Jugar otro Dinero Rápido</button>
-          <button class="btn btn-fantasma" id="dr-volver">${icono('arrow-left')}Volver a rondas</button>
+        <div class="dr-suma">
+          <span class="dr-suma-label">Sumó</span>
+          <span class="dr-suma-num">${totalJugadorDR(j)}</span>
         </div>
+        <div class="dr-botones">
+          <button class="btn btn-fantasma" id="dr-todo">${icono('eye')}Mostrar todo</button>
+        </div>`;
+    }
+
+    if (dr.etapa === 'pausa_j2') {
+      const faltan = Math.max(0, DR_META - total);
+      return `
+        <div class="dr-lado-titulo">
+          <span class="dr-kicker">${icono('users')}Cambio de jugador</span>
+          <h2 class="dr-gran">Que pase el Jugador 2</h2>
+        </div>
+        <ul class="dr-reglas">
+          <li><b>${icono('eye-off')}</b><span>Las respuestas del Jugador 1 quedan tapadas.</span></li>
+          <li><b>${icono('timer')}</b><span>Tiene <strong>25 segundos</strong> para las mismas 5 preguntas.</span></li>
+          <li><b>${icono('target')}</b><span>${faltan ? `Le faltan <strong>${faltan} puntos</strong> para llegar a 200.` : '¡Ya llegaron a 200! Que sume más.'}</span></li>
+        </ul>
+        <div class="dr-botones">
+          <button class="btn btn-oro dr-btn-grande" id="dr-start">${icono('play')}Empieza el Jugador 2</button>
+        </div>`;
+    }
+
+    // Resultado
+    const gano = total >= DR_META;
+    return `
+      <div class="dr-lado-titulo">
+        <span class="dr-kicker">${icono(gano ? 'trophy' : 'target')}${gano ? '¡Lo lograron!' : 'Fin del dinero rápido'}</span>
+        <h2 class="dr-gran ${gano ? 'gano' : ''}">${gano ? '¡Ganaron!' : `Faltaron ${DR_META - total}`}</h2>
+      </div>
+      <div class="dr-suma">
+        <span class="dr-suma-label">Entre los dos</span>
+        <span class="dr-suma-num">${total}</span>
+      </div>
+      <div class="dr-botones">
+        ${gano ? `<button class="btn btn-oro dr-btn-grande" id="dr-premio">${icono('trophy')}Sumar +200 a ${eqNombre}</button>` : ''}
+        <button class="btn btn-sec" id="dr-otra">${icono('refresh-cw')}Otro dinero rápido</button>
+        <button class="btn btn-fantasma" id="dr-volver">${icono('arrow-left')}Volver a las rondas</button>
       </div>`;
-    const btnPremio = cont.querySelector('#dr-premio');
-    if (btnPremio) {
-      btnPremio.onclick = () => {
-        sumarPuntos(200);
-        btnPremio.disabled = true;
-        btnPremio.innerHTML = `${icono('check')}Premio sumado`;
+  }
+
+  function renderDineroRapido() {
+    if (!dr) return;
+    const total = totalDR();
+    const avance = Math.min(1, total / DR_META);
+    const urgente = dr.etapa === 'turno' && dr.corriendo && dr.tiempo > 0 && dr.tiempo <= 5;
+    cont.innerHTML = `
+      <div class="dr dr-${dr.etapa} ${urgente ? 'dr-urgente' : ''} ${total >= DR_META ? 'dr-meta-ok' : ''}">
+        <section class="dr-pizarra" aria-label="Tablero de Dinero rápido">
+          <div class="dr-cab">
+            <span></span>
+            <span class="dr-cab-preg">Dinero rápido</span>
+            <span class="dr-cab-j ${dr.jugador === 1 && dr.etapa !== 'resultado' ? 'activo' : ''}">Jugador 1</span>
+            <span class="dr-cab-j ${dr.jugador === 2 && dr.etapa !== 'resultado' ? 'activo' : ''}">Jugador 2</span>
+          </div>
+          <div class="dr-filas">${dr.preguntas.map(filaDR).join('')}</div>
+          <div class="dr-pie">
+            <div class="dr-meta-barra" style="--avance:${avance}">
+              <i></i><span>${total >= DR_META ? '¡Superaron los 200!' : `Meta: ${DR_META} puntos`}</span>
+            </div>
+            <div class="dr-total"><span>Total</span><strong>${total}</strong></div>
+          </div>
+        </section>
+        <aside class="dr-lado">${ladoDR()}</aside>
+      </div>`;
+
+    const $ = sel => cont.querySelector(sel);
+    const start = $('#dr-start');
+    if (start) start.onclick = empezarTurnoDR;
+    const volver = $('#dr-volver');
+    if (volver) volver.onclick = () => { cortarDR(); dr = null; nuevaRonda(false); };
+    const otra = $('#dr-otra');
+    if (otra) otra.onclick = iniciarDineroRapido;
+    const todo = $('#dr-todo');
+    if (todo) todo.onclick = mostrarTodoDR;
+    const form = $('#dr-form');
+    if (form) {
+      form.onsubmit = e => {
+        e.preventDefault();
+        const inp = $('#c100-input');
+        const val = inp.value;
+        inp.value = '';
+        enviarRespuestaDR(val);
       };
     }
-    cont.querySelector('#dr-otra').onclick = iniciarDineroRapido;
-    cont.querySelector('#dr-volver').onclick = () => nuevaRonda(false);
-    actualizarEtiquetas();
+    const pasar = $('#dr-pasar');
+    if (pasar) pasar.onclick = pasarDR;
+    const mic = $('#dr-mic');
+    if (mic) mic.onclick = alternarMicDR;
+    const voz = $('#dr-voz');
+    if (voz) {
+      voz.onclick = () => {
+        dr.voz = !dr.voz;
+        drGuardarPref(DR_CLAVE_VOZ, dr.voz);
+        if (!dr.voz && typeof callar === 'function') callar();
+        renderDineroRapido();
+        enfocarInput();
+      };
+    }
+    const sonido = $('#dr-sonido');
+    if (sonido) sonido.onclick = () => { Sonido100.alternar(); renderDineroRapido(); enfocarInput(); };
+    const premio = $('#dr-premio');
+    if (premio) {
+      premio.onclick = () => {
+        sumarPuntos(200);
+        premio.disabled = true;
+        premio.innerHTML = `${icono('check')}Premio sumado`;
+      };
+    }
   }
 
   // ===================================================

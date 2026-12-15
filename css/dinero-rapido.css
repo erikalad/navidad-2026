@@ -1,0 +1,517 @@
+/* ============================================================
+   100 ARGENTINOS DICEN · DINERO RÁPIDO (RONDA FINAL)
+   Como el tablero del programa: las 5 preguntas en filas, tapadas,
+   que se destapan de a una; a la derecha de cada pregunta la
+   respuesta y los puntos del Jugador 1 y del Jugador 2; abajo el
+   total con la meta de 200. Al costado, el reloj grande, la
+   pregunta que se está jugando y cómo responder.
+   Entra en una pantalla de tele (1920x1080 y 1280x720) sin scroll.
+   ============================================================ */
+
+.juego:has(> .dr) {
+  justify-content: stretch;
+  overflow: hidden;
+}
+.modo-juego .juego:has(> .dr) { padding-top: clamp(8px, 1.6vh, 20px); }
+
+.dr {
+  --dr-cols: 3.1rem minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+  --dr-oro-borde: rgba(247, 201, 72, 0.6);
+  flex: 1 1 auto;
+  min-height: 0;
+  width: min(1820px, 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(21rem, 1fr);
+  gap: clamp(16px, 2vw, 40px);
+  padding: 10px 10px clamp(6px, 1.2vh, 14px);
+}
+
+/* ---------- El tablero ---------- */
+.dr-pizarra {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.1vh, 14px);
+  padding: clamp(12px, 2vh, 26px) clamp(14px, 1.4vw, 28px);
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(79, 120, 255, 0.28), transparent 70%),
+    linear-gradient(180deg, #0b1560 0%, #050a38 55%, #030622 100%);
+  border: 3px solid var(--dr-oro-borde);
+  box-shadow:
+    0 0 0 6px rgba(3, 5, 26, 0.95),
+    0 0 0 8px rgba(247, 201, 72, 0.28),
+    0 26px 70px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+/* Lamparitas alrededor, como el marco del programa */
+.dr-pizarra::before {
+  content: '';
+  position: absolute;
+  inset: -13px;
+  border-radius: 34px;
+  border: 4px dotted rgba(255, 233, 163, 0.75);
+  pointer-events: none;
+  animation: drLuces 1.6s steps(2) infinite;
+}
+@keyframes drLuces { 50% { border-color: rgba(255, 233, 163, 0.35); } }
+
+.dr-cab {
+  display: grid;
+  grid-template-columns: var(--dr-cols);
+  gap: clamp(8px, 0.7vw, 14px);
+  align-items: center;
+  padding: 0 2px;
+}
+.dr-cab-preg {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.6vh, 2.6rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  background: var(--grad-oro-txt);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(247, 201, 72, 0.3));
+}
+.dr-cab-j {
+  justify-self: center;
+  font-size: 0.85rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--texto-sec);
+  padding: 0.35em 1em;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: background 0.25s, color 0.25s;
+}
+.dr-cab-j.activo {
+  color: #2b1800;
+  background: var(--grad-oro);
+  border-color: transparent;
+  box-shadow: var(--bisel), 0 0 18px rgba(247, 201, 72, 0.45);
+}
+
+.dr-filas {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.1vh, 14px);
+}
+.dr-fila {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: 9.5rem;
+  display: grid;
+  grid-template-columns: var(--dr-cols);
+  gap: clamp(8px, 0.7vw, 14px);
+  align-items: stretch;
+}
+
+.dr-n {
+  align-self: center;
+  width: 2.7rem;
+  height: 2.7rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  color: #2b1800;
+  background: var(--grad-oro);
+  box-shadow: var(--bisel), 0 0 0 3px rgba(10, 20, 80, 0.8);
+}
+.dr-fila.tapada .dr-n { background: linear-gradient(180deg, #4f8dff, #1f4fd8); color: #fff; }
+
+/* La pregunta: placa azul brillante; tapada, una placa con rayas y un "?" */
+.dr-preg {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0.3rem 1.1rem;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #3d7bff 0%, #1f5bff 46%, #1440d6 54%, #0c2f9e 100%);
+  border: 2px solid rgba(185, 212, 255, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 6px 16px rgba(0, 0, 0, 0.4);
+  transform-origin: 50% 50%;
+  transition: box-shadow 0.25s, border-color 0.25s, transform 0.25s var(--ease);
+}
+.dr-preg-txt {
+  font-size: clamp(1rem, 2.35vh, 1.6rem);
+  font-weight: 800;
+  line-height: 1.15;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.dr-fila.tapada .dr-preg {
+  justify-content: center;
+  background:
+    repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0 14px, transparent 14px 28px),
+    linear-gradient(180deg, #13289a 0%, #0b1a6e 50%, #081457 100%);
+  border-color: rgba(100, 140, 255, 0.35);
+}
+.dr-fila.tapada .dr-preg::after {
+  content: '?';
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3.6vh, 2.6rem);
+  line-height: 1;
+  color: rgba(185, 212, 255, 0.55);
+}
+.dr-fila.actual .dr-preg {
+  border-color: #fff3c4;
+  transform: scale(1.015);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 0 3px rgba(247, 201, 72, 0.9), 0 0 34px rgba(247, 201, 72, 0.55);
+}
+.dr-fila.recien .dr-preg { animation: drDestapa 0.55s var(--ease); }
+@keyframes drDestapa {
+  0% { transform: perspective(600px) rotateX(-90deg); filter: brightness(2); }
+  60% { transform: perspective(600px) rotateX(12deg); }
+  100% { transform: perspective(600px) rotateX(0); filter: none; }
+}
+
+/* Respuesta y puntos de cada jugador */
+.dr-celda {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(3.2rem, 4vw, 4.6rem);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #020524;
+  border: 2px solid rgba(120, 160, 255, 0.28);
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8);
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.dr-dicho {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 0.9rem;
+  font-size: clamp(1rem, 2.3vh, 1.55rem);
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dr-dicho > span { overflow: hidden; text-overflow: ellipsis; }
+.dr-pts {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.6vh, 2.6rem);
+  line-height: 1;
+  color: var(--oro);
+  text-shadow: 0 0 12px rgba(247, 201, 72, 0.7);
+  background: linear-gradient(180deg, #06093a, #02041c);
+  border-left: 2px solid rgba(120, 160, 255, 0.22);
+}
+.dr-celda.llena .dr-dicho { color: #fff; }
+.dr-celda.cero .dr-pts { color: #ff8fa3; text-shadow: 0 0 10px rgba(225, 29, 72, 0.6); }
+.dr-celda.suma { border-color: rgba(247, 201, 72, 0.45); }
+.dr-pts.recien { animation: drPuntos 0.6s var(--ease); }
+@keyframes drPuntos {
+  0% { transform: scale(2.2); opacity: 0; }
+  60% { transform: scale(0.9); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.dr-celda.leyendo { border-color: var(--oro); box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8), 0 0 22px rgba(247, 201, 72, 0.5); }
+
+.dr-celda.en-juego {
+  border-color: var(--cian);
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8), 0 0 0 2px rgba(56, 214, 255, 0.35), 0 0 26px rgba(56, 214, 255, 0.45);
+  animation: drLatido 1.4s ease-in-out infinite;
+}
+@keyframes drLatido { 50% { box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8), 0 0 0 2px rgba(56, 214, 255, 0.15), 0 0 10px rgba(56, 214, 255, 0.25); } }
+.dr-escucha { color: var(--cian); font-style: italic; font-weight: 700; opacity: 0.9; }
+.dr-paso { color: var(--texto-ter); font-weight: 700; font-style: italic; }
+.dr-celda.repetida { border-color: var(--rojo-claro); animation: drSacude 0.42s ease; }
+@keyframes drSacude {
+  20%, 60% { transform: translateX(-8px); }
+  40%, 80% { transform: translateX(8px); }
+}
+/* Las del Jugador 1 quedan tapadas mientras juega el 2 */
+.dr-celda.oculta {
+  background:
+    repeating-linear-gradient(135deg, rgba(247, 201, 72, 0.08) 0 10px, transparent 10px 20px),
+    linear-gradient(180deg, #0a0f3e, #050824);
+  border-color: rgba(247, 201, 72, 0.22);
+}
+.dr-celda.oculta .dr-pts { background: transparent; }
+
+/* Pie: barra hacia la meta y el total */
+.dr-pie {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(10px, 1.2vw, 24px);
+  align-items: center;
+  padding-top: clamp(4px, 0.8vh, 10px);
+}
+.dr-meta-barra {
+  position: relative;
+  height: clamp(2rem, 4.4vh, 3rem);
+  border-radius: 999px;
+  overflow: hidden;
+  background: #020524;
+  border: 2px solid rgba(247, 201, 72, 0.35);
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8);
+}
+.dr-meta-barra i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--avance) * 100%);
+  background: var(--grad-oro);
+  box-shadow: 0 0 22px rgba(247, 201, 72, 0.6);
+  transition: width 0.6s var(--ease);
+}
+.dr-meta-barra span {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.dr-total {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.2rem 0.4rem 0.2rem 1.1rem;
+  border-radius: 16px;
+  background: var(--grad-azul);
+  border: 2px solid rgba(185, 212, 255, 0.7);
+  box-shadow: var(--bisel), 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+.dr-total span {
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.dr-total strong {
+  min-width: 4.2ch;
+  text-align: center;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.2rem, 5.4vh, 3.8rem);
+  line-height: 1.05;
+  color: var(--oro);
+  background: #020524;
+  border-radius: 10px;
+  padding: 0 0.3em;
+  text-shadow: 0 0 14px rgba(247, 201, 72, 0.8);
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8);
+}
+.dr-meta-ok .dr-total strong { color: #fff6d0; text-shadow: 0 0 18px rgba(247, 201, 72, 1); }
+
+/* Últimos 5 segundos: el tablero se pone rojo y late */
+.dr-urgente .dr-pizarra {
+  border-color: var(--rojo-claro);
+  animation: drAlerta 1s ease-in-out infinite;
+}
+@keyframes drAlerta {
+  50% { box-shadow: 0 0 0 6px rgba(3, 5, 26, 0.95), 0 0 0 8px rgba(225, 29, 72, 0.6), 0 0 70px rgba(225, 29, 72, 0.55); }
+}
+
+/* ---------- El costado ---------- */
+.dr-lado {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.6vh, 22px);
+  padding: clamp(14px, 2.2vh, 30px) clamp(14px, 1.4vw, 28px);
+  border-radius: 26px;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(30, 42, 128, 0.55) 0%, rgba(10, 15, 58, 0.85) 100%);
+  border: 1px solid rgba(140, 165, 255, 0.22);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.dr-lado-titulo { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; }
+.dr-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--oro);
+}
+.dr-kicker .ico { width: 1.15em; height: 1.15em; }
+.dr-gran {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.6rem, 7.2vh, 5.4rem);
+  line-height: 0.95;
+  color: #fff;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+}
+.dr-gran.gano {
+  background: var(--grad-oro-txt);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 22px rgba(247, 201, 72, 0.55));
+  animation: drGano 1.2s ease-in-out infinite;
+}
+@keyframes drGano { 50% { transform: scale(1.05); } }
+
+.dr-reglas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.2vh, 14px);
+  text-align: left;
+  width: 100%;
+}
+.dr-reglas li {
+  display: grid;
+  grid-template-columns: 2.3rem minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: center;
+  font-size: clamp(1rem, 2.1vh, 1.35rem);
+  line-height: 1.25;
+  color: var(--texto);
+}
+.dr-reglas b {
+  width: 2.3rem;
+  height: 2.3rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.2rem;
+  color: #2b1800;
+  background: var(--grad-oro);
+  box-shadow: var(--bisel);
+}
+.dr-reglas b .ico { width: 1.15rem; height: 1.15rem; }
+.dr-reglas strong { color: var(--oro-claro); }
+
+.dr-quien { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
+.dr-jugador {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5.6vh, 4rem);
+  line-height: 1;
+  color: #fff;
+}
+.dr-quien-sub { font-size: 0.95rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--texto-sec); }
+
+/* Reloj: aro que se vacía; en los últimos 5 segundos, rojo y latiendo */
+.dr-reloj {
+  position: relative;
+  width: clamp(8.5rem, 25vh, 15rem);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.dr-reloj svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.dr-reloj circle { fill: none; stroke-width: 9; }
+.dr-reloj-fondo { stroke: rgba(255, 255, 255, 0.1); fill: rgba(2, 4, 28, 0.7) !important; }
+.dr-reloj-arco {
+  stroke: var(--oro);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--resto, 1) * 100);
+  filter: drop-shadow(0 0 8px rgba(247, 201, 72, 0.7));
+  transition: stroke-dashoffset 1s linear, stroke 0.3s;
+}
+.dr-reloj-num {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: clamp(3.6rem, 11vh, 7.5rem);
+  line-height: 0.9;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 24px rgba(247, 201, 72, 0.45);
+  transform: translateY(-0.12em);
+}
+.dr-reloj-leyenda {
+  position: absolute;
+  bottom: 22%;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--texto-sec);
+}
+.dr-reloj.quieto .dr-reloj-num { opacity: 0.75; }
+.dr-reloj.urgente .dr-reloj-arco { stroke: var(--rojo-claro); filter: drop-shadow(0 0 12px rgba(255, 77, 109, 0.9)); }
+.dr-reloj.urgente .dr-reloj-num { color: #ffd1da; text-shadow: 0 0 28px rgba(255, 77, 109, 0.95); }
+.dr-reloj.late { animation: drTic 0.5s ease; }
+@keyframes drTic {
+  0% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+
+.dr-actual { width: 100%; display: flex; flex-direction: column; gap: 0.35rem; }
+.dr-actual-n {
+  font-size: 0.9rem;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--cian);
+}
+.dr-actual-txt {
+  margin: 0;
+  font-size: clamp(1.4rem, 3.4vh, 2.3rem);
+  font-weight: 800;
+  line-height: 1.15;
+  color: #fff;
+  text-wrap: balance;
+}
+
+.dr-aviso { margin: 0; min-height: 1.3em; font-size: 1.05rem; font-weight: 800; color: var(--oro-claro); }
+.dr-aviso.repetida { color: #ff8fa3; }
+
+.dr-form {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.5rem;
+}
+.dr-form .c100-input { min-width: 0; font-size: 1.1rem; }
+
+.dr-ajustes { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; }
+
+.dr-suma { display: flex; flex-direction: column; align-items: center; gap: 0.1rem; }
+.dr-suma-label { font-size: 0.95rem; font-weight: 900; letter-spacing: 0.2em; text-transform: uppercase; color: var(--texto-sec); }
+.dr-suma-num {
+  font-family: var(--font-display);
+  font-size: clamp(4rem, 13vh, 8.5rem);
+  line-height: 0.95;
+  color: var(--oro);
+  text-shadow: 0 0 30px rgba(247, 201, 72, 0.6);
+}
+
+.dr-botones { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; width: 100%; }
+.dr-botones .btn { min-width: min(100%, 18rem); justify-content: center; }
+.modo-juego .dr-btn-grande { font-size: 1.3rem; padding: 0.75em 1.5em; }
+
+/* Pantallas angostas (no la tele): una columna */
+@media (max-width: 900px) {
+  .dr { grid-template-columns: 1fr; }
+  .dr { --dr-cols: 2.4rem minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); }
+}
