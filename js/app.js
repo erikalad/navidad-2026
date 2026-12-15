@@ -142,6 +142,7 @@ const Microfono = (() => {
 
 function detenerTodos() {
   if (typeof PresentacionJuego !== 'undefined') PresentacionJuego.cortar();
+  if (typeof cerrarCine === 'function' && document.querySelector('.cine-root')) cerrarCine();
   Microfono.detener();
   _temporizadores.forEach(t => t.pausar());
   _temporizadores.length = 0;

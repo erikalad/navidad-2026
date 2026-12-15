@@ -5,66 +5,66 @@
 const ELENCO = [
   {
     id: 'camila', nombre: 'Camila', rol: 'Voz, cabeza y humor',
-    frase: 'Entra con la sonrisa puesta.',
-    detalle: 'Canta y piensa rápido. La timidez y el humor todavía le guardan una parte del talento. Esta noche el micrófono está para que se vea.',
-    sellos: ['Canto', 'Cabeza', 'Humor'],
-    voz: 'Camila. Entra con la sonrisa puesta. Canta, piensa rápido y tiene un humor que todavía no mostró entero. Esta noche el programa le abre el micrófono.',
+    frase: 'Llega con la sonrisa puesta y una respuesta lista.',
+    detalle: 'Canta, piensa rápido y tiene un humor de esos que aparecen cuando menos lo esperás. Si la timidez le da permiso, esta noche el micrófono es todo suyo.',
+    sellos: ['Canto', 'Cabeza rápida', 'Humor'],
+    voz: 'Camila. Llega con la sonrisa puesta y una respuesta lista. Canta, piensa rápido y tiene un humor que aparece cuando menos lo esperás. Esta noche, el micrófono es suyo.',
     foto: 'img/participantes/estudio/camila.jpg?v=3', placa: 'img/participantes/estudio/camila.jpg?v=3', foco: 'center 14%',
   },
   {
-    id: 'lucia', nombre: 'Lucía', rol: 'La benjamina',
-    frase: 'La más chica de la noche, y no perdona una respuesta.',
-    detalle: 'Actúa, canta y siente cada letra. El don ya asoma y todavía está creciendo: esta noche se lo ve en vivo.',
-    sellos: ['Actuación', 'Canto', 'Emoción'],
-    voz: 'Lucía, la benjamina. La más chica de la noche, y no perdona una respuesta. Actúa, canta y pone el corazón adelante. El don ya está, y esta noche se lo ve crecer.',
+    id: 'lucia', nombre: 'Lucía', rol: 'La artista',
+    frase: 'Actúa, canta y no perdona una respuesta.',
+    detalle: 'Siente cada letra y pone el corazón adelante en todo lo que hace. El talento ya se nota, y esta noche se lo ve crecer en vivo.',
+    sellos: ['Actuación', 'Canto', 'Corazón'],
+    voz: 'Lucía. Actúa, canta y no perdona una respuesta. Siente cada letra y pone el corazón adelante. El talento ya está, y esta noche se lo ve crecer en vivo.',
     foto: 'img/participantes/estudio/lucia.jpg', placa: 'img/participantes/estudio/lucia.jpg', foco: 'center 12%',
   },
   {
     id: 'sofia', nombre: 'Sofía', rol: 'La número uno',
-    frase: 'Pulgar arriba, voz arriba. Lista para el escenario.',
-    detalle: 'La voz más afinada, las manos en el instrumento y la cabeza más rápida de la casa. Lo que agarra, le sale. Cuando Sofía entra, el nivel del programa sube solo.',
-    sellos: ['Mejor voz', 'Instrumentos', 'La más rápida'],
-    voz: 'Sofía. Pulgar arriba, voz arriba, lista para el escenario. Canta mejor, toca mejor y resuelve antes que el resto. La número uno de la casa, en vivo.',
+    frase: 'Pulgar arriba, voz afinada y lista para el escenario.',
+    detalle: 'Canta, toca instrumentos y resuelve antes de que termine la pregunta. Todo lo que agarra le sale, y cuando Sofía entra, el nivel del programa sube solo.',
+    sellos: ['Gran voz', 'Instrumentos', 'La más rápida'],
+    voz: 'Sofía. Pulgar arriba, voz afinada y lista para el escenario. Canta, toca y resuelve antes de que termine la pregunta. Cuando ella entra, el nivel sube solo.',
     foto: 'img/participantes/estudio/sofia.jpg', placa: 'img/participantes/estudio/sofia.jpg', foco: 'center 12%',
   },
   {
     id: 'dylan', nombre: 'Dylan', rol: 'El que se anima a todo',
     frase: 'Del banco de pesas al banquito del programa.',
-    detalle: 'Le gusta todo y se quiere mandar con todo. La práctica y la emoción todavía están en camino, pero el lugar ya es de él. Esta noche participa, y eso cambia la partida.',
-    sellos: ['Pasión', 'Se anima', 'En vivo'],
-    voz: 'Dylan. Del banco de pesas al banquito del programa. Le apasiona todo y quiere probar todo. La práctica y la emoción vienen en camino, y hoy se sienta igual.',
+    detalle: 'Le apasiona todo y se tira de cabeza a probarlo. Viene con ganas de todo, y cuando Dylan se suma, la partida cambia.',
+    sellos: ['Pasión', 'Se anima', 'Ganas'],
+    voz: 'Dylan. Del banco de pesas al banquito del programa. Le apasiona todo y se anima a todo. Cuando Dylan se suma, la partida cambia.',
     foto: 'img/participantes/estudio/dylan.jpg', placa: 'img/participantes/estudio/dylan.jpg', foco: 'center 12%',
   },
   {
     id: 'sebastian', nombre: 'Sebastián', rol: 'El que no falla',
     frase: 'Traje, sonrisa y ganas de llevarse la noche.',
-    detalle: 'Le preguntan lo que sea y contesta. Le piden lo que sea y lo resuelve. Sabe todo y le sale todo: en este programa, Sebastián juega en otra categoría.',
-    sellos: ['Genio', 'Le sale', 'Imparable'],
+    detalle: 'Le preguntan lo que sea y contesta; le piden lo que sea y lo resuelve. Sabe todo y le sale todo: en este programa, Sebastián juega en otra categoría.',
+    sellos: ['Sabe todo', 'Le sale todo', 'Imparable'],
     voz: 'Sebastián. Traje, sonrisa y ganas de llevarse la noche. Sabe todo y le sale todo. En este programa, juega en otra categoría.',
     foto: 'img/participantes/estudio/sebastian.jpg?v=2', placa: 'img/participantes/estudio/sebastian.jpg?v=2', foco: 'center 12%',
   },
   {
     id: 'gaston', nombre: 'Gastón', rol: 'El de todas las canciones',
-    frase: 'El de la experiencia. Cuando habla, el living se calla.',
-    detalle: 'No hay estribillo que no tenga guardado. Profesional, de oído fino, y el que le pone clima a la fiesta. Gatu llega sabiendo.',
-    sellos: ['Todas las canciones', 'Profesional', 'Alma de fiesta'],
-    voz: 'Gastón, Gatu. El de la experiencia: cuando habla, el living se calla. No hay canción que no conozca. Profesional, y el alma de la fiesta.',
+    frase: 'Gatu. Cuando habla, el living hace silencio.',
+    detalle: 'No hay estribillo que no tenga guardado. Oído fino, oficio de profesional y el que le pone clima a la fiesta. Gatu llega sabiendo.',
+    sellos: ['Todas las canciones', 'Oído fino', 'Alma de fiesta'],
+    voz: 'Gastón, Gatu. El de la experiencia: cuando habla, el living hace silencio. No hay canción que no conozca. Oído fino, y el alma de la fiesta.',
     foto: 'img/participantes/estudio/gaston.jpg?v=2', placa: 'img/participantes/estudio/gaston.jpg?v=2', foco: 'center 15%',
   },
   {
     id: 'angelica', nombre: 'Angélica', rol: 'La que sabe',
     frase: 'Angie. La risa que abre la noche y la cierra.',
-    detalle: 'Trae años y conocimiento de sobra. Le falta animarse del todo, y ahí está lo mejor que todavía no se vio. Si esta noche se suelta, el programa cambia de aire.',
+    detalle: 'Tiene experiencia y conocimiento de sobra. Si esta noche se anima del todo, vamos a ver lo mejor que todavía guarda, y el programa cambia de aire.',
     sellos: ['Experiencia', 'Conocimiento', 'Potencial'],
-    voz: 'Angélica, Angie. La risa que abre la noche y la cierra. Tiene la experiencia y el conocimiento. Si esta noche se anima, cambia el aire.',
+    voz: 'Angélica, Angie. La risa que abre la noche y la cierra. Tiene experiencia y conocimiento de sobra. Si esta noche se anima, el programa cambia de aire.',
     foto: 'img/participantes/estudio/angelica.jpg?v=3', placa: 'img/participantes/estudio/angelica.jpg?v=3', foco: 'center 16%',
   },
   {
     id: 'erika', nombre: 'Erika', rol: 'La conductora',
     frase: 'La anfitriona. Si hay juego, ella ya está adentro.',
-    detalle: 'Alma de la fiesta, con ganas de cantar y de que todo salga bien. Conduce, sostiene el clima y no deja que la noche se enfríe.',
+    detalle: 'Alma de la fiesta, con ganas de cantar y de que todo salga perfecto. Conduce, sostiene el clima y no deja que la noche se enfríe ni un minuto.',
     sellos: ['Conduce', 'Actitud', 'Canta'],
-    voz: 'Erika, la conductora. La anfitriona: si hay juego, ella ya está adentro. Canta, tiene actitud y esta noche quiere que todo salga bien.',
+    voz: 'Erika, la conductora. Si hay juego, ella ya está adentro. Canta, tiene actitud y esta noche se encarga de que todo salga perfecto.',
     foto: 'img/participantes/estudio/erika.jpg', placa: 'img/participantes/estudio/erika.jpg', foco: 'center 12%',
   },
 ];
@@ -87,8 +87,6 @@ const ALIAS_ELENCO = {
 let asignacion = cargarAsignacion();
 let jugadorEnJuego = null;
 try { jugadorEnJuego = sessionStorage.getItem(CLAVE_JUGADOR) || null; } catch (_) { /* modo privado */ }
-let cineTimer = null;
-let cinePaso = 0;
 let bolsaOcupada = false;
 
 function normalizarNombre(texto) {
@@ -426,151 +424,339 @@ function montarTiraJugadores(host) {
   });
 }
 
-// ---------- Presentación ----------
+// ---------- Presentación del elenco ----------
+// Apertura de programa + el elenco completo + una ficha animada por persona
+// + "La bolsa". Mismo marco que la presentación de cada juego: barra con
+// "En vivo", progreso, y controles para avanzar, volver, pausar o saltar.
+// Las animaciones usan transform, opacity y clip-path: livianas para la tele.
+
+const CINE_MIN = { apertura: 4200, elenco: 5400, persona: 7600, cierre: 4600 };
+
+let cine = null; // estado de la presentación abierta (null si no hay)
+
 function diapositivasCine() {
+  const total = String(ELENCO.length).padStart(2, '0');
   const slides = [
-    { tipo: 'titulo', kicker: 'En vivo · desde el living', titulo: 'Esta noche', sub: 'Se apagan las luces. Empieza el especial.', voz: 'Esta noche, en vivo desde el living.' },
-    { tipo: 'titulo', kicker: 'Especial en familia', titulo: 'Juegos de Navidad', sub: 'Ocho participantes. Dos equipos. Una sola noche.', voz: 'Juegos de Navidad. Ocho participantes, dos equipos, una sola noche.' },
+    { tipo: 'apertura', voz: 'Esta noche, en vivo desde el living: Juegos de Navidad.' },
+    { tipo: 'elenco', voz: `${ELENCO.length === 8 ? 'Ocho' : ELENCO.length} participantes, dos equipos y una sola noche. Con ustedes, el elenco.` },
   ];
   ELENCO.forEach((p, i) => {
-    slides.push({
-      tipo: 'persona',
-      p,
-      numero: String(i + 1).padStart(2, '0'),
-      voz: p.voz,
-    });
+    slides.push({ tipo: 'persona', p, i, numero: String(i + 1).padStart(2, '0'), total, voz: p.voz });
   });
-  slides.push({
-    tipo: 'cierre',
-    kicker: 'Y ahora',
-    titulo: 'La bolsa',
-    sub: 'Cada nombre sale al azar y cae en un equipo.',
-    voz: 'Ahora sí. La bolsa decide los equipos.',
-  });
+  slides.push({ tipo: 'cierre', voz: 'Ahora sí. La bolsa decide los equipos.' });
   return slides;
 }
 
+function cineLetras(texto, desde = 0) {
+  return Array.from(texto).map((ch, i) =>
+    ch === ' ' ? '<span class="pj-esp"> </span>' : `<span class="pj-letra" style="--i:${i + desde}">${esc(ch)}</span>`
+  ).join('');
+}
+
+function cineCara(p, extra = '', estilo = '') {
+  return `<span class="pe-cara ${extra}" style="${estilo}">
+    <img src="${p.foto}" alt="" style="object-position:${p.foco}" decoding="async">
+    <b>${esc(p.nombre)}</b>
+  </span>`;
+}
+
+function htmlCineApertura() {
+  return `
+    <section class="pj-apertura pe-apertura">
+      <div class="pj-medalla">
+        <span class="pj-medalla-aro"></span>
+        <span class="pj-medalla-ico">${icono('tv')}</span>
+      </div>
+      <span class="pj-kicker a-fade" style="--d:0.4s">Esta noche · En vivo desde el living</span>
+      <h2 class="pj-titulo pe-titulo">${cineLetras('Juegos de Navidad')}</h2>
+      <p class="pj-lema a-fade" style="--d:1.3s">Especial en familia</p>
+    </section>`;
+}
+
+function htmlCineElenco() {
+  return `
+    <section class="pe-elenco">
+      <span class="pj-kicker a-fade" style="--d:0.1s">Con ustedes</span>
+      <h2 class="pe-elenco-titulo a-sube-txt" style="--d:0.2s">El elenco</h2>
+      <div class="pe-grilla">
+        ${ELENCO.map((p, i) => cineCara(p, 'a-pop', `--d:${(0.55 + i * 0.16).toFixed(2)}s`)).join('')}
+      </div>
+      <p class="pe-elenco-lema a-fade" style="--d:${(0.8 + ELENCO.length * 0.16).toFixed(2)}s">
+        <span>${ELENCO.length} participantes</span><i></i><span>2 equipos</span><i></i><span>Una sola noche</span>
+      </p>
+    </section>`;
+}
+
+function htmlCinePersona(s) {
+  const p = s.p;
+  const espejo = s.i % 2 === 1;
+  return `
+    <section class="pe-persona${espejo ? ' pe-espejo' : ''}">
+      <span class="pe-numero" aria-hidden="true">${s.numero}</span>
+      <div class="pe-txt">
+        <span class="pe-cuenta a-fade" style="--d:0.15s"><b>${s.numero}</b> de ${s.total} · Participante</span>
+        <span class="pe-rol a-pop" style="--d:0.35s">${esc(p.rol)}</span>
+        <h2 class="pe-nombre">${cineLetras(p.nombre)}</h2>
+        <span class="pe-raya" style="--d:${(0.5 + p.nombre.length * 0.045).toFixed(2)}s"></span>
+        <p class="pe-frase a-sube-txt" style="--d:1.15s">${esc(p.frase)}</p>
+        <p class="pe-detalle a-sube-txt" style="--d:1.6s">${esc(p.detalle)}</p>
+        <ul class="pe-sellos">${p.sellos.map((t, k) => `<li class="a-pop" style="--d:${(2.1 + k * 0.18).toFixed(2)}s">${icono('star')}${esc(t)}</li>`).join('')}</ul>
+      </div>
+      <div class="pe-set">
+        <span class="pe-foco" aria-hidden="true"></span>
+        <figure class="pe-foto">
+          <img src="${p.placa}" alt="${esc(p.nombre)}" style="object-position:${p.foco}" decoding="async">
+          <span class="pe-destello" aria-hidden="true"></span>
+        </figure>
+        <span class="pe-zocalo a-entra-abajo" style="--d:0.9s">${esc(p.nombre)}</span>
+      </div>
+    </section>`;
+}
+
+function htmlCineCierre() {
+  const n = ELENCO.length;
+  return `
+    <section class="pe-cierre">
+      <div class="pe-ronda">
+        ${ELENCO.map((p, i) => {
+          const a = (i / n) * 2 * Math.PI;
+          const x = (Math.sin(a) * 34).toFixed(1);
+          const y = (-Math.cos(a) * 34).toFixed(1);
+          return cineCara(p, 'pe-cae', `--x:${x}vmin;--y:${y}vmin;--d:${(0.2 + i * 0.12).toFixed(2)}s`);
+        }).join('')}
+        <span class="pe-bolsa" style="--d:${(0.4 + n * 0.12).toFixed(2)}s">${icono('gift')}</span>
+      </div>
+      <span class="pj-kicker a-fade" style="--d:0.2s">Y ahora</span>
+      <h2 class="pe-cierre-titulo a-sube-txt" style="--d:0.3s">La bolsa decide</h2>
+      <p class="pe-cierre-sub a-fade" style="--d:0.7s">Cada nombre sale al azar y cae en un equipo.</p>
+    </section>`;
+}
+
+function cineSfx(tipo) {
+  if (typeof MusicaCine !== 'undefined' && !MusicaCine.sonando()) return;
+  const ctx = typeof audioCompartido === 'function' ? audioCompartido() : null;
+  if (!ctx || ctx.state !== 'running') return;
+  const t0 = ctx.currentTime + 0.02;
+  const nota = (f, t, dur, vol, forma = 'triangle', hasta) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = forma;
+    o.frequency.setValueAtTime(f, t);
+    if (hasta) o.frequency.exponentialRampToValueAtTime(hasta, t + dur);
+    g.gain.setValueAtTime(0.0008, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(t);
+    o.stop(t + dur + 0.03);
+  };
+  try {
+    if (tipo === 'apertura') {
+      nota(180, t0, 0.55, 0.06, 'sawtooth', 900);
+      [523.25, 659.25, 783.99, 1046.5].forEach(f => nota(f, t0 + 0.5, 0.9, 0.07));
+    } else if (tipo === 'persona') {
+      nota(220, t0, 0.35, 0.05, 'sawtooth', 880);
+      [659.25, 987.77].forEach((f, k) => nota(f, t0 + 0.32 + k * 0.1, 0.5, 0.06));
+    } else if (tipo === 'paso') {
+      nota(660, t0, 0.12, 0.05, 'sine', 990);
+    }
+  } catch (_) { /* sin audio */ }
+}
+
+// Cierra la presentación sin dejar voz, música, timers ni teclas colgadas.
 function cerrarCine() {
-  cinePaso += 1;
-  if (cineTimer) { clearTimeout(cineTimer); cineTimer = null; }
+  if (!cine) {
+    document.querySelectorAll('.cine-root').forEach(r => r.remove());
+    return;
+  }
+  const c = cine;
+  cine = null;
+  c.token++;
+  c.timers.forEach(clearTimeout);
+  c.timers = [];
+  if (c.teclas) window.removeEventListener('keydown', c.teclas, true);
   callar();
   MusicaCine.detener();
-  document.querySelector('.cine-root')?.remove();
+  c.root.classList.add('pe-saliendo');
+  setTimeout(() => c.root.remove(), 260);
 }
 
 function abrirPresentacion() {
   cerrarCine();
   document.querySelector('.bolsa-root')?.remove();
   const slides = diapositivasCine();
-  let idx = 0;
+  const c = { root: null, slides, idx: 0, token: 0, timers: [], pausado: false, teclas: null };
+  cine = c;
+
+  const espera = (fn, ms) => { const id = setTimeout(fn, ms); c.timers.push(id); return id; };
+  const limpiar = () => { c.timers.forEach(clearTimeout); c.timers = []; };
+  const vivo = () => cine === c;
+
   const root = document.createElement('div');
-  root.className = 'cine-root';
+  c.root = root;
+  root.className = 'cine-root pe-root';
+  root.style.setProperty('--acento', '#f7c948');
+  root.tabIndex = 0;
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-label', 'Presentación del elenco');
   root.innerHTML = `
-    <div class="cine-barras" aria-hidden="true"></div>
-    <div class="cine-escena" id="cine-escena"></div>
-    <div class="cine-controles">
-      <button type="button" class="btn btn-fantasma" id="cine-saltar">Saltar</button>
-      <button type="button" class="btn btn-fantasma" id="cine-musica"></button>
-      <div class="cine-puntos" id="cine-puntos"></div>
-      <button type="button" class="btn btn-oro" id="cine-siguiente">Siguiente</button>
-    </div>`;
+    <div class="pj-fondo" aria-hidden="true">
+      <span class="pj-haz pj-haz-1"></span><span class="pj-haz pj-haz-2"></span>
+      <span class="pj-brillo"></span>
+    </div>
+    <header class="pj-top">
+      <span class="pj-envivo"><i></i>En vivo</span>
+      <span class="pj-top-titulo">${icono('sparkles')}El elenco</span>
+      <div class="pj-segs">${slides.map(() => '<span class="pj-seg"><i></i></span>').join('')}</div>
+      <button type="button" class="pj-cerrar" id="pe-cerrar" title="Salir al menú" aria-label="Salir al menú">${icono('x')}</button>
+    </header>
+    <main class="pj-escena pe-escena" id="pe-escena" aria-live="polite"></main>
+    <footer class="pj-controles">
+      <button type="button" class="btn btn-fantasma pj-btn" id="pe-ant">${icono('chevron-left')}Anterior</button>
+      <button type="button" class="btn btn-fantasma pj-btn" id="pe-pausa"></button>
+      <button type="button" class="btn btn-fantasma pj-btn" id="pe-musica"></button>
+      <span class="pj-ayuda">← → para moverte · P pausa · Esc para salir</span>
+      <button type="button" class="btn btn-sec pj-btn" id="pe-sig">Siguiente${icono('chevron-right')}</button>
+      <button type="button" class="btn btn-oro pj-btn pj-btn-jugar" id="pe-saltar"></button>
+    </footer>`;
   document.body.appendChild(root);
 
-  const puntos = root.querySelector('#cine-puntos');
-  slides.forEach((_, i) => {
-    const d = document.createElement('span');
-    d.className = 'cine-punto';
-    puntos.appendChild(d);
-  });
-
-  function marcarMusica() {
-    const b = root.querySelector('#cine-musica');
-    if (!b) return;
+  function pintarBotones() {
+    if (!vivo()) return;
+    const ultimo = c.idx >= slides.length - 1;
+    root.querySelector('#pe-pausa').innerHTML = c.pausado ? `${icono('play')}Seguir` : `${icono('pause')}Pausa`;
     const on = MusicaCine.sonando();
-    b.innerHTML = `${icono(on ? 'volume-2' : 'volume-x')}${on ? 'Música' : 'Sin música'}`;
+    root.querySelector('#pe-musica').innerHTML = `${icono(on ? 'volume-2' : 'volume-x')}${on ? 'Música' : 'Sin música'}`;
+    root.querySelector('#pe-ant').disabled = c.idx === 0;
+    root.querySelector('#pe-sig').hidden = ultimo;
+    root.querySelector('#pe-saltar').innerHTML = ultimo ? `${icono('gift')}Abrir la bolsa` : `${icono('skip-forward')}Ir a la bolsa`;
+    root.classList.toggle('pausado', c.pausado);
   }
 
-  function pintar() {
-    const paso = ++cinePaso;
-    const s = slides[idx];
-    const escena = root.querySelector('#cine-escena');
-    puntos.querySelectorAll('.cine-punto').forEach((d, i) => d.classList.toggle('on', i === idx));
-    const btn = root.querySelector('#cine-siguiente');
-    btn.textContent = idx === slides.length - 1 ? 'Abrir la bolsa' : 'Siguiente';
-
-    if (s.tipo === 'titulo' || s.tipo === 'cierre') {
-      escena.innerHTML = `
-        <article class="cine-placa cine-entra">
-          <span class="cine-kicker">${esc(s.kicker)}</span>
-          <h2>${esc(s.titulo)}</h2>
-          <p>${esc(s.sub)}</p>
-        </article>`;
-    } else if (s.tipo === 'persona') {
-      const p = s.p;
-      escena.innerHTML = `
-        <article class="cine-ficha cine-entra">
-          <div class="cine-ficha-txt">
-            <span class="cine-num">${s.numero} / 08 · Participante</span>
-            <span class="cine-rol">${esc(p.rol)}</span>
-            <h2>${esc(p.nombre)}</h2>
-            <p class="cine-gancho">${esc(p.frase)}</p>
-            <p class="cine-mas">${esc(p.detalle)}</p>
-            <ul class="cine-sellos">${p.sellos.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
-          </div>
-          <div class="cine-set">
-            <img class="cine-cut" src="${p.placa}" alt="${esc(p.nombre)}">
-          </div>
-        </article>`;
+  function pintarSegmentos(dur) {
+    const segs = root.querySelectorAll('.pj-seg');
+    segs.forEach((seg, i) => {
+      seg.classList.toggle('hecho', i < c.idx);
+      seg.classList.remove('activo');
+    });
+    const actual = segs[c.idx];
+    if (actual) {
+      void actual.offsetWidth; // reinicia la barrita
+      actual.querySelector('i').style.animationDuration = `${Math.max(1200, dur)}ms`;
+      actual.classList.add('activo');
     }
+  }
+
+  function mostrar(i) {
+    if (!vivo()) return;
+    c.idx = Math.max(0, Math.min(slides.length - 1, i));
+    const t = ++c.token;
+    limpiar();
+    callar();
+    c.pausado = false;
+    const s = slides[c.idx];
+    root.dataset.tipo = s.tipo;
+    let html = '';
+    if (s.tipo === 'apertura') html = htmlCineApertura();
+    else if (s.tipo === 'elenco') html = htmlCineElenco();
+    else if (s.tipo === 'persona') html = htmlCinePersona(s);
+    else html = htmlCineCierre();
+    root.querySelector('#pe-escena').innerHTML = `<div class="pj-cuadro">${html}</div>`;
+    const min = CINE_MIN[s.tipo] || 5000;
+    pintarSegmentos(Math.max(min, 900 + s.voz.length * 68));
+    pintarBotones();
     MusicaCine.iniciar();
-    marcarMusica();
-    if (cineTimer) clearTimeout(cineTimer);
-    const reserva = msLectura(s.voz) + 2200;
-    cineTimer = setTimeout(() => { if (paso === cinePaso) avanzar(); }, reserva);
-    decir(s.voz, () => {
-      if (paso !== cinePaso) return;
-      if (cineTimer) clearTimeout(cineTimer);
-      cineTimer = setTimeout(() => { if (paso === cinePaso) avanzar(); }, 2000);
-    }, 0.9);
+    cineSfx(s.tipo === 'apertura' ? 'apertura' : s.tipo === 'persona' ? 'persona' : 'paso');
+
+    // Avanza cuando terminó la voz y pasó el mínimo para ver la animación.
+    let vozLista = false;
+    let minListo = false;
+    const quizas = () => {
+      if (t !== c.token || c.pausado || !vozLista || !minListo) return;
+      espera(() => { if (t === c.token && !c.pausado) siguiente(); }, 1100);
+    };
+    espera(() => { minListo = true; quizas(); }, min);
+    espera(() => {
+      if (t !== c.token) return;
+      decir(s.voz, () => { if (t !== c.token) return; vozLista = true; quizas(); }, 0.92);
+    }, s.tipo === 'apertura' ? 900 : s.tipo === 'persona' ? 650 : 300);
+    // Tope por si la voz del navegador nunca avisa que terminó.
+    espera(() => { vozLista = true; quizas(); }, msLectura(s.voz) + 4000);
   }
 
-  function avanzar() {
-    if (idx >= slides.length - 1) {
-      localStorage.setItem(CLAVE_CINE, '1');
-      cerrarCine();
-      abrirBolsa(() => { if (typeof Noche !== 'undefined') Noche.empezar(); });
-      return;
-    }
-    idx += 1;
-    pintar();
-  }
-
-  root.querySelector('#cine-siguiente').onclick = (e) => {
-    e.stopPropagation();
-    avanzar();
-  };
-  root.querySelector('#cine-saltar').onclick = (e) => {
-    e.stopPropagation();
+  function irALaBolsa() {
     localStorage.setItem(CLAVE_CINE, '1');
     cerrarCine();
-  };
-  root.querySelector('#cine-musica').onclick = (e) => {
+    abrirBolsa(() => { if (typeof Noche !== 'undefined') Noche.empezar(); });
+  }
+
+  function siguiente() {
+    if (!vivo()) return;
+    if (c.idx >= slides.length - 1) { irALaBolsa(); return; }
+    mostrar(c.idx + 1);
+  }
+
+  function anterior() {
+    if (!vivo() || c.idx === 0) return;
+    mostrar(c.idx - 1);
+  }
+
+  // Botón dorado: salta a "La bolsa decide"; ahí mismo, abre la bolsa.
+  function saltar() {
+    if (!vivo()) return;
+    if (c.idx >= slides.length - 1) irALaBolsa();
+    else mostrar(slides.length - 1);
+  }
+
+  function alternarPausa() {
+    if (!vivo()) return;
+    if (c.pausado) { mostrar(c.idx); return; } // retoma esta ficha desde el principio
+    c.pausado = true;
+    c.token++;
+    limpiar();
+    callar();
+    MusicaCine.subir();
+    pintarBotones();
+  }
+
+  function salir() {
+    if (!vivo()) return;
+    localStorage.setItem(CLAVE_CINE, '1');
+    cerrarCine();
+  }
+
+  root.querySelector('#pe-ant').onclick = (e) => { e.stopPropagation(); anterior(); };
+  root.querySelector('#pe-sig').onclick = (e) => { e.stopPropagation(); siguiente(); };
+  root.querySelector('#pe-pausa').onclick = (e) => { e.stopPropagation(); alternarPausa(); };
+  root.querySelector('#pe-saltar').onclick = (e) => { e.stopPropagation(); saltar(); };
+  root.querySelector('#pe-cerrar').onclick = (e) => { e.stopPropagation(); salir(); };
+  root.querySelector('#pe-musica').onclick = (e) => {
     e.stopPropagation();
     MusicaCine.alternar();
-    marcarMusica();
+    pintarBotones();
   };
-  root.addEventListener('pointerdown', () => MusicaCine.iniciar());
-  root.addEventListener('click', (e) => {
-    if (e.target.closest('button')) return;
-    avanzar();
-  });
-  root.tabIndex = 0;
-  root.onkeydown = (e) => {
-    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); avanzar(); }
-    if (e.key === 'Escape') { localStorage.setItem(CLAVE_CINE, '1'); cerrarCine(); }
+  root.querySelector('#pe-escena').addEventListener('click', () => siguiente());
+  root.addEventListener('pointerdown', () => { if (vivo()) MusicaCine.iniciar(); });
+
+  c.teclas = (e) => {
+    if (!vivo()) return;
+    const k = e.key;
+    let hecho = true;
+    if (k === 'ArrowRight' || k === ' ' || k === 'PageDown') siguiente();
+    else if (k === 'ArrowLeft' || k === 'PageUp') anterior();
+    else if (k === 'Escape') salir();
+    else if (k === 'Enter') saltar();
+    else if (k === 'p' || k === 'P' || k === 'MediaPlayPause') alternarPausa();
+    else hecho = false;
+    if (hecho) e.preventDefault();
+    // Mientras está la presentación, lo de abajo no recibe teclas.
+    e.stopImmediatePropagation();
   };
-  pintar();
-  root.focus();
+  window.addEventListener('keydown', c.teclas, true);
+
+  mostrar(0);
+  root.focus({ preventScroll: true });
 }
 
 // ---------- Bolsa ----------
