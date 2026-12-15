@@ -369,3 +369,85 @@ html.modo-juego {
 .modo-juego .voz-chips-jug { gap: clamp(10px, 1.6vw, 30px); margin: clamp(10px, 2vh, 24px) 0; }
 .modo-juego .voz-chips-jug .regalo-persona { min-width: 0; }
 .modo-juego .voz-logo-chico { font-size: 1.1rem; }
+
+/* ---------- La Voz Karaoke: escenario con el video como protagonista ----------
+   El video ocupa el centro a toda la altura; las 4 sillas van a los costados
+   (2 y 2, como el jurado mirando al escenario) y el medidor queda angosto. */
+.modo-juego .juego:has(.voz-layout-tv) { justify-content: flex-start; overflow: hidden; padding-top: clamp(4px, 0.8vh, 10px); }
+.modo-juego .juego:has(.voz-layout-tv) > .voz-duelo-banner { margin-bottom: 0.4rem; flex: none; }
+
+/* Controles de la canción en una sola fila finita */
+.modo-juego .juego:has(.voz-layout-tv) > .voz-setup {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0.9rem;
+  margin: 0 0 0.5rem;
+}
+.modo-juego .voz-setup > .acciones { margin: 0 !important; flex-wrap: nowrap; }
+.modo-juego .voz-setup > .voz-url-row { flex-wrap: nowrap; }
+.modo-juego .voz-setup > .voz-url-row input { min-width: 0; }
+.modo-juego .voz-setup > .voz-extra { margin: 0; grid-column: auto; white-space: nowrap; }
+.modo-juego .voz-setup > .voz-extra[open] { position: relative; }
+.modo-juego .voz-setup > .voz-extra textarea { position: absolute; right: 0; top: 100%; width: min(520px, 60vw); z-index: 30; white-space: normal; }
+
+.modo-juego .voz-layout-tv {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(112px, 7.5vw, 150px);
+  gap: 0.75rem;
+}
+
+.modo-juego .voz-estudio {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "head  head  head"
+    "s1    video s3"
+    "s2    video s4";
+  column-gap: clamp(8px, 1.2vw, 24px);
+  padding: 0.9rem 1rem 0.8rem;
+}
+.modo-juego .voz-tv-header { grid-area: head; margin-bottom: 0.4rem; }
+.modo-juego .voz-piso-sillas,
+.modo-juego .voz-sillas-3d { display: contents; }
+
+/* Pantalla: alto disponible menos las barras de arriba, a 16:9 */
+.modo-juego .voz-pantalla-wrap {
+  grid-area: video;
+  align-self: center;
+  margin: 0;
+  max-width: none;
+  min-width: 0;
+  width: min(calc((100vh - 15.5rem) * 1.7778), 100vw - 2 * var(--tv-pad) - clamp(112px, 7.5vw, 150px) - 23rem);
+}
+.modo-juego .voz-video { border: 4px solid #2a2f45; box-shadow: 0 0 0 2px rgba(247, 201, 72, 0.45), 0 0 60px rgba(225, 29, 72, 0.35), 0 20px 50px rgba(0, 0, 0, 0.8); }
+.modo-juego .voz-pantalla-vacia { aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.modo-juego .voz-pantalla-vacia p { display: block; font-size: 1.05rem; }
+.modo-juego .voz-logo-bg { font-size: clamp(2.4rem, 7vh, 5rem); }
+.modo-juego .voz-fs-btn, .modo-juego .voz-dur-badge { font-size: 0.85rem; }
+
+/* Sillas a los costados del video */
+.modo-juego .voz-slot { align-self: center; justify-self: center; width: 100%; max-width: 11rem; }
+.modo-juego .voz-slot:nth-child(1) { grid-area: s1; }
+.modo-juego .voz-slot:nth-child(2) { grid-area: s2; }
+.modo-juego .voz-slot:nth-child(3) { grid-area: s3; }
+.modo-juego .voz-slot:nth-child(4) { grid-area: s4; }
+.modo-juego .voz-silla-3d { max-width: min(7.5rem, 15vh); }
+.modo-juego .voz-globo { height: 3rem; min-height: 3rem; font-size: 0.8rem; }
+.modo-juego .voz-nota-jurado { font-size: 1.15rem; }
+.modo-juego .voz-placa-piso { max-width: 11rem; }
+.modo-juego .voz-placa-txt { font-size: 0.85rem; }
+.modo-juego .voz-spot-ind { height: 70%; top: -1.5rem; }
+
+/* Medidor angosto a la derecha */
+.modo-juego .voz-panel-externo { padding: 0.8rem 0.6rem; min-height: 0; }
+.modo-juego .voz-score-grande { font-size: clamp(2rem, 5vh, 3.2rem); }
+.modo-juego .voz-barra-pro { width: 3.2rem; min-height: 0; }
+.modo-juego .voz-mini-stat { font-size: 0.8rem; }
+.modo-juego .voz-side-acciones .btn { font-size: 0.95rem; padding: 0.7rem 0.4rem; }
