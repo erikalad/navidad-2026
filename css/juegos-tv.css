@@ -364,3 +364,8 @@ html.modo-juego {
 .modo-juego .c100-footer { margin-top: 0.2rem; }
 .modo-juego .c100-fallos { margin: 0.2rem 0; }
 .modo-juego .c100-dr-panel { width: min(1300px, 94%); margin: 0 auto; }
+
+/* ---------- La Voz Karaoke: armado con las caras del elenco ---------- */
+.modo-juego .voz-chips-jug { gap: clamp(10px, 1.6vw, 30px); margin: clamp(10px, 2vh, 24px) 0; }
+.modo-juego .voz-chips-jug .regalo-persona { min-width: 0; }
+.modo-juego .voz-logo-chico { font-size: 1.1rem; }
