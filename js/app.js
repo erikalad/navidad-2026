@@ -141,6 +141,7 @@ const Microfono = (() => {
 })();
 
 function detenerTodos() {
+  if (typeof PresentacionJuego !== 'undefined') PresentacionJuego.cortar();
   Microfono.detener();
   _temporizadores.forEach(t => t.pausar());
   _temporizadores.length = 0;
@@ -394,6 +395,13 @@ function renderMenu() {
       <h3>${esc(j.titulo)}</h3>
       <p>${esc(j.descripcion)}</p>
       <span class="card-cta">Jugar ${icono('chevron-right')}</span>`;
+    // Desde el menú también entra con su presentación (Esc o "Saltar a jugar" la saltea).
+    b.addEventListener('click', (e) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (typeof Noche === 'undefined' || typeof PresentacionJuego === 'undefined') return;
+      e.preventDefault();
+      Noche.presentar(j);
+    });
     grid.appendChild(b);
   });
 
@@ -421,6 +429,7 @@ function abrirJuego(juego) {
       <button class="btn btn-fantasma" id="pausa">${icono('pause')}Pausa</button>
       <button class="btn btn-fantasma" id="volver">${icono('arrow-left')}Menú</button>
       <h2 class="subtitulo">${icono(juego.icono)}<span class="subtitulo-txt">${esc(juego.titulo)}</span></h2>
+      ${typeof PresentacionJuego !== 'undefined' && PresentacionJuego.tiene(juego.slug) ? `<button class="btn btn-fantasma" id="como-se-juega" title="Ver de nuevo cómo se juega">${icono('circle-question-mark')}Cómo se juega</button>` : ''}
       <button class="btn btn-oro" id="terminar">Terminamos${icono('skip-forward')}</button>
     </div>
     ${juego.individual ? '<div id="tira-jugador"></div>' : ''}
@@ -428,6 +437,8 @@ function abrirJuego(juego) {
   document.getElementById('volver').onclick = () => ir('');
   document.getElementById('pausa').onclick = () => { if (typeof Noche !== 'undefined') Noche.pausar(); };
   document.getElementById('terminar').onclick = () => { if (typeof Noche !== 'undefined') Noche.terminar(); };
+  const comoSeJuega = document.getElementById('como-se-juega');
+  if (comoSeJuega) comoSeJuega.onclick = () => PresentacionJuego.repaso(juego);
   juego.iniciar(document.getElementById('juego'));
   if (juego.individual && typeof montarTiraJugadores === 'function') {
     montarTiraJugadores(document.getElementById('tira-jugador'));
