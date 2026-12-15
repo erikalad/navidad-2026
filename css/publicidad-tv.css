@@ -97,11 +97,12 @@
 .ti-titulo, .tv2-titulo {
   font-family: var(--font-display); font-weight: 400;
   font-size: 7.4em; line-height: 0.95; letter-spacing: 0.02em;
-  background: var(--grad-oro-txt);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 0.08em 0.25em rgba(0, 0, 0, 0.55));
 }
-.ti-titulo .tl, .tv2-titulo .tl { background: inherit; -webkit-background-clip: text; background-clip: text; }
+.ti-titulo .tl, .tv2-titulo .tl {
+  background: var(--grad-oro-txt);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
 .ti-linea {
   display: block; width: 28em; max-width: 70vw; height: 0.22em; border-radius: 99px;
   background: linear-gradient(90deg, transparent, var(--oro) 20%, #fff 50%, var(--oro) 80%, transparent);
