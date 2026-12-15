@@ -265,7 +265,15 @@ function actualizarEtiquetas() {
 
 function renderMarcador() {
   if (activo >= equipos.length) activo = 0;
-  const cont = document.getElementById('marcador');
+  // El marcador vive en la cabecera; dentro de un juego también se dibuja en la barra de tele.
+  ['marcador', 'tv-marcador'].forEach(id => {
+    const cont = document.getElementById(id);
+    if (cont) pintarMarcadorEn(cont);
+  });
+  actualizarEtiquetas();
+}
+
+function pintarMarcadorEn(cont) {
   cont.innerHTML = '';
   equipos.forEach((eq, i) => {
     const chip = document.createElement('button');
@@ -288,7 +296,6 @@ function renderMarcador() {
     chip.onclick = () => { activo = i; renderMarcador(); };
     cont.appendChild(chip);
   });
-  actualizarEtiquetas();
 }
 
 function htmlPuntos(valores = [1, 2, 3]) {
@@ -427,11 +434,15 @@ function abrirJuego(juego) {
   const main = document.getElementById('app');
   main.innerHTML = `
     <div class="barra-juego" style="--acento:${juego.acento}">
-      <button class="btn btn-fantasma" id="pausa">${icono('pause')}Pausa</button>
-      <button class="btn btn-fantasma" id="volver">${icono('arrow-left')}Menú</button>
-      <h2 class="subtitulo">${icono(juego.icono)}<span class="subtitulo-txt">${esc(juego.titulo)}</span></h2>
-      ${typeof PresentacionJuego !== 'undefined' && PresentacionJuego.tiene(juego.slug) ? `<button class="btn btn-fantasma" id="como-se-juega" title="Ver de nuevo cómo se juega">${icono('circle-question-mark')}Cómo se juega</button>` : ''}
-      <button class="btn btn-oro" id="terminar">Terminamos${icono('skip-forward')}</button>
+      <span class="tv-envivo"><i></i>En vivo</span>
+      <h2 class="subtitulo tv-titulo">${icono(juego.icono)}<span class="subtitulo-txt">${esc(juego.titulo)}</span></h2>
+      <div class="tv-marcador marcador" id="tv-marcador"></div>
+      <div class="tv-acciones">
+        ${typeof PresentacionJuego !== 'undefined' && PresentacionJuego.tiene(juego.slug) ? `<button class="btn btn-fantasma" id="como-se-juega" title="Ver de nuevo cómo se juega">${icono('circle-question-mark')}Cómo se juega</button>` : ''}
+        <button class="btn btn-fantasma" id="pausa">${icono('pause')}Pausa</button>
+        <button class="btn btn-oro" id="terminar">Terminamos${icono('skip-forward')}</button>
+        <button class="tv-cerrar" id="volver" title="Volver al menú" aria-label="Volver al menú">${icono('x')}</button>
+      </div>
     </div>
     ${juego.individual ? '<div id="tira-jugador"></div>' : ''}
     <div class="juego" id="juego"></div>`;
@@ -444,7 +455,7 @@ function abrirJuego(juego) {
   if (juego.individual && typeof montarTiraJugadores === 'function') {
     montarTiraJugadores(document.getElementById('tira-jugador'));
   }
-  actualizarEtiquetas();
+  renderMarcador();
   window.scrollTo(0, 0);
 }
 
@@ -494,7 +505,20 @@ function navegar() {
   document.title = `${juego.titulo} · Juegos de Navidad`;
 }
 
+// Modo tele: mientras hay un juego en pantalla, la página entera se vuelve un estudio
+// (sin la cabecera del sitio, todo a la medida de la tele y sin scroll).
+function vigilarModoJuego() {
+  const app = document.getElementById('app');
+  if (!app) return;
+  const actualizar = () => {
+    document.documentElement.classList.toggle('modo-juego', !!app.querySelector(':scope > .barra-juego'));
+  };
+  new MutationObserver(actualizar).observe(app, { childList: true });
+  actualizar();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  vigilarModoJuego();
   document.getElementById('titulo-principal').onclick = () => ir('');
   document.querySelector('.titulo-logo').innerHTML = icono('tree-pine');
   window.addEventListener('hashchange', navegar);

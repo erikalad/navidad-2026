@@ -1538,6 +1538,9 @@ function juegoPasarRegalo(contExterior) {
   let prenda = '';
   let poolPrendas = mezclar(PRENDAS);
   let nombres = [];
+  // Quiénes pueden jugar (el elenco y los que se sumen) y quiénes quedaron afuera
+  const disponibles = typeof ELENCO !== 'undefined' ? ELENCO.map(p => p.nombre) : ['Dylan', 'Erika', 'Angie', 'Gatu', 'Seba', 'Cami', 'Sofi', 'Luchi'];
+  const fuera = new Set();
   let quienEmpieza = '';
   let elegido = null;
 
@@ -1577,21 +1580,59 @@ function juegoPasarRegalo(contExterior) {
     render();
   }
 
+  // Cara de cada persona: la foto del elenco si la hay, si no la inicial
+  function caraPersona(n) {
+    const p = typeof buscarParticipante === 'function' ? buscarParticipante(n) : null;
+    return p && p.foto
+      ? `<img src="${p.foto}" alt="" style="object-position:${p.foco || 'center 12%'}" decoding="async">`
+      : `<span class="regalo-inicial">${esc(n.trim().charAt(0).toUpperCase())}</span>`;
+  }
+
   function render() {
     if (fase === 'listo') {
+      const enJuego = disponibles.filter(n => !fuera.has(n)).length;
       cont.innerHTML = `
-        <div class="ronda panel">
-          <div class="regalo">${icono('gift')}</div>
-          <h2 class="pregunta">¡Pasá el regalo!</h2>
+        <div class="regalo-tv">
+          <div class="regalo-tv-cab">
+            <div class="regalo">${icono('gift')}</div>
+            <div>
+              <h2 class="regalo-tv-titulo">¡Pasá el regalo!</h2>
+              <p class="regalo-tv-sub">Suena la música y el regalo pasa de mano en mano. Cuando para, quien lo tiene cumple una prenda.</p>
+            </div>
+          </div>
           ${arranque.persona ? `<p class="arranque-aviso">Empieza <strong>${esc(arranque.persona.nombre)}</strong></p>` : ''}
-          <p class="meta">¿Quiénes juegan? (uno por línea)</p>
-          <textarea id="p-nombres">${esc((typeof ELENCO !== 'undefined' ? ELENCO.map(p => p.nombre) : ['Dylan', 'Erika', 'Angie', 'Gatu', 'Seba', 'Cami', 'Sofi', 'Luchi']).join('\n'))}</textarea>
+          <p class="regalo-tv-pide">¿Quiénes juegan? <span>Tocá para sacar o sumar</span></p>
+          <div class="regalo-gente">
+            ${disponibles.map((n, i) => `
+              <button type="button" class="regalo-persona ${fuera.has(n) ? 'fuera' : ''}" data-toggle="${i}" aria-pressed="${!fuera.has(n)}">
+                ${caraPersona(n)}<span>${esc(n)}</span>
+              </button>`).join('')}
+          </div>
+          <form class="regalo-sumar" id="p-sumar" autocomplete="off">
+            <input id="p-nuevo" placeholder="Sumar a alguien más" maxlength="24">
+            <button type="submit" class="btn btn-fantasma">${icono('plus')}Sumar</button>
+          </form>
           <div class="acciones">
-            <button class="btn btn-oro" id="p-empezar">${icono('play')}Empezar música</button>
+            <button class="btn btn-oro" id="p-empezar">${icono('play')}Empezar música · ${enJuego} en juego</button>
           </div>
         </div>`;
+      cont.querySelectorAll('[data-toggle]').forEach(btn => {
+        btn.onclick = () => {
+          const n = disponibles[Number(btn.dataset.toggle)];
+          if (fuera.has(n)) fuera.delete(n); else fuera.add(n);
+          render();
+        };
+      });
+      cont.querySelector('#p-sumar').onsubmit = (e) => {
+        e.preventDefault();
+        const n = cont.querySelector('#p-nuevo').value.trim();
+        if (!n) return;
+        if (!disponibles.some(d => d.toLowerCase() === n.toLowerCase())) disponibles.push(n);
+        fuera.delete(n);
+        render();
+      };
       cont.querySelector('#p-empezar').onclick = () => {
-        nombres = cont.querySelector('#p-nombres').value.split('\n').map(s => s.trim()).filter(Boolean);
+        nombres = disponibles.filter(n => !fuera.has(n));
         if (nombres.length < 2) { avisar('Necesitás al menos 2 personas'); return; }
         const preferido = arranque.persona && nombres.find(n => {
           const p = typeof buscarParticipante === 'function' ? buscarParticipante(n) : null;
@@ -1604,26 +1645,30 @@ function juegoPasarRegalo(contExterior) {
 
     if (fase === 'jugando') {
       cont.innerHTML = `
-        <div class="ronda panel">
+        <div class="regalo-tv regalo-tv-juega">
           <p class="meta meta-destacada">${icono('eighth-notes')}¡Suena la música! Pásense el regalo rápido…</p>
-          <h2 class="pregunta">Empieza: <span style="color:var(--oro)">${esc(quienEmpieza)}</span></h2>
-          <div class="regalo bailando">${icono('gift')}</div>
+          <div class="regalo bailando regalo-xl">${icono('gift')}</div>
+          <div class="regalo-empieza">
+            <div class="regalo-persona tiene">${caraPersona(quienEmpieza)}</div>
+            <div><span>Empieza</span><strong>${esc(quienEmpieza)}</strong></div>
+          </div>
         </div>`;
       return;
     }
 
     cont.innerHTML = `
-      <div class="ronda panel">
+      <div class="regalo-tv regalo-tv-parado">
         <p class="meta meta-destacada alerta">${icono('square')}¡Paró la música!</p>
-        <h2 class="pregunta">Quien tiene el regalo debe:</h2>
+        <p class="regalo-tv-pide">Quien tiene el regalo debe:</p>
         <p class="prenda">${esc(prenda)}</p>
-        <p class="meta" style="margin-top:14px">¿A quién le quedó el regalo?</p>
-        <div class="circulo">
+        <p class="regalo-tv-pide">¿A quién le quedó el regalo?</p>
+        <div class="regalo-gente">
           ${nombres.map((n, i) => `
-            <button type="button" class="persona ${elegido === n ? 'tiene' : ''}" data-persona="${i}" style="cursor:pointer;font:inherit">${esc(n)}</button>
-          `).join('')}
+            <button type="button" class="regalo-persona ${elegido === n ? 'tiene' : ''}" data-persona="${i}">
+              ${caraPersona(n)}<span>${esc(n)}</span>
+            </button>`).join('')}
         </div>
-        <div class="acciones" style="margin-top:14px">
+        <div class="acciones">
           <button class="btn btn-oro" id="p-cumplio" ${!elegido ? 'disabled' : ''}>${icono('check')}Cumplió (+2)</button>
           <button class="btn btn-peligro" id="p-no-cumplio" ${!elegido ? 'disabled' : ''}>${icono('x')}No cumplió</button>
           <button class="btn btn-fantasma" id="p-otra-prenda">${icono('dices')}Otra prenda</button>

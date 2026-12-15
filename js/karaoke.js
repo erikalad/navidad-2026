@@ -1344,6 +1344,14 @@ function juegoKaraoke(cont) {
       </div>`;
   }
 
+  // Foto del elenco en círculo dorado (o la inicial si no está en el elenco)
+  function caraVoz(nombre) {
+    const p = typeof buscarParticipante === 'function' ? buscarParticipante(nombre) : null;
+    return p && p.foto
+      ? `<img src="${p.foto}" alt="" style="object-position:${p.foco || 'center 12%'}" decoding="async">`
+      : `<span class="regalo-inicial">${esc(String(nombre).trim().charAt(0).toUpperCase())}</span>`;
+  }
+
   function renderSetup() {
     const activos = participantes.filter(p => p.activo).length;
     cont.innerHTML = `
@@ -1354,8 +1362,8 @@ function juegoKaraoke(cont) {
 
         <div class="voz-chips-jug">
           ${participantes.map((p, idx) => `
-            <button type="button" class="btn ${p.activo ? 'btn-oro' : 'btn-fantasma'}" data-jug="${idx}">
-              ${icono(p.activo ? 'circle-check' : 'plus')}${esc(p.nombre)}
+            <button type="button" class="regalo-persona ${p.activo ? '' : 'fuera'}" data-jug="${idx}" aria-pressed="${p.activo}">
+              ${caraVoz(p.nombre)}<span>${esc(p.nombre)}</span>
             </button>`).join('')}
         </div>
 
