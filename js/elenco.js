@@ -473,7 +473,25 @@ function htmlCineApertura() {
     </section>`;
 }
 
+// Foto grupal en el escenario: cada persona es una capa recortada de su foto de estudio
+// (sin redibujar caras). Medidas en % de un escenario de 16:9; "chapa" es el cartel con el nombre.
+const ESCENA_VER = 1;
+const ESCENA = {
+  camila: { fila: 'atras', l: 13.125, t: 25.185, w: 8.073, chapa: [17.2, 55.6] },
+  sofia: { fila: 'atras', l: 28.75, t: 26.111, w: 11.302, chapa: [33.3, 55.6] },
+  gaston: { fila: 'atras', l: 60.417, t: 24.259, w: 10.365, chapa: [64.6, 55.6] },
+  angelica: { fila: 'atras', l: 79.115, t: 36.852, w: 9.479, chapa: [85.4, 55.6] },
+  lucia: { fila: 'adelante', l: 16.458, t: 48.148, w: 16.042, chapa: [24.5, 96.6] },
+  dylan: { fila: 'adelante', l: 35.26, t: 35.37, w: 20.052, chapa: [42.4, 96.6] },
+  sebastian: { fila: 'adelante', l: 49.531, t: 37.037, w: 11.406, chapa: [57.2, 96.6] },
+  erika: { fila: 'adelante', l: 64.531, t: 36.852, w: 18.854, chapa: [74.0, 96.6] },
+};
+const ESCENA_MOSTRADOR = { l: 5.885, t: 53.796, w: 88.281 };
+const escenaImg = nombre => `img/escenario/${nombre}?v=${ESCENA_VER}`;
+
 function htmlCineElenco() {
+  // Si alguien del elenco no tiene capa en el escenario, queda la grilla de caras de siempre.
+  if (ELENCO.every(p => ESCENA[p.id])) return htmlCineGrupo();
   return `
     <section class="pe-elenco">
       <span class="pj-kicker a-fade" style="--d:0.1s">Con ustedes</span>
@@ -484,6 +502,50 @@ function htmlCineElenco() {
       <p class="pe-elenco-lema a-fade" style="--d:${(0.8 + ELENCO.length * 0.16).toFixed(2)}s">
         <span>${ELENCO.length} participantes</span><i></i><span>2 equipos</span><i></i><span>Una sola noche</span>
       </p>
+    </section>`;
+}
+
+function htmlCineGrupo() {
+  const pos = e => `left:${e.l}%;top:${e.t}%;width:${e.w}%`;
+  const atras = ELENCO.filter(p => ESCENA[p.id].fila === 'atras');
+  const adelante = ELENCO.filter(p => ESCENA[p.id].fila !== 'atras');
+  // La fila de atrás sube desde el mostrador; la de adelante entra con su reflector.
+  const dAtras = i => (0.95 + i * 0.17).toFixed(2);
+  const dAdelante = i => (1.75 + i * 0.22).toFixed(2);
+  const capaAtras = (p, i) => `<img class="pe-g-p pe-g-sube" data-id="${p.id}" src="${escenaImg(p.id + '.png')}" alt="${esc(p.nombre)}" style="${pos(ESCENA[p.id])};--d:${dAtras(i)}s" decoding="async">`;
+  const capaAdelante = (p, i) => {
+    const e = ESCENA[p.id];
+    return `<span class="pe-g-foco" style="left:${(e.l + e.w / 2).toFixed(2)}%;--d:${dAdelante(i)}s"></span>
+      <img class="pe-g-p pe-g-entra" data-id="${p.id}" src="${escenaImg(p.id + '.png')}" alt="${esc(p.nombre)}" style="${pos(e)};--d:${dAdelante(i)}s" decoding="async">`;
+  };
+  const chapa = (p, d) => {
+    const [x, y] = ESCENA[p.id].chapa;
+    return `<span class="pe-g-chapa a-pop" style="left:${x}%;top:${y}%;--d:${(+d + 0.35).toFixed(2)}s">${esc(p.nombre)}</span>`;
+  };
+  const chispas = Array.from({ length: 16 }, (_, i) => {
+    const x = (7 + ((i * 37) % 86)).toFixed(0);
+    const y = (6 + ((i * 53) % 46)).toFixed(0);
+    return `<i style="left:${x}%;top:${y}%;--d:${((i * 0.37) % 2.6).toFixed(2)}s"></i>`;
+  }).join('');
+  return `
+    <section class="pe-elenco pe-grupo-sec">
+      <div class="pe-grupo" role="img" aria-label="El elenco completo en el escenario: ${esc(ELENCO.map(p => p.nombre).join(', '))}">
+        <div class="pe-g-mov">
+          <img class="pe-g-fondo" src="${escenaImg('fondo.jpg')}" alt="" decoding="async">
+          <span class="pe-g-haz pe-g-haz-1"></span><span class="pe-g-haz pe-g-haz-2"></span>
+          <span class="pe-g-chispas">${chispas}</span>
+          <div class="pe-g-atras">${atras.map(capaAtras).join('')}</div>
+          <img class="pe-g-mostrador" src="${escenaImg('mostrador.png')}" alt="" style="${pos(ESCENA_MOSTRADOR)}" decoding="async">
+          ${adelante.map(capaAdelante).join('')}
+          ${atras.map((p, i) => chapa(p, dAtras(i))).join('')}
+          ${adelante.map((p, i) => chapa(p, dAdelante(i))).join('')}
+        </div>
+        <div class="pe-g-cartel">
+          <span class="pj-kicker a-fade" style="--d:0.2s">Con ustedes</span>
+          <h2 class="pe-g-titulo">${cineLetras('El elenco')}</h2>
+        </div>
+        <span class="pe-g-marco" aria-hidden="true"></span>
+      </div>
     </section>`;
 }
 
@@ -769,55 +831,110 @@ function destinoEquilibrado() {
 }
 
 let bolsaSiguiente = null;
+let bolsaToken = 0; // cambia al cerrar: corta las animaciones que quedaron en el aire
+let bolsaRecien = null; // quién acaba de llegar a su equipo (para la animación de llegada)
+
+// Bolsa de Papá Noel dibujada a mano: terciopelo rojo, cordón dorado y una estrella.
+const SACO_SVG = `
+  <svg class="pb-saco-svg" viewBox="0 0 220 240" aria-hidden="true">
+    <defs>
+      <radialGradient id="pbTela" cx="38%" cy="35%" r="75%">
+        <stop offset="0" stop-color="#ff4b5c"/><stop offset="0.45" stop-color="#c8102e"/><stop offset="1" stop-color="#5c0614"/>
+      </radialGradient>
+      <linearGradient id="pbCuello" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#e0263f"/><stop offset="1" stop-color="#7d0a1c"/>
+      </linearGradient>
+      <linearGradient id="pbOro" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fff3c4"/><stop offset="0.5" stop-color="#f7c948"/><stop offset="1" stop-color="#b8860b"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="110" cy="40" rx="62" ry="16" fill="#3d0410"/>
+    <path d="M52 42 C 60 58, 74 72, 84 80 L 136 80 C 146 72, 160 58, 168 42 C 150 50, 70 50, 52 42 Z" fill="url(#pbCuello)"/>
+    <path d="M84 80 C 40 104, 14 150, 22 192 C 30 228, 80 236, 110 236 C 140 236, 190 228, 198 192 C 206 150, 180 104, 136 80 Z" fill="url(#pbTela)"/>
+    <path d="M70 120 C 60 150, 62 190, 78 222 M150 120 C 160 150, 158 190, 142 222 M110 96 C 106 140, 108 190, 112 232" stroke="#4a0410" stroke-width="3" fill="none" opacity="0.45"/>
+    <path d="M80 80 C 96 88, 124 88, 140 80" stroke="url(#pbOro)" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M110 86 C 94 100, 80 104, 72 96 C 70 88, 92 84, 110 86 Z M110 86 C 126 100, 140 104, 148 96 C 150 88, 128 84, 110 86 Z" fill="url(#pbOro)"/>
+    <path d="M106 90 L 96 124 M114 90 L 126 122" stroke="url(#pbOro)" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="96" cy="128" r="6" fill="url(#pbOro)"/><circle cx="126" cy="126" r="6" fill="url(#pbOro)"/>
+    <path d="M110 150 l 9 19 21 3 -15 15 4 21 -19 -10 -19 10 4 -21 -15 -15 21 -3 Z" fill="url(#pbOro)" opacity="0.95"/>
+  </svg>`;
 
 function abrirBolsa(alTerminar) {
   bolsaSiguiente = typeof alTerminar === 'function' ? alTerminar : null;
   cerrarCine();
   bolsaOcupada = false;
+  bolsaRecien = null;
+  bolsaToken++;
   document.querySelector('.bolsa-root')?.remove();
   const root = document.createElement('div');
-  root.className = 'bolsa-root';
+  root.className = 'bolsa-root pb-root';
+  root.style.setProperty('--acento', '#f7c948');
+  root.tabIndex = 0;
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-label', 'La bolsa de equipos');
   root.innerHTML = `
-    <header class="bolsa-top">
-      <div>
-        <span class="cine-kicker">Sorteo en vivo</span>
-        <h2>La bolsa de equipos</h2>
-      </div>
-      <div class="bolsa-top-acciones">
-        <button type="button" class="btn btn-fantasma" id="bolsa-mezclar">${icono('refresh-cw')}Volver a mezclar</button>
-        <button type="button" class="btn btn-fantasma" id="bolsa-cerrar">Cerrar</button>
-      </div>
-    </header>
-    <div class="bolsa-tablero">
-      <section class="bolsa-col eq-0" id="bolsa-col-0"></section>
-      <section class="bolsa-centro">
-        <div class="saco" id="saco">
-          <div class="saco-boca"></div>
-          <div class="saco-cuerpo" id="saco-cuerpo"></div>
-        </div>
-        <p class="saco-cuenta" id="saco-cuenta"></p>
-        <button type="button" class="btn btn-oro bolsa-sacar" id="bolsa-sacar">${icono('gift')}Sacar un nombre</button>
-        <p class="saco-ayuda">Tocá una persona para pasarla al otro equipo.</p>
-      </section>
-      <section class="bolsa-col eq-1" id="bolsa-col-1"></section>
+    <div class="pj-fondo" aria-hidden="true">
+      <span class="pj-haz pj-haz-1"></span><span class="pj-haz pj-haz-2"></span>
+      <span class="pj-brillo"></span>
     </div>
-    <div class="revelado-capa" id="revelado-capa" hidden></div>`;
+    <header class="pj-top pb-top">
+      <span class="pj-envivo"><i></i>Sorteo en vivo</span>
+      <span class="pj-top-titulo">${icono('gift')}La bolsa de equipos</span>
+      <div class="pj-segs pb-segs" id="bolsa-segs">${ELENCO.map(() => '<span class="pj-seg"><i></i></span>').join('')}</div>
+      <button type="button" class="btn btn-fantasma pb-mezclar" id="bolsa-mezclar">${icono('refresh-cw')}Volver a mezclar</button>
+      <button type="button" class="pj-cerrar" id="bolsa-cerrar" title="Cerrar" aria-label="Cerrar">${icono('x')}</button>
+    </header>
+    <main class="pb-tablero">
+      <section class="pb-equipo eq-0" id="bolsa-col-0"></section>
+      <section class="pb-centro">
+        <div class="pb-escenario">
+          <span class="pb-foco" aria-hidden="true"></span>
+          <span class="pb-halo" aria-hidden="true"></span>
+          <div class="pb-saco" id="saco">
+            <div class="pb-papeles" id="saco-cuerpo"></div>
+            ${SACO_SVG}
+          </div>
+          <span class="pb-piso" aria-hidden="true"></span>
+        </div>
+        <p class="pb-cuenta" id="saco-cuenta"></p>
+        <button type="button" class="btn btn-oro pb-sacar" id="bolsa-sacar"></button>
+        <p class="pb-ayuda">Tocá a alguien para pasarlo al otro equipo</p>
+      </section>
+      <section class="pb-equipo eq-1" id="bolsa-col-1"></section>
+    </main>
+    <div class="pb-revelado" id="revelado-capa" hidden></div>`;
   document.body.appendChild(root);
   root.querySelector('#bolsa-cerrar').onclick = cerrarBolsa;
   root.querySelector('#bolsa-mezclar').onclick = () => {
+    if (bolsaOcupada) return;
     if (!confirm('¿Todos los nombres vuelven a la bolsa?')) return;
     asignacion = {};
     guardarAsignacion();
+    bolsaRecien = null;
+    sfxBolsa('mezcla');
     pintarBolsa();
+    const saco = root.querySelector('#saco');
+    saco.classList.remove('pb-sacude');
+    void saco.offsetWidth;
+    saco.classList.add('pb-sacude');
     if (typeof renderMarcador === 'function') renderMarcador();
   };
   root.querySelector('#bolsa-sacar').onclick = sacarUno;
+  // Control remoto o teclado: espacio o Enter saca un nombre (si no hay un botón con foco).
+  root.addEventListener('keydown', e => {
+    if ((e.key === ' ' || e.key === 'Enter') && !e.target.closest('button')) {
+      e.preventDefault();
+      sacarUno();
+    }
+  });
   pintarBolsa();
+  try { root.focus({ preventScroll: true }); } catch (_) { /* sin foco */ }
 }
 
-function fichaHtml(p, equipo) {
-  return `<button type="button" class="ficha-persona" data-id="${p.id}" data-eq="${equipo}">
-    <img src="${p.foto}" alt="" style="object-position:${p.foco}">
+function fichaHtml(p, equipo, i = 0, entrada = false) {
+  const anim = bolsaRecien === p.id ? ' pb-llega' : entrada ? ' a-pop' : '';
+  return `<button type="button" class="ficha-persona pb-ficha${anim}" data-id="${p.id}" data-eq="${equipo}" style="--d:${(i * 0.06).toFixed(2)}s" title="Pasar al otro equipo">
+    <img src="${p.foto}" alt="" style="object-position:${p.foco}" decoding="async">
     <span>${esc(p.nombre)}</span>
   </button>`;
 }
@@ -825,34 +942,58 @@ function fichaHtml(p, equipo) {
 function pintarBolsa() {
   const root = document.querySelector('.bolsa-root');
   if (!root) return;
+  const dentro = enBolsa();
+  const lugares = Math.ceil(ELENCO.length / 2);
+  const entrada = !root.dataset.pintada; // las fichas aparecen con animación solo al abrir
+  root.dataset.pintada = '1';
   [0, 1].forEach(eq => {
     const col = root.querySelector(`#bolsa-col-${eq}`);
     const gente = participantesDe(eq);
+    const vacios = Math.max(0, lugares - gente.length);
+    col.classList.toggle('pb-completo', !dentro.length);
     col.innerHTML = `
-      <h3><i></i>${esc(nombreEquipoElenco(eq))}</h3>
-      <div class="bolsa-fichas">
-        ${gente.length ? gente.map(p => fichaHtml(p, eq)).join('') : '<p class="bolsa-vacio">Todavía no sale nadie</p>'}
+      <header class="pb-eq-cab">
+        <span class="pb-eq-marca" aria-hidden="true"></span>
+        <h3>${esc(nombreEquipoElenco(eq))}</h3>
+        <b class="pb-eq-num">${gente.length}</b>
+      </header>
+      <div class="pb-lugares${gente.length > lugares ? ' pb-muchos' : ''}">
+        ${gente.map((p, i) => fichaHtml(p, eq, i, entrada)).join('')}
+        ${Array.from({ length: vacios }, () => '<span class="pb-vacio" aria-hidden="true"><b>?</b></span>').join('')}
       </div>`;
     col.querySelectorAll('.ficha-persona').forEach(b => {
       b.onclick = () => moverDeEquipo(b.dataset.id);
     });
   });
-  const cuerpo = root.querySelector('#saco-cuerpo');
-  const dentro = enBolsa();
-  cuerpo.innerHTML = dentro.map(p => `<span class="papeleta">${esc(p.nombre)}</span>`).join('');
+  // Papelitos que asoman de la bolsa: uno por cada nombre que queda adentro.
+  const papeles = root.querySelector('#saco-cuerpo');
+  papeles.innerHTML = dentro.map((p, i) => {
+    const n = dentro.length;
+    const x = n === 1 ? 0 : (i / (n - 1) - 0.5) * 70;
+    const g = ((i * 47) % 36) - 18;
+    return `<span class="pb-papel" style="--x:${x.toFixed(1)}%;--g:${g}deg;--d:${(i * 0.23).toFixed(2)}s"></span>`;
+  }).join('');
+  root.querySelector('.pb-saco').classList.toggle('pb-vacia', !dentro.length);
   const cuenta = root.querySelector('#saco-cuenta');
-  cuenta.textContent = dentro.length ? `${dentro.length} en la bolsa` : 'La bolsa está vacía';
+  cuenta.innerHTML = dentro.length
+    ? `<b>${dentro.length}</b> ${dentro.length === 1 ? 'nombre queda' : 'nombres quedan'} en la bolsa`
+    : '<b class="pb-listos">¡Equipos listos!</b>';
   const sacar = root.querySelector('#bolsa-sacar');
-  if (dentro.length) {
-    sacar.disabled = false;
-    sacar.innerHTML = `${icono('gift')}Sacar un nombre`;
-  } else {
-    sacar.disabled = false;
-    sacar.innerHTML = `${icono('play')}Equipos listos`;
-  }
+  sacar.disabled = false;
+  sacar.innerHTML = dentro.length ? `${icono('gift')}Sacar un nombre` : `${icono('play')}Equipos listos`;
+  sacar.classList.toggle('pb-latido', !dentro.length);
+  root.querySelectorAll('#bolsa-segs .pj-seg').forEach((seg, i) => {
+    const eq = equipoDe(ELENCO[i].id);
+    seg.classList.toggle('hecho', eq >= 0);
+    seg.classList.toggle('eq-0', eq === 0);
+    seg.classList.toggle('eq-1', eq === 1);
+  });
 }
 
 function cerrarBolsa() {
+  bolsaToken++;
+  bolsaOcupada = false;
+  bolsaRecien = null;
   document.querySelector('.bolsa-root')?.remove();
   callar();
   const seguir = bolsaSiguiente;
@@ -870,8 +1011,57 @@ function moverDeEquipo(id) {
   if (actual < 0) return;
   asignacion[id] = actual === 0 ? 1 : 0;
   guardarAsignacion();
+  bolsaRecien = id;
+  sfxBolsa('cae');
   pintarBolsa();
   if (typeof renderMarcador === 'function') renderMarcador();
+}
+
+// Efectos de sonido del sorteo (cortitos y suaves, con el audio compartido).
+function sfxBolsa(tipo) {
+  const ctx = typeof audioCompartido === 'function' ? audioCompartido() : null;
+  if (!ctx || ctx.state !== 'running') return;
+  const t0 = ctx.currentTime + 0.02;
+  const nota = (f, t, dur, vol, forma = 'triangle', hasta) => {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = forma;
+    o.frequency.setValueAtTime(f, t);
+    if (hasta) o.frequency.exponentialRampToValueAtTime(hasta, t + dur);
+    g.gain.setValueAtTime(0.0008, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(t);
+    o.stop(t + dur + 0.03);
+  };
+  try {
+    if (tipo === 'redoble') {
+      for (let k = 0; k < 16; k++) nota(110 + (k % 2) * 14, t0 + k * 0.048, 0.06, 0.03 + k * 0.004, 'triangle');
+    } else if (tipo === 'sale') {
+      nota(260, t0, 0.45, 0.04, 'sawtooth', 1300);
+    } else if (tipo === 'tada') {
+      [523.25, 659.25, 783.99].forEach((f, k) => nota(f, t0 + k * 0.08, 0.35, 0.06));
+      nota(1046.5, t0 + 0.26, 0.8, 0.07);
+    } else if (tipo === 'cae') {
+      nota(420, t0, 0.16, 0.05, 'sine', 160);
+    } else if (tipo === 'mezcla') {
+      for (let k = 0; k < 6; k++) nota(300 + k * 90, t0 + k * 0.05, 0.08, 0.03, 'sine');
+    } else if (tipo === 'listos') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => nota(f, t0 + k * 0.12, 0.5, 0.06));
+      [659.25, 783.99, 1046.5, 1318.5].forEach(f => nota(f, t0 + 0.55, 1.1, 0.045));
+    }
+  } catch (_) { /* sin audio */ }
+}
+
+function confetiHtml(eq, cantidad = 30) {
+  const colores = eq === 0 ? ['#ff4d6d', '#e11d48', '#f7c948', '#ffffff'] : ['#4ade80', '#16c47f', '#f7c948', '#ffffff'];
+  return Array.from({ length: cantidad }, (_, i) => {
+    const a = Math.round((360 / cantidad) * i + Math.random() * 10);
+    const r = Math.round(28 + Math.random() * 22);
+    return `<i style="--a:${a}deg;--r:${r}vmin;--c:${colores[i % colores.length]};--d:${(Math.random() * 0.12).toFixed(2)}s"></i>`;
+  }).join('');
 }
 
 function sacarUno() {
@@ -885,29 +1075,100 @@ function sacarUno() {
   }
   const p = dentro[Math.floor(Math.random() * dentro.length)];
   const eq = destinoEquilibrado();
+  const esUltimo = dentro.length === 1;
+  const t = bolsaToken;
+  const vivo = () => t === bolsaToken && document.body.contains(root);
+  const luego = (fn, ms) => setTimeout(() => { if (vivo()) fn(); }, ms);
   bolsaOcupada = true;
-  asignacion[p.id] = eq;
-  guardarAsignacion();
+  bolsaRecien = null;
+  root.querySelector('#bolsa-sacar').disabled = true;
 
+  // 1) La bolsa se sacude con redoble.
+  const saco = root.querySelector('#saco');
+  saco.classList.remove('pb-sacude');
+  void saco.offsetWidth;
+  saco.classList.add('pb-sacude');
+  sfxBolsa('redoble');
+
+  // 2) Sale un papelito de la boca de la bolsa y viaja al centro de la pantalla.
   const capa = root.querySelector('#revelado-capa');
-  capa.hidden = false;
-  capa.innerHTML = `
-    <article class="revelado eq-${eq}">
-      <img src="${p.foto}" alt="" style="object-position:${p.foco}">
-      <div>
-        <span>Sale de la bolsa</span>
-        <strong>${esc(p.nombre)}</strong>
-        <em>${esc(nombreEquipoElenco(eq))}</em>
-      </div>
-    </article>`;
-  decir(`${p.nombre}, al ${nombreEquipoElenco(eq)}.`);
-  setTimeout(() => {
-    capa.hidden = true;
-    capa.innerHTML = '';
-    bolsaOcupada = false;
-    pintarBolsa();
-    if (typeof renderMarcador === 'function') renderMarcador();
-  }, 1600);
+  luego(() => {
+    const r = saco.getBoundingClientRect();
+    const dx = r.left + r.width / 2 - window.innerWidth / 2;
+    const dy = r.top + r.height * 0.18 - window.innerHeight / 2;
+    capa.hidden = false;
+    capa.className = `pb-revelado eq-${eq}`;
+    capa.innerHTML = `
+      <span class="pb-papel-vuela" style="--dx:${Math.round(dx)}px;--dy:${Math.round(dy)}px"></span>`;
+    sfxBolsa('sale');
+    // Ya no está en la bolsa: el papelito se va.
+    const ultimoPapel = root.querySelector('#saco-cuerpo .pb-papel:last-child');
+    if (ultimoPapel) ultimoPapel.remove();
+  }, 750);
+
+  // 3) El papelito se da vuelta y aparece la persona, con confeti del color del equipo.
+  luego(() => {
+    asignacion[p.id] = eq;
+    guardarAsignacion();
+    capa.innerHTML = `
+      <div class="pb-confeti" aria-hidden="true">${confetiHtml(eq)}</div>
+      <article class="pb-carta eq-${eq}">
+        <span class="pb-carta-kicker">Sale de la bolsa</span>
+        <div class="pb-carta-foto"><img src="${p.foto}" alt="" style="object-position:${p.foco}"><span class="pe-destello"></span></div>
+        <strong class="pb-carta-nombre">${cineLetras(p.nombre)}</strong>
+        <em class="pb-carta-eq">al ${esc(nombreEquipoElenco(eq))}</em>
+      </article>`;
+    sfxBolsa('tada');
+    decir(`${p.nombre}, al ${nombreEquipoElenco(eq)}.`);
+    capa.onclick = volar; // tocar la pantalla adelanta el vuelo
+    luego(volar, 2300);
+  }, 1550);
+
+  // 4) La carta vuela a su lugar en el equipo y aterriza.
+  let volando = false;
+  function volar() {
+    if (volando || !vivo()) return;
+    volando = true;
+    capa.onclick = null;
+    const carta = capa.querySelector('.pb-carta');
+    const destino = root.querySelector(`#bolsa-col-${eq} .pb-vacio`) || root.querySelector(`#bolsa-col-${eq} .pb-lugares`);
+    if (carta && destino) {
+      const a = carta.getBoundingClientRect();
+      const b = destino.getBoundingClientRect();
+      const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+      const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+      const s = Math.max(0.15, Math.min(1, b.width / Math.max(1, a.width)));
+      carta.style.animation = 'none';
+      void carta.offsetWidth;
+      carta.style.transition = 'transform 0.6s cubic-bezier(.55, 0, .25, 1), opacity 0.6s ease-in';
+      carta.style.transform = `translate(${dx}px, ${dy}px) scale(${s}) rotate(${eq === 0 ? -8 : 8}deg)`;
+      carta.style.opacity = '0.4';
+    }
+    capa.classList.add('pb-sale');
+    luego(() => {
+      capa.hidden = true;
+      capa.className = 'pb-revelado';
+      capa.innerHTML = '';
+      bolsaOcupada = false;
+      bolsaRecien = p.id;
+      sfxBolsa('cae');
+      pintarBolsa();
+      if (typeof renderMarcador === 'function') renderMarcador();
+      if (esUltimo) {
+        sfxBolsa('listos');
+        root.classList.add('pb-final');
+        const lluvia = document.createElement('div');
+        lluvia.className = 'pb-lluvia';
+        lluvia.setAttribute('aria-hidden', 'true');
+        lluvia.innerHTML = Array.from({ length: 40 }, (_, i) =>
+          `<i style="left:${(i * 2.5 + Math.random() * 2).toFixed(1)}%;--c:${['#f7c948', '#ff4d6d', '#4ade80', '#ffffff'][i % 4]};--d:${(Math.random() * 1.2).toFixed(2)}s;--v:${(2.2 + Math.random() * 1.6).toFixed(2)}s"></i>`
+        ).join('');
+        root.appendChild(lluvia);
+        luego(() => lluvia.remove(), 5200);
+        root.querySelector('#bolsa-sacar')?.focus({ preventScroll: true });
+      }
+    }, 620);
+  }
 }
 
 function engancharElencoMenu() {
@@ -941,6 +1202,9 @@ const _fotosPrecargadas = [];
 function precargarFotosElenco() {
   const urls = new Set();
   ELENCO.forEach(p => { if (p.foto) urls.add(p.foto); if (p.placa) urls.add(p.placa); });
+  if (ELENCO.every(p => ESCENA[p.id])) {
+    ['fondo.jpg', 'mostrador.png', ...ELENCO.map(p => p.id + '.png')].forEach(n => urls.add(escenaImg(n)));
+  }
   urls.forEach(url => {
     const img = new Image();
     img.decoding = 'async';
