@@ -1187,8 +1187,8 @@ function juego100(cont) {
     d.corriendo = false;
     if (d.timer) d.timer.pausar();
     d.timer = crearTemporizador(segs, tickDR, () => finalizarTurnoDR(true));
-    if (d.mic) prenderMicDR();
     destaparSiguienteDR(true);
+    if (d.mic) prenderMicDR();
   }
 
   function tickDR(t) {
@@ -1450,7 +1450,7 @@ function juego100(cont) {
     }
 
     if (dr.etapa === 'turno') {
-      const p = dr.preguntas[dr.actual];
+      const p = dr.preguntas[dr.actual] || { pregunta: '' };
       const respondidas = dr.resp[dr.jugador].filter(Boolean).length;
       return `
         <div class="dr-quien">
