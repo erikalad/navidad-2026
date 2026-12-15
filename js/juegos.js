@@ -9,7 +9,7 @@ const JUEGOS = [
   { slug: 'pasa-el-regalo', icono: 'gift', acento: '#16c47f', nivel: 'Fácil', titulo: 'Pasá el regalo', descripcion: 'Suena la música y se corta sola. Al que le toca, cumple la prenda.', voz: 'Arrancamos fácil. Pasá el regalo. Suena la música y se corta sola. Al que le toca, cumple la prenda.', iniciar: juegoPasarRegalo, individual: true },
   { slug: 'trato-hecho', icono: 'briefcase', acento: '#f59e0b', nivel: 'Maletines', titulo: 'Trato Hecho', descripcion: 'Maletines, ofertas y La Banca.', voz: 'Trato Hecho. Maletines, ofertas y La Banca.', iniciar: juegoTratoHecho, individual: true },
   { slug: 'pasapalabra', icono: 'whole-word', acento: '#ff8a1f', nivel: 'El rosco', titulo: 'Pasapalabra', descripcion: 'El rosco. Definición, letra y tiempo.', voz: 'Pasapalabra. El rosco, con definición, letra y tiempo.', iniciar: juegoRosco, individual: true },
-  { slug: 'silueta', icono: 'scan-search', acento: '#38d6ff', nivel: 'Fácil', titulo: 'Adiviná la silueta', descripcion: 'Una sombra y tres opciones. Decí OK o no OK.', voz: 'Ahora más fácil. Adiviná la silueta. Una sombra, tres opciones. Decí OK, o no OK.', iniciar: juegoSiluetas, individual: true },
+  { slug: 'silueta', icono: 'scan-search', acento: '#38d6ff', nivel: 'Fácil', titulo: 'Adiviná la silueta', descripcion: 'Una sombra, cuatro opciones y cinco segundos.', voz: 'Ahora más fácil. Adiviná la silueta. Una sombra, cuatro opciones, y cinco segundos para decir cuál es.', iniciar: juegoSiluetas, individual: true },
   { slug: 'adivina-la-cancion', icono: 'eighth-notes', acento: '#d946ef', nivel: 'Para cantar', titulo: 'Adiviná la canción', descripcion: 'Sale un nombre al azar y tiene que adivinar el tema.', voz: 'Adiviná la canción. Sale un nombre, y esa persona tiene que adivinar el tema.', iniciar: juegoVillancicos, individual: true },
   { slug: 'trivia', icono: 'circle-question-mark', acento: '#8b5cf6', nivel: 'Preguntas', titulo: 'Trivia navideña', descripcion: 'Pregunta fácil o difícil. La difícil vale el doble.', voz: 'Trivia navideña. Hay preguntas fáciles y difíciles. La difícil vale el doble.', iniciar: juegoTrivia, individual: true },
   { slug: 'karaoke', icono: 'mic-vocal', acento: '#e11d48', nivel: 'Show', titulo: 'La Voz Karaoke', descripcion: 'Cantá y hacé girar las cuatro sillas.', voz: 'La Voz. Karaoke. Se canta, y se hacen girar las sillas.', iniciar: juegoKaraoke },
@@ -2004,11 +2004,8 @@ const Noche = (() => {
     main.innerHTML = `
       <article class="noche-placa">
         <span class="cine-kicker">Juego ${n} de ${JUEGOS.length}</span>
-        <span class="noche-nivel">${esc(juego.nivel || '')}</span>
         <h2>${esc(juego.titulo)}</h2>
         ${quien ? `<div class="noche-arranca"><img src="${quien.foto}" alt="" style="object-position:${quien.foco}"><span>Empieza <strong>${esc(quien.nombre)}</strong></span></div>` : ''}
-        <div class="noche-demo demo-${esc(juego.slug)}">${demoDe(juego.slug)}</div>
-        <p>${esc(juego.descripcion)}</p>
       </article>`;
     const arrancar = () => {
       if (token !== placaToken) return;
@@ -2017,7 +2014,13 @@ const Noche = (() => {
       if ((location.hash || '#/') !== dest) location.hash = dest;
       else if (typeof navegar === 'function') navegar();
     };
+    // Apertura animada con las reglas; si no está, la voz de siempre.
+    if (typeof PresentacionJuego !== 'undefined' && PresentacionJuego.tiene(juego.slug)) {
+      PresentacionJuego.abrir(juego, { quien, alTerminar: arrancar });
+      return;
+    }
     const texto = `${juego.voz || `${juego.titulo}. ${juego.descripcion}`}${quien ? ` Empieza ${quien.nombre}.` : ''}`;
+    if (quien && typeof marcarArranqueDicho === 'function') marcarArranqueDicho(juego.slug);
     if (typeof decir === 'function') decir(texto, arrancar, 0.92);
     else arrancar();
   }
@@ -2078,52 +2081,3 @@ const Noche = (() => {
     },
   };
 })();
-
-function demoDe(slug) {
-  const demos = {
-    'pasa-el-regalo': `
-      <div class="demo-manos">
-        <span>Cami</span><span>Dylan</span><span>Sofi</span>
-        <div class="demo-regalo">${icono('gift')}</div>
-      </div>
-      <div class="demo-corte">Se cortó</div>
-      <div class="demo-prenda">Cumplí la prenda</div>`,
-    'trato-hecho': `
-      <div class="demo-maletas">
-        <span>1</span><span class="demo-maleta-abre"><b>7</b><i>$ 50.000</i></span><span>3</span>
-      </div>
-      <div class="demo-banca">La Banca ofrece $ 20.000</div>`,
-    'pasapalabra': `
-      <div class="demo-rosco"><span>A</span><span class="pide">B</span><span>C</span><span>D</span><span>E</span></div>
-      <div class="demo-def">Con la B: lo que hacemos con las copas</div>
-      <div class="demo-acierto">BRINDIS</div>`,
-    'silueta': `
-      <div class="demo-sombra" aria-hidden="true">
-        <svg viewBox="0 0 80 86">
-          <path fill="#07080f" d="M40 2c1.2 12 18 18 22 36 2 8 7 10 12 12H6c5-2 10-4 12-12C22 20 39 14 40 2z"/>
-          <rect x="8" y="50" width="64" height="8" rx="2" fill="#07080f"/>
-          <circle cx="40" cy="72" r="7" fill="#07080f"/>
-        </svg>
-      </div>
-      <div class="demo-opciones"><span>Árbol</span><span class="ok">Campana</span><span>Reno</span></div>`,
-    'adivina-la-cancion': `
-      <div class="demo-notas">${icono('eighth-notes')}${icono('eighth-notes')}${icono('eighth-notes')}</div>
-      <div class="demo-quien">DYLAN ADIVINÁ</div>
-      <div class="demo-tema">Jingle Bells</div>`,
-    'trivia': `
-      <div class="demo-circulos"><span>R</span><span></span><span></span><span>O</span></div>
-      <div class="demo-cae">Cayó la J</div>
-      <div class="demo-palabra">ROJO · +2</div>`,
-    'karaoke': `
-      <div class="demo-sillas"><span></span><span class="gira"></span><span></span><span></span></div>
-      <div class="demo-canta">${icono('mic')}Se da vuelta una silla</div>`,
-    '100-argentinos': `
-      <div class="demo-pregunta">¿Qué no falta en la mesa?</div>
-      <div class="demo-votos">
-        <span style="--w:88%">Pan dulce <b>40</b></span>
-        <span style="--w:62%">Turrón <b>25</b></span>
-        <span style="--w:40%">Vitel toné <b>12</b></span>
-      </div>`,
-  };
-  return demos[slug] || '';
-}

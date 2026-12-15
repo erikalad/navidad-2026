@@ -366,15 +366,20 @@ function poolArranque() {
 function reservarArranque(slug) {
   const pool = poolArranque();
   const p = pool[Math.floor(Math.random() * pool.length)];
-  arranqueReservado = { slug, id: p.id };
+  arranqueReservado = { slug, id: p.id, dicho: false };
   return p;
+}
+
+// La presentación ya anunció en voz alta quién empieza: el juego no lo repite.
+function marcarArranqueDicho(slug) {
+  if (arranqueReservado && arranqueReservado.slug === slug) arranqueReservado.dicho = true;
 }
 
 function marcarArranque(slug) {
   let yaDicho = false;
   let p = null;
   if (arranqueReservado && arranqueReservado.slug === slug) {
-    yaDicho = true;
+    yaDicho = !!arranqueReservado.dicho;
     p = participantePorId(arranqueReservado.id);
   }
   arranqueReservado = null;

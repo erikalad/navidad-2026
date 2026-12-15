@@ -241,7 +241,7 @@ const PublicidadesTV = (() => {
   }
 
   function enPortada() {
-    return !document.querySelector('.bienvenida, .cine-root, .bolsa-root, .barra-juego, .noche-placa, .noche-pausa');
+    return !document.querySelector('.bienvenida, .cine-root, .bolsa-root, .barra-juego, .noche-placa, .noche-pausa, .pj-root');
   }
 
   function mostrar(spotElegido, alCerrar) {
