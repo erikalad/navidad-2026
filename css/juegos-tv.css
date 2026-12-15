@@ -194,7 +194,7 @@ html.modo-juego {
   grid-area: marcador;
   display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.7rem; margin: 0;
 }
-.modo-juego .rosco-reloj { grid-column: 1 / -1; padding: 0; }
+.modo-juego .rosco-reloj { grid-column: 1 / -1; order: -1; padding: 0; }
 .modo-juego .rosco-reloj-txt { font-size: 0.9rem; }
 .modo-juego .rosco-reloj .tiempo { font-size: 3.6rem; min-width: 0; width: 100%; padding: 0.1em 0.4em; border-radius: 16px; }
 .modo-juego .rosco-contador { flex-direction: column; gap: 0.25rem; padding: 0.6rem 0.4rem; border-radius: 16px; justify-content: center; }
@@ -334,3 +334,12 @@ html.modo-juego {
 .modo-juego .regalo-tv .prenda { font-size: clamp(1.6rem, 4.4vh, 3.2rem); max-width: min(1300px, 92%); padding: 0.5em 1.2em; border-radius: 18px; border-width: 2px; background: var(--tv-placa); border-color: var(--tv-oro-borde); }
 .modo-juego .regalo-tv-parado .regalo-persona img,
 .modo-juego .regalo-tv-parado .regalo-inicial { width: clamp(56px, 10vh, 120px); height: clamp(56px, 10vh, 120px); }
+.modo-juego .th-monto { white-space: normal; text-align: center; line-height: 1.05; }
+.modo-juego .th-podio-vacio { font-size: 1rem; gap: 0.5rem; }
+.modo-juego .th-podio-vacio .ico { width: 3rem; height: 3rem; stroke-width: 1.4; }
+.modo-juego .juego .btn { font-size: 1.05rem; }
+.modo-juego .juego > .meta, .modo-juego .juego > div > .meta:first-child { font-size: 1.15rem; }
+.modo-juego .tarjeta-grande { min-height: 34vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.modo-juego .barra-puntos { font-size: 1.05rem; }
+.modo-juego .regalo-tv-juega { gap: clamp(14px, 3.4vh, 44px); }
+.modo-juego .regalo-tv .regalo.regalo-xl { margin: 1vh 0; }
