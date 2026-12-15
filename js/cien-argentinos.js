@@ -1364,13 +1364,13 @@ function juego100(cont) {
 
   function celdaDR(j, i) {
     if (columnaOcultaDR(j)) {
-      return `<div class="dr-celda oculta"><span class="dr-dicho"></span><span class="dr-pts"></span></div>`;
+      return `<div class="dr-casilla oculta"><span class="dr-dicho"></span><span class="dr-pts"></span></div>`;
     }
     const r = dr.resp[j][i];
     const enJuego = dr.etapa === 'turno' && dr.jugador === j && dr.actual === i;
     const repetida = enJuego && dr.repetida === i;
     const ptsVisibles = r && dr.pts[j].has(i);
-    const clases = ['dr-celda'];
+    const clases = ['dr-casilla'];
     if (enJuego) clases.push('en-juego');
     if (repetida) clases.push('repetida');
     if (r) clases.push('llena');
@@ -1390,14 +1390,14 @@ function juego100(cont) {
   function filaDR(p, i) {
     const visible = preguntaVisibleDR(i);
     const actual = dr.etapa === 'turno' && dr.actual === i;
-    const clases = ['dr-fila'];
+    const clases = ['dr-linea'];
     if (!visible) clases.push('tapada');
     if (actual) clases.push('actual');
     if (dr.recienFila === i) clases.push('recien');
     return `
       <div class="${clases.join(' ')}">
         <span class="dr-n">${i + 1}</span>
-        <div class="dr-preg"><span class="dr-preg-txt">${visible ? esc(p.pregunta) : ''}</span></div>
+        <div class="dr-pregunta"><span class="dr-pregunta-txt">${visible ? esc(p.pregunta) : ''}</span></div>
         ${celdaDR(1, i)}
         ${celdaDR(2, i)}
       </div>`;
@@ -1536,7 +1536,7 @@ function juego100(cont) {
             <span class="dr-cab-j ${dr.jugador === 1 && dr.etapa !== 'resultado' ? 'activo' : ''}">Jugador 1</span>
             <span class="dr-cab-j ${dr.jugador === 2 && dr.etapa !== 'resultado' ? 'activo' : ''}">Jugador 2</span>
           </div>
-          <div class="dr-filas">${dr.preguntas.map(filaDR).join('')}</div>
+          <div class="dr-lineas">${dr.preguntas.map(filaDR).join('')}</div>
           <div class="dr-pie">
             <div class="dr-meta-barra" style="--avance:${avance}">
               <i></i><span>${total >= DR_META ? '¡Superaron los 200!' : `Meta: ${DR_META} puntos`}</span>

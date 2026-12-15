@@ -96,14 +96,14 @@
   box-shadow: var(--bisel), 0 0 18px rgba(247, 201, 72, 0.45);
 }
 
-.dr-filas {
+.dr-lineas {
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: clamp(6px, 1.1vh, 14px);
 }
-.dr-fila {
+.dr-linea {
   flex: 1 1 0;
   min-height: 0;
   max-height: 9.5rem;
@@ -126,10 +126,10 @@
   background: var(--grad-oro);
   box-shadow: var(--bisel), 0 0 0 3px rgba(10, 20, 80, 0.8);
 }
-.dr-fila.tapada .dr-n { background: linear-gradient(180deg, #4f8dff, #1f4fd8); color: #fff; }
+.dr-linea.tapada .dr-n { background: linear-gradient(180deg, #4f8dff, #1f4fd8); color: #fff; }
 
 /* La pregunta: placa azul brillante; tapada, una placa con rayas y un "?" */
-.dr-preg {
+.dr-pregunta {
   position: relative;
   display: flex;
   align-items: center;
@@ -142,7 +142,7 @@
   transform-origin: 50% 50%;
   transition: box-shadow 0.25s, border-color 0.25s, transform 0.25s var(--ease);
 }
-.dr-preg-txt {
+.dr-pregunta-txt {
   font-size: clamp(1rem, 2.35vh, 1.6rem);
   font-weight: 800;
   line-height: 1.15;
@@ -153,26 +153,26 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.dr-fila.tapada .dr-preg {
+.dr-linea.tapada .dr-pregunta {
   justify-content: center;
   background:
     repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.04) 0 14px, transparent 14px 28px),
     linear-gradient(180deg, #13289a 0%, #0b1a6e 50%, #081457 100%);
   border-color: rgba(100, 140, 255, 0.35);
 }
-.dr-fila.tapada .dr-preg::after {
+.dr-linea.tapada .dr-pregunta::after {
   content: '?';
   font-family: var(--font-display);
   font-size: clamp(1.6rem, 3.6vh, 2.6rem);
   line-height: 1;
   color: rgba(185, 212, 255, 0.55);
 }
-.dr-fila.actual .dr-preg {
+.dr-linea.actual .dr-pregunta {
   border-color: #fff3c4;
   transform: scale(1.015);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 0 3px rgba(247, 201, 72, 0.9), 0 0 34px rgba(247, 201, 72, 0.55);
 }
-.dr-fila.recien .dr-preg { animation: drDestapa 0.55s var(--ease); }
+.dr-linea.recien .dr-pregunta { animation: drDestapa 0.55s var(--ease); }
 @keyframes drDestapa {
   0% { transform: perspective(600px) rotateX(-90deg); filter: brightness(2); }
   60% { transform: perspective(600px) rotateX(12deg); }
@@ -180,7 +180,7 @@
 }
 
 /* Respuesta y puntos de cada jugador */
-.dr-celda {
+.dr-casilla {
   min-width: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(3.2rem, 4vw, 4.6rem);
@@ -215,18 +215,18 @@
   background: linear-gradient(180deg, #06093a, #02041c);
   border-left: 2px solid rgba(120, 160, 255, 0.22);
 }
-.dr-celda.llena .dr-dicho { color: #fff; }
-.dr-celda.cero .dr-pts { color: #ff8fa3; text-shadow: 0 0 10px rgba(225, 29, 72, 0.6); }
-.dr-celda.suma { border-color: rgba(247, 201, 72, 0.45); }
+.dr-casilla.llena .dr-dicho { color: #fff; }
+.dr-casilla.cero .dr-pts { color: #ff8fa3; text-shadow: 0 0 10px rgba(225, 29, 72, 0.6); }
+.dr-casilla.suma { border-color: rgba(247, 201, 72, 0.45); }
 .dr-pts.recien { animation: drPuntos 0.6s var(--ease); }
 @keyframes drPuntos {
   0% { transform: scale(2.2); opacity: 0; }
   60% { transform: scale(0.9); opacity: 1; }
   100% { transform: scale(1); }
 }
-.dr-celda.leyendo { border-color: var(--oro); box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8), 0 0 22px rgba(247, 201, 72, 0.5); }
+.dr-casilla.leyendo { border-color: var(--oro); box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8), 0 0 22px rgba(247, 201, 72, 0.5); }
 
-.dr-celda.en-juego {
+.dr-casilla.en-juego {
   border-color: var(--cian);
   box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8), 0 0 0 2px rgba(56, 214, 255, 0.35), 0 0 26px rgba(56, 214, 255, 0.45);
   animation: drLatido 1.4s ease-in-out infinite;
@@ -234,19 +234,19 @@
 @keyframes drLatido { 50% { box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.8), 0 0 0 2px rgba(56, 214, 255, 0.15), 0 0 10px rgba(56, 214, 255, 0.25); } }
 .dr-escucha { color: var(--cian); font-style: italic; font-weight: 700; opacity: 0.9; }
 .dr-paso { color: var(--texto-ter); font-weight: 700; font-style: italic; }
-.dr-celda.repetida { border-color: var(--rojo-claro); animation: drSacude 0.42s ease; }
+.dr-casilla.repetida { border-color: var(--rojo-claro); animation: drSacude 0.42s ease; }
 @keyframes drSacude {
   20%, 60% { transform: translateX(-8px); }
   40%, 80% { transform: translateX(8px); }
 }
 /* Las del Jugador 1 quedan tapadas mientras juega el 2 */
-.dr-celda.oculta {
+.dr-casilla.oculta {
   background:
     repeating-linear-gradient(135deg, rgba(247, 201, 72, 0.08) 0 10px, transparent 10px 20px),
     linear-gradient(180deg, #0a0f3e, #050824);
   border-color: rgba(247, 201, 72, 0.22);
 }
-.dr-celda.oculta .dr-pts { background: transparent; }
+.dr-casilla.oculta .dr-pts { background: transparent; }
 
 /* Pie: barra hacia la meta y el total */
 .dr-pie {
