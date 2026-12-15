@@ -284,7 +284,7 @@
 
 /* Escena 2: beneficios */
 .sp-e2 { visibility: hidden; }
-.tanda-spot.esc-2 .sp-e2, .tanda-spot.esc-3 .sp-e2 { visibility: visible; }
+.tanda.fase-spot .tanda-spot.esc-2 .sp-e2, .tanda.fase-spot .tanda-spot.esc-3 .sp-e2 { visibility: visible; }
 .sp-eyebrow {
   display: inline-flex; align-items: center; gap: 0.7em;
   font-family: var(--m-fuente); font-weight: var(--m-marca-peso); letter-spacing: var(--m-marca-esp);
@@ -316,7 +316,7 @@
   gap: 1em; text-align: center;
   visibility: hidden;
 }
-.tanda-spot.esc-3 .sp-final { visibility: visible; }
+.tanda.fase-spot .tanda-spot.esc-3 .sp-final { visibility: visible; }
 .sp-final-marca {
   position: relative; overflow: hidden; padding: 0.04em 0.18em;
   font-family: var(--m-fuente); font-weight: var(--m-marca-peso); letter-spacing: var(--m-marca-esp);
