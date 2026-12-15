@@ -397,7 +397,7 @@ html.modo-juego {
   flex: 1 1 auto;
   min-height: 0;
   margin-top: 0;
-  grid-template-columns: minmax(0, 1fr) clamp(112px, 7.5vw, 150px);
+  grid-template-columns: minmax(0, 1fr) clamp(124px, 8.6vw, 172px);
   gap: 0.75rem;
 }
 
@@ -424,7 +424,7 @@ html.modo-juego {
   margin: 0;
   max-width: none;
   min-width: 0;
-  width: min(calc((100vh - 15.5rem) * 1.7778), 100vw - 2 * var(--tv-pad) - clamp(112px, 7.5vw, 150px) - 23rem);
+  width: min(calc((100vh - 19.5rem) * 1.7778), 100vw - 2 * var(--tv-pad) - clamp(124px, 8.6vw, 172px) - 23rem);
 }
 .modo-juego .voz-video { border: 4px solid #2a2f45; box-shadow: 0 0 0 2px rgba(247, 201, 72, 0.45), 0 0 60px rgba(225, 29, 72, 0.35), 0 20px 50px rgba(0, 0, 0, 0.8); }
 .modo-juego .voz-pantalla-vacia { aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center; }
