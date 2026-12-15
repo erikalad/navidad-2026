@@ -58,7 +58,7 @@ const PALABRAS_NUM_TRATO = {
   'cuatro': 4, 'cuarto': 4,
   'tres': 3, 'tercero': 3,
   'dos': 2, 'segundo': 2,
-  'uno': 1, 'un': 1, 'una': 1, 'primero': 1,
+  'uno': 1, 'primero': 1,
 };
 
 function formatoPesosTrato(n) {
@@ -78,6 +78,12 @@ function normalizarVozTrato(txt) {
 function extraerNumeroMaletin(texto) {
   const limpio = normalizarVozTrato(texto);
   if (!limpio) return null;
+  // Solo cuenta si es corto ("el 7", "doce") o nombra el maletín ("abro el maletín 7"):
+  // así la charla de la mesa ("dame un segundo", "son las dos") no abre maletines.
+  const corto = limpio.split(' ').length <= 3;
+  const nombraMaletin = /\b(maletin|numero|abro|abri|elijo|quiero)\b/.test(limpio);
+  if (!corto && !nombraMaletin) return null;
+  if (!nombraMaletin && /\bun segundo\b/.test(limpio)) return null;
 
   // Buscar dígitos del 1 al 24
   const mDig = limpio.match(/\b(2[0-4]|1[0-9]|[1-9])\b/);
@@ -595,11 +601,13 @@ function juegoTratoHecho(cont) {
     textoEscuchado = texto;
 
     if (fase === 'banca') {
-      if (/\bno hay trato\b|\bno trato\b|\brechazo\b|\bsigo\b/.test(limpio)) {
+      if (/\bno hay trato\b|\bno trato\b|\bno acepto\b|\brechazo\b|\bsigo\b|\bseguimos\b|\bno gracias\b|\bnada de trato\b/.test(limpio)) {
         rechazarTrato();
         return;
       }
-      if (/\btrato hecho\b|\bacepto\b|\btrato\b/.test(limpio)) {
+      // Un "no" en la frase nunca acepta ("no sé si trato…"); "trato" solo vale si es casi lo único que dijeron
+      const conNo = /\bno\b/.test(limpio);
+      if (!conNo && (/\btrato hecho\b|\bacepto\b|\bme planto\b/.test(limpio) || /^(trato|si trato|dale trato)$/.test(limpio))) {
         aceptarTrato();
         return;
       }
