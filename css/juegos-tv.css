@@ -358,7 +358,7 @@ html.modo-juego {
 .modo-juego .c100-input { font-size: 1.15rem; padding: 0.55em 1em; }
 .modo-juego .c100-tablero { flex: 1 1 auto; min-height: 0; margin: 0.3rem auto 0.4rem; padding: 0.6rem; width: min(1500px, 100%); max-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
 .modo-juego .c100-col { gap: 0.55rem; min-height: 0; }
-.modo-juego .c100-card { flex: 1 1 0; min-height: clamp(38px, 6vh, 86px); max-height: 11vh; padding-top: 0; padding-bottom: 0; }
+.modo-juego .c100-card { flex: 1 1 0; min-height: clamp(38px, 6vh, 86px); max-height: 18vh; padding-top: 0; padding-bottom: 0; }
 .modo-juego .c100-card .c100-txt { font-size: clamp(1.1rem, 3vh, 2.1rem); }
 .modo-juego .c100-card .c100-pts { font-size: clamp(1.3rem, 3.4vh, 2.4rem); }
 .modo-juego .c100-footer { margin-top: 0.2rem; }
