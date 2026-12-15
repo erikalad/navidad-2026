@@ -2098,7 +2098,7 @@ const Noche = (() => {
       const main = document.getElementById('app');
       if (main) main.innerHTML = '';
       const seguir = () => { if (siguiente) presentar(siguiente); else cierre(); };
-      if (typeof PublicidadesTV !== 'undefined') PublicidadesTV.mostrar(null, seguir);
+      if (typeof PublicidadesTV !== 'undefined') PublicidadesTV.mostrar(null, seguir, { siguiente, cierre: !siguiente });
       else seguir();
     },
     pausar() {
