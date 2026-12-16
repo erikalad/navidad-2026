@@ -28,6 +28,14 @@ const Creditos = (() => {
     return `${d.getDate()} de ${MESES[d.getMonth()]}`;
   }
 
+  function rango(desde, hasta) {
+    const a = new Date(desde);
+    const b = new Date(hasta);
+    if (isNaN(a) || isNaN(b)) return '';
+    if (a.getMonth() === b.getMonth()) return `del ${a.getDate()} al ${b.getDate()} de ${MESES[b.getMonth()]}`;
+    return `del ${fechaCorta(desde)} al ${fechaCorta(hasta)}`;
+  }
+
   function lista(nombres) {
     const l = nombres.filter(Boolean);
     if (l.length <= 1) return l[0] || '';
@@ -172,7 +180,7 @@ const Creditos = (() => {
   function seccionHoras(h) {
     const dias = Math.max(1, Math.round((new Date(h.hasta) - new Date(h.desde)) / 86400e3));
     return bloque('Horas de trabajo', [
-      fila('Días de producción', `${dias} días`, `del ${fechaCorta(h.desde)} al ${fechaCorta(h.hasta)}`),
+      fila('Días de producción', `${dias} días`, rango(h.desde, h.hasta)),
       fila('Cambios publicados', `${h.cambios} cambios`),
       fila('Horas con las manos en el código', `unas ${h.horas} horas`, `en ${h.sesiones} sesiones, según el historial del repositorio`),
       fila('Líneas de código', 'más de 17.000'),
@@ -274,7 +282,7 @@ const Creditos = (() => {
     const s = estado;
     if (!s || s.fin) return;
     if (s.ultimo == null) s.ultimo = t;
-    const dt = Math.min(0.1, (t - s.ultimo) / 1000);
+    const dt = Math.min(1, Math.max(0, (t - s.ultimo) / 1000));
     s.ultimo = t;
     if (!s.pausado) {
       s.y -= velocidad() * dt * s.ritmo;
