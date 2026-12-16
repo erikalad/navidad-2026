@@ -73,6 +73,7 @@ function juegoRosco(cont) {
   let micPausadoPorVoz = false;
   let timerReanudarMic = null;
   let timerPausaVoz = null;
+  let eraLaCorrecta = null; // { letra, rta } de la última que se marcó mal
 
   function detenerVoz() {
     if (timerPausaVoz) { clearTimeout(timerPausaVoz); timerPausaVoz = null; }
@@ -84,7 +85,8 @@ function juegoRosco(cont) {
     return hablar(texto, { rate: 1.05 });
   }
 
-  function leerActual() {
+  // Como Iván de Pineda: "Con la A…" / "Contiene la Ñ…". Si la anterior estuvo mal, primero dice cuál era.
+  function leerActual(prefijo) {
     if (!vozActiva || actual < 0 || terminado || !('speechSynthesis' in window)) return;
     detenerVoz();
     // Pausa el micrófono mientras la compu lee la pista para que no se escuche a sí misma
@@ -93,7 +95,7 @@ function juegoRosco(cont) {
       Microfono.detener();
     }
     const [letra, def, , tipo] = ROSCO[actual];
-    const intro = `${tipo === 'contiene' ? 'Contiene la' : 'Empieza con'} ${letra}`;
+    const intro = `${prefijo ? `${prefijo} ` : ''}${tipo === 'contiene' ? 'Contiene la' : 'Con la'} ${letra}.`;
     const alTerminar = () => {
       finHablaTs = performance.now();
       if (micPausadoPorVoz && !terminado && actual >= 0) {
@@ -124,7 +126,14 @@ function juegoRosco(cont) {
   const timer = crearTemporizador(
     TIEMPO,
     t => { const el = document.getElementById('rosco-tiempo'); if (el) el.textContent = formatoTiempo(t); },
-    () => { terminado = true; detenerVoz(); avisar('¡Se acabó el tiempo!'); render(); }
+    () => {
+      terminado = true;
+      detenerVoz();
+      avisar('¡Se acabó el tiempo!');
+      const ok = estado.filter(x => x === 'ok').length;
+      if (typeof decir === 'function') decir(`¡Tiempo! ${ok} aciertos. El pozo queda para la próxima.`);
+      render();
+    }
   );
 
   // Busca la próxima letra pendiente. Si no quedan, vuelve a las "pasapalabra".
@@ -143,12 +152,30 @@ function juegoRosco(cont) {
 
   function marcar(nuevoEstado) {
     if (actual < 0 || terminado) return;
+    const anterior = ROSCO[actual];
     estado[actual] = nuevoEstado;
     mostrarRta = false;
     ultimoOido = '';
+    // En el programa, cuando le erran, el conductor dice la respuesta correcta
+    eraLaCorrecta = nuevoEstado === 'mal' ? { letra: anterior[0], rta: anterior[2] } : null;
+    if (nuevoEstado === 'mal' && typeof Sonido100 !== 'undefined') Sonido100.error();
     actual = buscarSiguiente(actual);
+    if (actual < 0) celebrarFin();
     render();
-    leerActual();
+    leerActual(eraLaCorrecta ? `No. Era ${eraLaCorrecta.rta.toLowerCase()}.` : '');
+  }
+
+  // Rosco completo = se lleva el pozo, como en el programa
+  function celebrarFin() {
+    const completo = estado.every(x => x === 'ok');
+    timer.pausar();
+    if (completo) {
+      if (typeof lanzarLluviaPlata === 'function') lanzarLluviaPlata(60);
+      if (typeof decir === 'function') decir('¡Rosco completo! ¡Se lleva el pozo!');
+    } else if (typeof decir === 'function') {
+      const ok = estado.filter(x => x === 'ok').length;
+      decir(`Terminó el rosco. ${ok} aciertos.`);
+    }
   }
 
   function onVoz(texto) {
@@ -156,7 +183,7 @@ function juegoRosco(cont) {
     // Ignora lo que se escucha mientras la voz del juego está leyendo la pista o si es eco de la definición
     if (('speechSynthesis' in window && window.speechSynthesis.speaking) || performance.now() - finHablaTs < 400) return;
     const norm = normalizar100(texto);
-    if (norm.startsWith('empieza con') || norm.startsWith('contiene la')) return;
+    if (norm.startsWith('empieza con') || norm.startsWith('contiene la') || /^(no era .*)?con la \w$/.test(norm)) return;
     ultimoOido = texto;
     if (esPasapalabra(texto)) {
       avisar('Pasapalabra');
@@ -207,12 +234,14 @@ function juegoRosco(cont) {
 
     let centro;
     if (fin || terminado) {
+      const completo = aciertos === ROSCO.length;
       centro = `<h2 class="letra-grande">${icono(terminado ? 'alarm-clock' : 'trophy')}</h2>
-        <p class="definicion">${terminado ? '¡Se acabó el tiempo!' : '¡Terminó el rosco!'}</p>
-        <p class="meta">Aciertos: <strong>${aciertos}</strong> de ${ROSCO.length}</p>`;
+        <p class="definicion">${terminado ? '¡Se acabó el tiempo!' : completo ? '¡Rosco completo!' : '¡Terminó el rosco!'}</p>
+        <p class="meta">${completo ? '¡Se lleva el pozo!' : `Aciertos: <strong>${aciertos}</strong> de ${ROSCO.length}`}</p>`;
     } else {
       const [letra, def, rta, tipo] = ROSCO[actual];
-      centro = `<p class="meta">${tipo === 'contiene' ? 'Contiene la' : 'Empieza con'}</p>
+      centro = `${eraLaCorrecta ? `<p class="rosco-era">${icono('x')}Con la ${esc(eraLaCorrecta.letra)} era <strong>${esc(eraLaCorrecta.rta)}</strong></p>` : ''}
+        <p class="meta">${tipo === 'contiene' ? 'Contiene la' : 'Con la'}</p>
         <h2 class="letra-grande">${letra}</h2>
         <p class="definicion">${esc(def)}</p>
         ${ultimoOido ? `<p class="meta">Escuché: “${esc(ultimoOido)}”</p>` : ''}
@@ -270,6 +299,7 @@ function juegoRosco(cont) {
     };
     cont.querySelector('#r-reiniciar').onclick = () => {
       estado.fill('pendiente');
+      eraLaCorrecta = null;
       actual = 0;
       terminado = false;
       mostrarRta = false;

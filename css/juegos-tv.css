@@ -451,3 +451,33 @@ html.modo-juego {
 .modo-juego .voz-barra-pro { width: 3.2rem; min-height: 0; }
 .modo-juego .voz-mini-stat { font-size: 0.8rem; }
 .modo-juego .voz-side-acciones .btn { font-size: 0.95rem; padding: 0.7rem 0.4rem; }
+
+/* ---------- Pasapalabra: el rosco como en la tele ---------- */
+/* En el programa, la letra que se pasa vuelve a azul; solo cambian las acertadas (verde) y las erradas (rojo) */
+.modo-juego .rosco .letra.pasa {
+  background: linear-gradient(180deg, #2a55d8 0%, #173aa8 100%);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.75);
+}
+.modo-juego .rosco .letra.actual {
+  background: radial-gradient(circle at 50% 35%, #6f97ff 0%, #2a55d8 60%, #173aa8 100%);
+  border-color: #fff;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25), 0 0 22px rgba(111, 151, 255, 0.85);
+  animation: rosco-latido 1.1s ease-in-out infinite;
+}
+@keyframes rosco-latido {
+  0%, 100% { transform: translate(-50%, -50%) scale(1.16); }
+  50% { transform: translate(-50%, -50%) scale(1.26); }
+}
+.modo-juego .rosco-era {
+  margin: 0 0 0.3em;
+  display: inline-flex; align-items: center; gap: 0.35em;
+  font-size: calc(var(--r) * 0.026);
+  color: #ffd1d8;
+  background: rgba(181, 31, 58, 0.35);
+  border: 1px solid rgba(224, 64, 90, 0.7);
+  border-radius: 999px;
+  padding: 0.15em 0.8em;
+}
+.modo-juego .rosco-era .ico { width: 1em; height: 1em; }
+@media (prefers-reduced-motion: reduce) { .modo-juego .rosco .letra.actual { animation: none; } }
