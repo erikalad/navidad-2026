@@ -566,6 +566,96 @@ function juegoKaraoke(cont) {
   let coachElegido = -1;      // como en el programa: si giran varias sillas, el que cantó elige su coach
   const hitosConfeti = new Set(); // hitos (50, 75, 90) que ya tiraron confeti
 
+  // Barra de la derecha: puntaje combinado, como el tablero del programa.
+  // Afinación hasta 40 pts, letra hasta 20 pts y cada silla que se da vuelta suma 10 (4 sillas = 40).
+  const PESO_AFIN = 0.4;
+  const PESO_LETRA = 0.2;
+  const PTS_SILLA = 10;
+  function partesBarra() {
+    const afin = Math.max(0, Math.min(100, puntaje)) * PESO_AFIN;
+    const letra = Math.max(0, Math.min(100, puntajeLetra)) * PESO_LETRA;
+    const sillas = girados.filter(Boolean).length * PTS_SILLA;
+    return { afin, letra, sillas, total: Math.min(100, Math.round(afin + letra + sillas)) };
+  }
+  function leyendaBarra() {
+    const n = girados.filter(Boolean).length;
+    return `<span class="voz-leyenda-fila"><i class="voz-dot afin"></i>Afinación <b>${Math.round(puntaje)}%</b></span>`
+      + `<span class="voz-leyenda-fila"><i class="voz-dot letra"></i>Letra <b>${puntajeLetra}%</b></span>`
+      + `<span class="voz-leyenda-fila"><i class="voz-dot sillas"></i>Sillas <b>${n}/4</b></span>`;
+  }
+  let _leyendaActual = '';
+  function actualizarBarraDOM() {
+    const b = partesBarra();
+    const elScore = cont.querySelector('#voz-score-num');
+    const barra = cont.querySelector('.voz-barra-pro');
+    fijarTexto(elScore, `${b.total}%`);
+    if (elScore) fijarClase(elScore, `voz-score-grande ${nivelBarra(b.total)}`);
+    if (barra) {
+      const lista = barra.classList;
+      ['nivel-1', 'nivel-2', 'nivel-3', 'nivel-4'].forEach(c => lista.toggle(c, c === nivelBarra(b.total)));
+    }
+    const seg = (id, bottom, h) => {
+      const el = cont.querySelector(id);
+      if (!el) return;
+      fijarEstilo(el, 'bottom', `${Math.round(bottom * 10) / 10}%`);
+      fijarEstilo(el, 'height', `${Math.round(h * 10) / 10}%`);
+    };
+    seg('#voz-seg-afin', 0, b.afin);
+    seg('#voz-seg-letra', b.afin, b.letra);
+    seg('#voz-seg-sillas', b.afin + b.letra, b.sillas);
+    const elMini = cont.querySelector('#voz-mini-resumen');
+    const ley = leyendaBarra();
+    if (elMini && ley !== _leyendaActual) { _leyendaActual = ley; elMini.innerHTML = ley; }
+    [50, 75, 90].forEach(hito => {
+      if (b.total >= hito && !hitosConfeti.has(hito)) {
+        hitosConfeti.add(hito);
+        lanzarConfeti(hito === 90 ? 60 : 34);
+      }
+    });
+    return b;
+  }
+
+  // Cuando se da vuelta una silla: la barra se ilumina con el color del coach,
+  // aparece "+10" y salen estrellitas alrededor de la barra.
+  function festejoSillaEnBarra(idx) {
+    const panel = cont.querySelector('.voz-panel-externo');
+    const barra = cont.querySelector('.voz-barra-pro');
+    if (!panel || !barra) return;
+    const j = JURADOS_VOZ[idx];
+    panel.style.setProperty('--coach', j.ropa);
+    barra.classList.remove('sumo');
+    void barra.offsetWidth;
+    barra.classList.add('sumo');
+    setTimeout(() => barra.classList.remove('sumo'), 1400);
+    const rp = panel.getBoundingClientRect();
+    const rb = barra.getBoundingClientRect();
+    const total = partesBarra().total;
+    const cx = rb.left - rp.left + rb.width / 2;
+    const cy = rb.bottom - rp.top - rb.height * (total / 100);
+    const suma = document.createElement('span');
+    suma.className = 'voz-suma-silla';
+    suma.textContent = `+${PTS_SILLA} ${j.nombre}`;
+    suma.style.left = `${cx}px`;
+    suma.style.top = `${cy}px`;
+    panel.appendChild(suma);
+    setTimeout(() => suma.remove(), 1800);
+    const colores = ['#fde047', '#fbbf24', '#ffffff', j.ropa];
+    for (let k = 0; k < 18; k++) {
+      const e = document.createElement('span');
+      e.className = 'voz-estrellita';
+      e.textContent = '★';
+      e.style.left = `${cx + (Math.random() - 0.5) * rb.width}px`;
+      e.style.top = `${cy + (Math.random() - 0.5) * 40}px`;
+      e.style.color = colores[k % colores.length];
+      e.style.fontSize = `${0.7 + Math.random() * 0.9}rem`;
+      e.style.setProperty('--dx', `${(Math.random() - 0.5) * 160}px`);
+      e.style.setProperty('--dy', `${-30 - Math.random() * 110}px`);
+      e.style.animationDelay = `${Math.random() * 0.25}s`;
+      panel.appendChild(e);
+      setTimeout(() => e.remove(), 1700);
+    }
+  }
+
   function nivelBarra(pct) {
     if (pct >= 90) return 'nivel-4';
     if (pct >= 70) return 'nivel-3';
@@ -621,7 +711,38 @@ function juegoKaraoke(cont) {
   // micrófono, análisis de tono y reproductor de YouTube. Antes esto apuntaba a una
   // lista que no existe (timersActivos), así que el micrófono y el análisis seguían
   // corriendo en segundo plano y se acumulaban cada vez que se volvía a entrar.
+  function enPantallaCompleta() {
+    const fs = document.fullscreenElement || document.webkitFullscreenElement;
+    return Boolean(fs && fs === cont);
+  }
+  function alternarPantallaCompleta() {
+    if (enPantallaCompleta()) {
+      const salir = document.exitFullscreen || document.webkitExitFullscreen;
+      if (salir) salir.call(document);
+      return;
+    }
+    const pedir = cont.requestFullscreen || cont.webkitRequestFullscreen;
+    if (!pedir) { avisar('Este navegador no deja poner pantalla completa'); return; }
+    try {
+      const r = pedir.call(cont);
+      if (r && r.catch) r.catch(() => avisar('No se pudo poner pantalla completa'));
+    } catch { avisar('No se pudo poner pantalla completa'); }
+  }
+  function alCambiarPantallaCompleta() {
+    if (!cont.isConnected) {
+      document.removeEventListener('fullscreenchange', alCambiarPantallaCompleta);
+      document.removeEventListener('webkitfullscreenchange', alCambiarPantallaCompleta);
+      return;
+    }
+    cont.classList.toggle('voz-fs-activo', enPantallaCompleta());
+    const btn = cont.querySelector('#voz-fs-todo');
+    if (btn) btn.innerHTML = `${icono(enPantallaCompleta() ? 'minimize' : 'maximize')}${enPantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa'}`;
+  }
+  document.addEventListener('fullscreenchange', alCambiarPantallaCompleta);
+  document.addEventListener('webkitfullscreenchange', alCambiarPantallaCompleta);
+
   function salirDelKaraoke() {
+    if (enPantallaCompleta()) { const salir = document.exitFullscreen || document.webkitExitFullscreen; if (salir) salir.call(document); }
     cantando = false;
     limpiarAudio();
     soltarReproductorYt();
@@ -748,6 +869,8 @@ function juegoKaraoke(cont) {
     if (girados.every(Boolean)) avisar('¡Se dieron vuelta las cuatro sillas! Ahora te toca elegir coach.');
     else avisar(`¡${j.nombre} se dio vuelta! "${comentarios[idx]}"`);
     actualizarSillasDOM();
+    actualizarBarraDOM();
+    festejoSillaEnBarra(idx);
   }
 
   function chequearJurados(ts) {
@@ -1189,7 +1312,7 @@ function juegoKaraoke(cont) {
     // Con una sola silla girada, entra directo a ese equipo
     if (cantGirados === 1) coachElegido = girados.indexOf(true);
     // Puntaje de performance (0 a 100): el mismo número que se vio en la barra durante el canto
-    const ptsPerformance = Math.min(100, Math.round(puntaje));
+    const ptsPerformance = partesBarra().total; // afinación + letra + sillas, lo mismo que marcó la barra
     const res = {
       puntos: ptsPerformance,
       nota: promedioNota,
@@ -1357,9 +1480,6 @@ function juegoKaraoke(cont) {
 
   function actualizarMedidoresDOM(freq) {
     if (finalizado) return; // al terminar, el marcador muestra el total fijo
-    const p = Math.round(puntaje);
-    const elScore = cont.querySelector('#voz-score-num');
-    const elBar = cont.querySelector('#voz-score-fill');
     const elNota = cont.querySelector('#voz-nota');
     const elCents = cont.querySelector('#voz-cents-dot');
     const elTonoBadge = cont.querySelector('#voz-tono-estado');
@@ -1369,23 +1489,7 @@ function juegoKaraoke(cont) {
     const elLetraDetalle = cont.querySelector('#voz-letra-detalle');
     const elOido = cont.querySelector('#voz-oido');
 
-    fijarTexto(elScore, `${p}%`);
-    if (elBar) {
-      fijarEstilo(elBar, 'height', `${p}%`);
-      fijarClase(elBar, `voz-barra-fill ${nivelBarra(p)}`);
-    }
-    const elMini = cont.querySelector('#voz-mini-resumen');
-    if (elMini) {
-      fijarTexto(elMini, frasesRef.length > 0
-        ? `Tono ${puntajeTono}% · Letra ${puntajeLetra}%`
-        : `Afinación ${puntajeTono}%`);
-    }
-    [50, 75, 90].forEach(hito => {
-      if (p >= hito && !hitosConfeti.has(hito)) {
-        hitosConfeti.add(hito);
-        lanzarConfeti(hito === 90 ? 60 : 34);
-      }
-    });
+    actualizarBarraDOM();
     if (elNota) {
       fijarTexto(elNota, notaActual);
       fijarClase(elNota, `voz-big tono-${estadoTono}`);
@@ -1771,7 +1875,9 @@ function juegoKaraoke(cont) {
     const esAud = fase === 'audicion';
     const duelo = esAud ? null : rondas[rondaIdx][dueloIdx];
     const actual = cantanteActual();
-    const p = finalizado && resultadoFinal ? resultadoFinal.puntos : Math.round(puntaje);
+    const p = finalizado && resultadoFinal ? resultadoFinal.puntos : partesBarra().total;
+    const pb = partesBarra();
+    _leyendaActual = leyendaBarra();
     const esFinal = Boolean(finalizado && resultadoFinal);
     const sumaJurado = notasJurado.every(n => n !== null) ? notasJurado.reduce((a, b) => a + b, 0) : null;
     cont.innerHTML = `
@@ -1851,7 +1957,10 @@ function juegoKaraoke(cont) {
           <!-- Cartel superior estilo TV -->
           <div class="voz-tv-header">
             <span class="voz-live-pill ${cantando ? 'on' : ''}">${icono('radio')}${cantando ? 'En vivo · Audiciones a ciegas' : 'Estudio La Voz Navideña'}</span>
-            <span class="voz-equipo-tag">${icono('mic-vocal')}En el escenario: <strong>${esc(actual || duelo.ganador)}</strong></span>
+            <span class="voz-tv-header-der">
+              <span class="voz-equipo-tag">${icono('mic-vocal')}En el escenario: <strong>${esc(actual || duelo.ganador)}</strong></span>
+              <button type="button" class="voz-fs-todo" id="voz-fs-todo" title="Sillas, pantalla y barra en toda la pantalla">${icono(enPantallaCompleta() ? 'minimize' : 'maximize')}${enPantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa'}</button>
+            </span>
           </div>
 
           <!-- Pantalla gigante del estudio (YouTube karaoke) -->
@@ -1860,7 +1969,7 @@ function juegoKaraoke(cont) {
               <div class="voz-video">
                 <iframe id="voz-yt-iframe" src="https://www.youtube.com/embed/${ytId}?rel=0&enablejsapi=1" title="Karaoke YouTube" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
                 <span class="badge-ronda voz-dur-badge" id="voz-duracion">${textoDuracion()}</span>
-                <button type="button" class="voz-fs-btn" id="voz-fs" title="Ver la letra en pantalla completa">Pantalla completa</button>
+                <button type="button" class="voz-fs-btn" id="voz-fs" title="Ver solo el video en pantalla completa">Solo el video</button>
               </div>` : `
               <div class="voz-pantalla-vacia">
                 <div class="voz-logo-bg">${icono('mic-vocal')}La Voz</div>
@@ -1896,18 +2005,17 @@ function juegoKaraoke(cont) {
           <span class="voz-label">${esFinal ? 'Puntaje total' : 'Nivel en vivo'}</span>
           <strong class="voz-score-grande ${nivelBarra(p)}" id="voz-score-num">${p}%</strong>
 
-          <div class="voz-barra-pro" aria-label="Nivel de actuación">
+          <div class="voz-barra-pro ${nivelBarra(p)}" aria-label="Puntaje: afinación, letra y sillas">
             <div class="voz-barra-hito" style="bottom:50%"><span>50</span></div>
             <div class="voz-barra-hito" style="bottom:75%"><span>75</span></div>
             <div class="voz-barra-hito" style="bottom:90%"><span>90</span></div>
-            <div class="voz-barra-fill ${nivelBarra(p)}" id="voz-score-fill" style="height:${p}%"></div>
+            <div class="voz-seg afin" id="voz-seg-afin" style="bottom:0%;height:${pb.afin}%"></div>
+            <div class="voz-seg letra" id="voz-seg-letra" style="bottom:${pb.afin}%;height:${pb.letra}%"></div>
+            <div class="voz-seg sillas" id="voz-seg-sillas" style="bottom:${pb.afin + pb.letra}%;height:${pb.sillas}%"></div>
           </div>
 
-          <span class="voz-mini-stat" id="voz-mini-resumen" style="text-align:center">
-            ${esFinal
-              ? `Tono ${resultadoFinal.tono}% · Letra ${resultadoFinal.letra}%<br>Sillas ${resultadoFinal.sillas}${sumaJurado !== null ? ` · Jurado ${sumaJurado}/40` : ''}`
-              : `Tono ${puntajeTono}% · Letra ${puntajeLetra}%`}
-          </span>
+          <span class="voz-mini-stat voz-leyenda" id="voz-mini-resumen">${_leyendaActual}</span>
+          ${esFinal && sumaJurado !== null ? `<span class="voz-mini-stat">Jurado ${sumaJurado}/40</span>` : ''}
 
 
           <div class="voz-side-acciones">
@@ -2041,6 +2149,9 @@ function juegoKaraoke(cont) {
     const btnStop = cont.querySelector('#voz-stop');
     if (btnStop) btnStop.onclick = terminarCanto;
 
+    const btnFsTodo = cont.querySelector('#voz-fs-todo');
+    if (btnFsTodo) btnFsTodo.onclick = alternarPantallaCompleta;
+
     const btnFs = cont.querySelector('#voz-fs');
     if (btnFs) btnFs.onclick = () => {
       const caja = cont.querySelector('.voz-video');
@@ -2063,7 +2174,7 @@ function juegoKaraoke(cont) {
     cont.querySelectorAll('[data-silla]').forEach(el => {
       el.onclick = () => {
         const idx = Number(el.dataset.silla);
-        if (!girados[idx]) girarJurado(idx);
+        if (!girados[idx] && !finalizado) girarJurado(idx);
       };
     });
   }

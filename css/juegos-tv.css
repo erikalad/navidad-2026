@@ -719,3 +719,88 @@ html.modo-juego {
 .pista-musical.nadie { border-color: rgba(232, 48, 78, 0.6); box-shadow: none; }
 .pista-musical.nadie .pregunta { color: #ffd0d8; }
 
+
+/* ---------- Karaoke: barra combinada (afinación + letra + sillas) ---------- */
+.voz-panel-externo { position: relative; }
+.voz-barra-pro { transition: box-shadow 0.4s ease, border-color 0.4s ease; }
+.voz-barra-pro.nivel-2 { border-color: rgba(52, 211, 153, 0.55); }
+.voz-barra-pro.nivel-3 { border-color: rgba(251, 191, 36, 0.75); box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.75), 0 0 0 4px rgba(8, 12, 48, 0.9), 0 0 22px rgba(251, 191, 36, 0.55); }
+.voz-barra-pro.nivel-4 { border-color: #fde047; box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.75), 0 0 0 4px rgba(8, 12, 48, 0.9), 0 0 34px rgba(253, 224, 71, 0.9); animation: vozBrilloGanador 1.2s ease-in-out infinite alternate; }
+.voz-seg { position: absolute; left: 0; right: 0; transition: height 0.35s ease-out, bottom 0.35s ease-out; }
+.voz-seg.afin { background: linear-gradient(180deg, #34d399, #0ea5e9); box-shadow: 0 0 14px rgba(14, 165, 233, 0.55); border-radius: 0 0 999px 999px; }
+.voz-seg.letra { background: linear-gradient(180deg, #c084fc, #8b5cf6); box-shadow: 0 0 14px rgba(139, 92, 246, 0.6); }
+.voz-seg.sillas { background: linear-gradient(180deg, #fff7c2, #fde047 35%, #f59e0b); box-shadow: 0 0 22px rgba(253, 224, 71, 0.9); border-radius: 999px 999px 0 0; }
+.voz-barra-pro.sumo { animation: vozBarraSumo 1.3s ease-out; }
+@keyframes vozBarraSumo {
+  0% { border-color: #fff; box-shadow: 0 0 0 4px var(--coach, #fde047), 0 0 50px var(--coach, #fde047); }
+  40% { border-color: var(--coach, #fde047); box-shadow: 0 0 0 6px var(--coach, #fde047), 0 0 70px var(--coach, #fde047); }
+  100% { box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.75), 0 0 0 4px rgba(8, 12, 48, 0.9); }
+}
+.voz-barra-pro.sumo .voz-seg.sillas { animation: vozSegSumo 1.3s ease-out; }
+@keyframes vozSegSumo { 0%, 45% { background: var(--coach, #fde047); filter: brightness(1.5); } 100% { filter: none; } }
+.voz-estrellita {
+  position: absolute; z-index: 40; pointer-events: none;
+  font-size: 1.3rem; line-height: 1; text-shadow: 0 0 10px currentColor;
+  animation: vozEstrellita 1.6s ease-out forwards;
+}
+@keyframes vozEstrellita {
+  0% { transform: translate(-50%, -50%) scale(0.3) rotate(0deg); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.1) rotate(200deg); opacity: 0; }
+}
+.voz-suma-silla {
+  position: absolute; z-index: 41; pointer-events: none; white-space: nowrap;
+  transform: translate(-50%, -50%);
+  padding: 0.2rem 0.55rem; border-radius: 999px;
+  font-weight: 900; font-size: 0.95rem; color: #1a1300;
+  background: var(--coach, #fde047); box-shadow: 0 0 18px var(--coach, #fde047);
+  animation: vozSumaSube 1.8s ease-out forwards;
+}
+@keyframes vozSumaSube {
+  0% { transform: translate(-50%, -20%) scale(0.6); opacity: 0; }
+  15% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+  75% { opacity: 1; }
+  100% { transform: translate(-50%, -260%) scale(1); opacity: 0; }
+}
+.voz-leyenda { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; width: 100%; }
+.voz-leyenda-fila { display: flex; align-items: center; gap: 6px; width: 100%; white-space: nowrap; }
+.voz-leyenda-fila b { margin-left: auto; color: #fff; }
+.voz-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; flex: none; }
+.voz-dot.afin { background: #22c3a8; box-shadow: 0 0 6px #22c3a8; }
+.voz-dot.letra { background: #a78bfa; box-shadow: 0 0 6px #a78bfa; }
+.voz-dot.sillas { background: #fde047; box-shadow: 0 0 6px #fde047; }
+
+/* ---------- Karaoke: botón de pantalla completa del estudio ---------- */
+.voz-tv-header-der { display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; justify-content: flex-end; }
+.voz-fs-todo {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.35rem 0.8rem; border-radius: 999px; cursor: pointer;
+  font: inherit; font-weight: 800; font-size: 0.85rem; color: #fff;
+  background: rgba(225, 29, 72, 0.85); border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 14px rgba(225, 29, 72, 0.5);
+}
+.voz-fs-todo:hover { background: #e11d48; }
+.voz-fs-todo .ico { width: 1em; height: 1em; }
+
+/* En pantalla completa: solo el estudio (sillas + video) y la barra, a todo el alto */
+.juego.voz-fs-activo, .juego:fullscreen {
+  background: radial-gradient(ellipse at 50% 20%, #1b1f5e 0%, #070a26 60%, #02030f 100%);
+  padding: 1rem 1.2rem !important;
+  display: flex; flex-direction: column; justify-content: flex-start;
+  height: 100vh; width: 100vw; overflow: hidden;
+}
+.juego.voz-fs-activo > .voz-duelo-banner,
+.juego.voz-fs-activo > .voz-setup,
+.juego.voz-fs-activo > .tarjeta-grande { display: none !important; }
+.juego.voz-fs-activo .voz-layout-tv {
+  flex: 1 1 auto; min-height: 0; margin-top: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(130px, 9vw, 180px);
+}
+.juego.voz-fs-activo .voz-pantalla-wrap {
+  width: min(calc((100vh - 8.5rem) * 1.7778), 100vw - clamp(130px, 9vw, 180px) - 26rem) !important;
+}
+.juego.voz-fs-activo .voz-devolucion-card {
+  position: absolute; left: 50%; bottom: 1.2rem; transform: translateX(-50%);
+  width: min(70rem, 80vw); z-index: 50; margin: 0;
+  background: rgba(10, 14, 50, 0.96);
+}
