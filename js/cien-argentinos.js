@@ -1157,6 +1157,7 @@ function juego100(cont) {
       recienPts: -1,
       repetida: -1,
       revelando: -1,
+      revelaLista: false,
       mic: drPref(DR_CLAVE_MIC, true),
       voz: drPref(DR_CLAVE_VOZ, true),
       esperas: [],
@@ -1306,7 +1307,7 @@ function juego100(cont) {
   function revelarPasoDR(d) {
     const j = d.jugador;
     const i = d.revelando + 1;
-    if (i >= 5) { drEsperar(d, 1200, cerrarRevelaDR); return; }
+    if (i >= 5) { terminarRevelaDR(d); return; }
     d.revelando = i;
     const r = d.resp[j][i];
     renderDineroRapido();
@@ -1322,18 +1323,32 @@ function juego100(cont) {
     else leerDR(r.dicho, mostrar);
   }
 
+  // Con el Jugador 1 se queda mostrando lo que sumó hasta que el conductor hace pasar al 2.
+  function terminarRevelaDR(d) {
+    d.revelando = 5;
+    if (d.jugador === 1) {
+      d.revelaLista = true;
+      renderDineroRapido();
+      leerDR(`El jugador uno sumó ${totalJugadorDR(1)} puntos.`);
+      return;
+    }
+    drEsperar(d, 1200, cerrarRevelaDR);
+  }
+
   function mostrarTodoDR() {
     const d = dr;
     if (!d || d.etapa !== 'revela') return;
     cortarDR();
     for (let i = 0; i < 5; i++) d.pts[d.jugador].add(i);
-    d.revelando = 5;
-    cerrarRevelaDR();
+    terminarRevelaDR(d);
   }
 
   function cerrarRevelaDR() {
     const d = dr;
+    if (!d || d.etapa !== 'revela') return;
+    cortarDR();
     d.revelando = -1;
+    d.revelaLista = false;
     if (d.jugador === 1) {
       d.etapa = 'pausa_j2';
       d.jugador = 2;
@@ -1483,7 +1498,9 @@ function juego100(cont) {
           <span class="dr-suma-num">${totalJugadorDR(j)}</span>
         </div>
         <div class="dr-botones">
-          <button class="btn btn-fantasma" id="dr-todo">${icono('eye')}Mostrar todo</button>
+          ${dr.revelaLista
+            ? `<button class="btn btn-oro" id="dr-sigue">${icono('play')}Que pase el Jugador 2</button>`
+            : `<button class="btn btn-fantasma" id="dr-todo">${icono('eye')}Mostrar todo</button>`}
         </div>`;
     }
 
@@ -1527,6 +1544,10 @@ function juego100(cont) {
     const total = totalDR();
     const avance = Math.min(1, total / DR_META);
     const urgente = dr.etapa === 'turno' && dr.corriendo && dr.tiempo > 0 && dr.tiempo <= 5;
+    // Si el tablero se redibuja mientras alguien escribe, no se pierde lo tipeado.
+    const inpPrevio = cont.querySelector('#dr-form #c100-input');
+    const borrador = inpPrevio ? inpPrevio.value : '';
+    const teniaFoco = !!inpPrevio && document.activeElement === inpPrevio;
     cont.innerHTML = `
       <div class="dr dr-${dr.etapa} ${urgente ? 'dr-urgente' : ''} ${total >= DR_META ? 'dr-meta-ok' : ''}">
         <section class="dr-pizarra" aria-label="Tablero de Dinero rápido">
@@ -1556,7 +1577,16 @@ function juego100(cont) {
     if (otra) otra.onclick = iniciarDineroRapido;
     const todo = $('#dr-todo');
     if (todo) todo.onclick = mostrarTodoDR;
+    const sigue = $('#dr-sigue');
+    if (sigue) sigue.onclick = cerrarRevelaDR;
     const form = $('#dr-form');
+    if (form && borrador) {
+      const inp = $('#c100-input');
+      if (inp) {
+        inp.value = borrador;
+        if (teniaFoco) { inp.focus(); inp.setSelectionRange(borrador.length, borrador.length); }
+      }
+    }
     if (form) {
       form.onsubmit = e => {
         e.preventDefault();
@@ -1567,7 +1597,11 @@ function juego100(cont) {
       };
     }
     const pasar = $('#dr-pasar');
-    if (pasar) pasar.onclick = pasarDR;
+    if (pasar) pasar.onclick = () => {
+      const inp = $('#c100-input');
+      if (inp) inp.value = '';
+      pasarDR();
+    };
     const mic = $('#dr-mic');
     if (mic) mic.onclick = alternarMicDR;
     const voz = $('#dr-voz');
