@@ -105,7 +105,7 @@ const PJ_ILUSTRACIONES = {
         </span>`).join('')}
     </div>
     <div class="ml-tablero">
-      ${[['Un pepino', 'bajo', 1.1], ['$ 1.000', 'bajo', 2.5], ['$ 25.000', 'bajo', 0], ['$ 500.000', 'alto', 3.9], ['$ 1.000.000', 'alto', 0], ['$ 5.000.000', 'alto', 0]].map(([v, t, d]) => `
+      ${[['Un pepino', 'bajo', 1.1], ['$ 1.000', 'bajo', 2.5], ['$ 5.000', 'bajo', 0], ['$ 500.000', 'alto', 3.9], ['$ 1.000.000', 'alto', 0], ['$ 20.000.000', 'alto', 0]].map(([v, t, d]) => `
         <span class="ml-valor ${t} ${d ? 'ml-tacha' : ''}" style="--d:${d}s">${esc(v)}</span>`).join('')}
     </div>`,
 
@@ -381,7 +381,7 @@ const PRESENTACIONES = {
     resumenVoz: 'No hace falta micrófono. El que cumplió arranca la vuelta siguiente.',
   },
   'trato-hecho': {
-    lema: '24 maletines, una Banca y tu decisión',
+    lema: '24 maletines, hasta $20.000.000 y La Banca',
     pasos: [
       { titulo: 'Elegí tu maletín', texto: 'Hay 24. Decí un número en voz alta: ese queda guardado para vos, cerrado.', voz: 'Hay veinticuatro maletines. Decí un número en voz alta, y ese maletín queda guardado para vos, sin abrir.', ilu: 'maletin-elegir', modo: ['mic', 'Decí «el 7»'] },
       { titulo: 'Abrí los otros', texto: 'De a uno. Cada premio que sale se tacha del tablero. Conviene que salgan los chicos.', voz: 'Después abrís los otros, de a uno. Cada premio que aparece se tacha del tablero. Conviene que salgan los chicos.', ilu: 'maletin-abrir', modo: ['mic', 'Decí otro número'] },

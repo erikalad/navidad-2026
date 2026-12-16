@@ -16,19 +16,19 @@ const PREMIOS_TRATO = [
   { id: 'p1000', label: '$1.000', valor: 1000 },
   { id: 'p2500', label: '$2.500', valor: 2500 },
   { id: 'p5000', label: '$5.000', valor: 5000 },
-  // 12 premios altos
+  // 12 premios altos (como el Trato Hecho de Santi Maratea: el más grande es de $20.000.000)
   { id: 'p10000', label: '$10.000', valor: 10000 },
-  { id: 'p25000', label: '$25.000', valor: 25000 },
   { id: 'p50000', label: '$50.000', valor: 50000 },
   { id: 'p100000', label: '$100.000', valor: 100000 },
-  { id: 'p200000', label: '$200.000', valor: 200000 },
-  { id: 'p300000', label: '$300.000', valor: 300000 },
+  { id: 'p250000', label: '$250.000', valor: 250000 },
   { id: 'p500000', label: '$500.000', valor: 500000 },
   { id: 'p750000', label: '$750.000', valor: 750000 },
   { id: 'p1000000', label: '$1.000.000', valor: 1000000 },
   { id: 'p2000000', label: '$2.000.000', valor: 2000000 },
-  { id: 'p3000000', label: '$3.000.000', valor: 3000000 },
   { id: 'p5000000', label: '$5.000.000', valor: 5000000 },
+  { id: 'p7500000', label: '$7.500.000', valor: 7500000 },
+  { id: 'p10000000', label: '$10.000.000', valor: 10000000 },
+  { id: 'p20000000', label: '$20.000.000', valor: 20000000 },
 ];
 
 // 24 maletines: 1 tuyo + 22 abiertos en rondas + 1 último para el final
@@ -386,11 +386,33 @@ function juegoTratoHecho(cont) {
     render();
   }
 
+  // El conductor habla después del timbre del teléfono. Mientras habla, el micrófono no toma
+  // decisiones (así no se escucha a sí mismo).
+  let vozConductorTimer = null;
+  function hablarConductor(texto) {
+    if (vozConductorTimer) clearTimeout(vozConductorTimer);
+    vozConductorTimer = setTimeout(() => {
+      vozConductorTimer = null;
+      if (!cont.isConnected) return;
+      if (typeof decir === 'function') decir(texto);
+    }, 2200);
+  }
+
+  function montoHablado(n) {
+    if (n >= 1000000) {
+      const mill = n / 1000000;
+      const txt = Number.isInteger(mill) ? String(mill) : mill.toLocaleString('es-AR', { maximumFractionDigits: 1 });
+      return `${txt === '1' ? 'un millón' : `${txt} millones`} de pesos`;
+    }
+    return `${Number(n).toLocaleString('es-AR')} pesos`;
+  }
+
   function calcularOferta() {
     const vivos = maletines.filter(m => !m.abierto);
     const prom = vivos.reduce((acc, m) => acc + m.premio.valor, 0) / Math.max(1, vivos.length);
     const factor = Math.min(0.95, 0.50 + rondaIdx * 0.075);
     const crudo = prom * factor;
+    if (crudo >= 1000000) return Math.round(crudo / 100000) * 100000;
     if (crudo >= 100000) return Math.round(crudo / 10000) * 10000;
     if (crudo >= 10000) return Math.round(crudo / 1000) * 1000;
     if (crudo >= 1000) return Math.round(crudo / 100) * 100;
@@ -398,11 +420,11 @@ function juegoTratoHecho(cont) {
   }
 
   function calcularPuntosEquipo(monto) {
-    if (monto >= 1000000) return 10;
-    if (monto >= 250000) return 8;
-    if (monto >= 50000) return 6;
-    if (monto >= 5000) return 4;
-    if (monto >= 500) return 2;
+    if (monto >= 5000000) return 10;
+    if (monto >= 1000000) return 8;
+    if (monto >= 100000) return 6;
+    if (monto >= 10000) return 4;
+    if (monto >= 1000) return 2;
     return 1;
   }
 
@@ -410,7 +432,7 @@ function juegoTratoHecho(cont) {
     abriendo = true;
     reproducirYtTrato('suspenso');
 
-    const esAlto = m.premio.valor >= 50000;
+    const esAlto = m.premio.valor >= 10000;
     const overlay = document.createElement('div');
     overlay.className = 'th-apertura-overlay';
     overlay.innerHTML = `
@@ -477,11 +499,13 @@ function juegoTratoHecho(cont) {
         if (restantesNoPropios.length === 1) {
           fase = 'final';
           sonidoTrato('telefono');
+          hablarConductor('Quedan dos maletines. El tuyo, y el último. ¿Te quedás con el tuyo, o lo cambiás?');
         } else if (faltanAbrir <= 0) {
           ofertaActual = calcularOferta();
           historialOfertas.push(ofertaActual);
           fase = 'banca';
           sonidoTrato('telefono');
+          hablarConductor(`Suena el teléfono. Llama La Banca. Te ofrece ${montoHablado(ofertaActual)}. ¿Qué hacés?`);
         }
         render();
       });
@@ -515,7 +539,7 @@ function juegoTratoHecho(cont) {
     const propio = maletines.find(x => x.esPropio);
     const otro = maletines.find(x => !x.abierto && !x.esPropio);
     const elegido = cambiar ? otro : propio;
-    const esAlto = elegido.premio.valor >= 50000;
+    const esAlto = elegido.premio.valor >= 10000;
 
     let restantes = 30;
     let abiertoYa = false;
@@ -598,6 +622,8 @@ function juegoTratoHecho(cont) {
   function procesarVoz(texto) {
     const limpio = normalizarVozTrato(texto);
     if (!limpio) return;
+    // Lo que se oye mientras habla el conductor es su propia voz: no cuenta como respuesta
+    if (vozConductorTimer || ('speechSynthesis' in window && window.speechSynthesis.speaking)) return;
     textoEscuchado = texto;
 
     if (fase === 'banca') {
@@ -714,7 +740,7 @@ function juegoTratoHecho(cont) {
         ${arranque.persona ? `<div class="arranque-aviso">Empieza <strong>${esc(arranque.persona.nombre)}</strong></div>` : ''}
         <div class="th-instruccion">${instruccion}</div>
         ${ultimoAbierto ? `
-          <div class="th-ultimo ${ultimoAbierto.premio.valor >= 50000 ? 'alto' : 'bajo'}">
+          <div class="th-ultimo ${ultimoAbierto.premio.valor >= 10000 ? 'alto' : 'bajo'}">
             Maletín #${ultimoAbierto.num}: <strong>${esc(ultimoAbierto.premio.label)}</strong>
           </div>` : ''}
       </div>
