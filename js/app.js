@@ -620,6 +620,12 @@ function navegar() {
   const juego = slug && typeof JUEGOS !== 'undefined' ? JUEGOS.find(j => j.slug === slug) : null;
   const estabaEnJuego = !!document.querySelector('.barra-juego');
   if (!juego) {
+    if (slug === 'creditos' && typeof Creditos !== 'undefined') {
+      renderMenu();
+      document.title = 'Créditos · Juegos de Navidad';
+      if (!Creditos.abierto()) Creditos.abrir();
+      return;
+    }
     if (slug) {
       location.replace('#/');
       return;

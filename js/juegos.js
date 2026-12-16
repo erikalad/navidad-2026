@@ -2451,7 +2451,9 @@ const Noche = (() => {
         <button type="button" class="btn btn-oro" id="noche-menu">Ver todos los juegos</button>
       </article>`;
     main.querySelector('#noche-menu').onclick = () => { if (typeof ir === 'function') ir(''); };
-    if (typeof decir === 'function') decir('Se terminó la noche. Gracias por jugar.');
+    // Créditos como al final de una película; si no están, la voz de siempre.
+    if (typeof Creditos !== 'undefined') Creditos.abrir();
+    else if (typeof decir === 'function') decir('Se terminó la noche. Gracias por jugar.');
   }
 
   return {
