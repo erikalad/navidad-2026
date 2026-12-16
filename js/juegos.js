@@ -600,6 +600,14 @@ function juegoVillancicos(cont) {
     cont.querySelector('#v-pulsador').onclick = () => {
       detenerAudio();
       sonarPulsador();
+      const tarjeta = cont.querySelector('.pista-musical');
+      if (tarjeta && !revelado) {
+        tarjeta.classList.remove('pulsada');
+        void tarjeta.offsetWidth;
+        tarjeta.classList.add('pulsada');
+        const preg = tarjeta.querySelector('.pregunta');
+        if (preg) preg.textContent = `¡Pulsó ${v.nombre}! ¿Cuál es?`;
+      }
       if (typeof decir === 'function') decir(`${v.nombre}, ¿cuál es?`);
     };
     cont.querySelector('#v-revelar').onclick = () => {
