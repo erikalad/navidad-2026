@@ -8,8 +8,8 @@
 const JUEGOS = [
   { slug: 'pasa-el-regalo', icono: 'gift', acento: '#16c47f', nivel: 'Fácil', titulo: 'Pasá el regalo', descripcion: 'Suena la música y se corta sola. Al que le toca, cumple la prenda.', voz: 'Arrancamos fácil. Pasá el regalo. Suena la música y se corta sola. Al que le toca, cumple la prenda.', iniciar: juegoPasarRegalo, individual: true },
   { slug: 'trato-hecho', icono: 'briefcase', acento: '#f59e0b', nivel: 'Maletines', titulo: 'Trato Hecho', descripcion: 'Maletines, ofertas y La Banca.', voz: 'Trato Hecho. Maletines, ofertas y La Banca.', iniciar: juegoTratoHecho, individual: true },
-  { slug: 'pasapalabra', icono: 'whole-word', acento: '#ff8a1f', nivel: 'El rosco', titulo: 'Pasapalabra', descripcion: 'El rosco. Definición, letra y tiempo.', voz: 'Pasapalabra. El rosco, con definición, letra y tiempo.', iniciar: juegoRosco, individual: true },
-  { slug: 'silueta', icono: 'scan-search', acento: '#38d6ff', nivel: 'Fácil', titulo: 'Adiviná la silueta', descripcion: 'Una sombra, cuatro opciones y cinco segundos.', voz: 'Ahora más fácil. Adiviná la silueta. Una sombra, cuatro opciones, y cinco segundos para decir cuál es.', iniciar: juegoSiluetas, individual: true },
+  { slug: 'pasapalabra', icono: 'whole-word', acento: '#ff8a1f', nivel: 'El rosco', titulo: 'Pasapalabra', descripcion: 'Un rosco para cada uno, cuatro minutos. Pasan todos.', voz: 'Pasapalabra. Un rosco para cada uno, con cuatro minutos. Pasamos todos, alternando equipos.', iniciar: juegoRosco, individual: true },
+  { slug: 'silueta', icono: 'scan-search', acento: '#38d6ff', nivel: 'Fácil', titulo: 'Adiviná la silueta', descripcion: 'Siluetas para cada uno: una sombra, cuatro opciones y cinco segundos.', voz: 'Ahora más fácil. Adiviná la silueta. Una sombra, cuatro opciones, y cinco segundos para decir cuál es.', iniciar: juegoSiluetas, individual: true },
   { slug: 'adivina-la-cancion', icono: 'eighth-notes', acento: '#d946ef', nivel: 'Para cantar', titulo: 'Adiviná la canción', descripcion: 'Una canción para cada uno, por turno. Diez segundos y decís el nombre.', voz: 'Adiviná la canción. Una canción para cada uno, por turno. Suenan diez segundos, y decís el nombre del tema.', iniciar: juegoVillancicos, individual: true },
   { slug: 'trivia', icono: 'circle-question-mark', acento: '#8b5cf6', nivel: 'Preguntas', titulo: 'Trivia navideña', descripcion: 'Como en Ahora caigo: letras de ayuda, reloj y trampilla. La difícil vale el doble.', voz: 'Trivia navideña, al estilo Ahora caigo. Si no la sacás, se abre la trampilla. La difícil vale el doble.', iniciar: juegoTrivia, individual: true },
   { slug: 'karaoke', icono: 'mic-vocal', acento: '#e11d48', nivel: 'Show', titulo: 'La Voz Karaoke', descripcion: 'Cantá y hacé girar las cuatro sillas.', voz: 'La Voz. Karaoke. Se canta, y se hacen girar las sillas.', iniciar: juegoKaraoke },
@@ -60,12 +60,35 @@ function esPasapalabra(texto) {
   return norm === 'paso' || norm === 'pasa' || norm === 'pasar';
 }
 
+// Cada uno juega su propio rosco, con 4 minutos. Los turnos alternan equipos
+// (uno de un equipo, después uno del otro) hasta que pasan todos.
+// Puntos para el equipo de quien juega:
+//   +1 por cada letra acertada, en el momento.
+//   Rosco completo: +3 de premio, más 1 por cada minuto entero que sobró.
+//   Se acabó el tiempo con letras sin contestar: se resta en proporción a las que
+//   faltaron, hasta 3 (hasta un tercio del rosco: −1; hasta dos tercios: −2; más: −3).
+const TIEMPO_ROSCO = 240;
+
+function premioRosco(total, faltan, restanteSeg) {
+  if (faltan <= 0) {
+    const minutos = Math.max(0, Math.floor(restanteSeg / 60));
+    return { completo: true, minutos, faltan: 0, puntos: 3 + minutos };
+  }
+  return { completo: false, minutos: 0, faltan, puntos: -Math.min(3, Math.ceil((3 * faltan) / total)) };
+}
+
 function juegoRosco(cont) {
-  const TIEMPO = 120;
   const arranque = typeof marcarArranque === 'function' ? marcarArranque('pasapalabra') : { persona: null, decirAhora: false };
-  const estado = ROSCO.map(() => 'pendiente'); // pendiente | ok | mal | pasa
+  const orden = typeof ordenPorEquipos === 'function' ? ordenPorEquipos(arranque.persona && arranque.persona.id) : [];
+  if (!orden.length) orden.push(null);
+  const resultados = [];
+  let turnoIdx = 0;
+  let quien = null;
+  let rosco = [];
+  let estado = []; // pendiente | ok | mal | pasa
   let actual = 0;
-  let terminado = false;
+  let fase = 'juega'; // juega | resultado | resumen
+  let terminado = false; // el turno de esta persona ya cerró
   let mostrarRta = false;
   let ultimoOido = '';
   let vozActiva = true;
@@ -74,6 +97,20 @@ function juegoRosco(cont) {
   let timerReanudarMic = null;
   let timerPausaVoz = null;
   let eraLaCorrecta = null; // { letra, rta } de la última que se marcó mal
+  let puntosTurno = 0;
+  let token = 0;
+
+  const nombreDe = id => (id && typeof nombrePersona === 'function' ? nombrePersona(id) : '');
+  const equipoDeId = id => (id && typeof equipoDe === 'function' ? equipoDe(id) : -1);
+  const nombreEquipo = eq => (eq >= 0 && equipos[eq] ? equipos[eq].nombre : '');
+  const nivelDe = id => (typeof NIVEL_PERSONA !== 'undefined' && NIVEL_PERSONA[id]) || '';
+
+  // Los puntos van siempre al equipo de quien está jugando su rosco
+  function sumarTurno(n) {
+    const eq = equipoDeId(quien);
+    if (eq >= 0) sumarPuntos(n, eq);
+    else sumarPuntos(n);
+  }
 
   function detenerVoz() {
     if (timerPausaVoz) { clearTimeout(timerPausaVoz); timerPausaVoz = null; }
@@ -94,7 +131,7 @@ function juegoRosco(cont) {
       micPausadoPorVoz = true;
       Microfono.detener();
     }
-    const [letra, def, , tipo] = ROSCO[actual];
+    const [letra, def, , tipo] = rosco[actual];
     const intro = `${prefijo ? `${prefijo} ` : ''}${tipo === 'contiene' ? 'Contiene la' : 'Con la'} ${letra}.`;
     const alTerminar = () => {
       finHablaTs = performance.now();
@@ -124,23 +161,20 @@ function juegoRosco(cont) {
   _temporizadores.push({ pausar: detenerVoz });
 
   const timer = crearTemporizador(
-    TIEMPO,
-    t => { const el = document.getElementById('rosco-tiempo'); if (el) el.textContent = formatoTiempo(t); },
-    () => {
-      terminado = true;
-      detenerVoz();
-      avisar('¡Se acabó el tiempo!');
-      const ok = estado.filter(x => x === 'ok').length;
-      if (typeof decir === 'function') decir(`¡Tiempo! ${ok} aciertos. El pozo queda para la próxima.`);
-      Microfono.detener();
-      render();
-      autoTerminarJuego(cont);
-    }
+    TIEMPO_ROSCO,
+    t => {
+      const el = document.getElementById('rosco-tiempo');
+      if (el) {
+        el.textContent = formatoTiempo(t);
+        el.classList.toggle('urgente', t > 0 && t <= 10);
+      }
+    },
+    () => cerrarTurno()
   );
 
   // Busca la próxima letra pendiente. Si no quedan, vuelve a las "pasapalabra".
   function buscarSiguiente(desde) {
-    const n = ROSCO.length;
+    const n = rosco.length;
     for (let k = 1; k <= n; k++) {
       const idx = (desde + k) % n;
       if (estado[idx] === 'pendiente') return idx;
@@ -154,7 +188,7 @@ function juegoRosco(cont) {
 
   function marcar(nuevoEstado) {
     if (actual < 0 || terminado) return;
-    const anterior = ROSCO[actual];
+    const anterior = rosco[actual];
     estado[actual] = nuevoEstado;
     mostrarRta = false;
     ultimoOido = '';
@@ -162,24 +196,96 @@ function juegoRosco(cont) {
     eraLaCorrecta = nuevoEstado === 'mal' ? { letra: anterior[0], rta: anterior[2] } : null;
     if (nuevoEstado === 'mal' && typeof Sonido100 !== 'undefined') Sonido100.error();
     actual = buscarSiguiente(actual);
-    if (actual < 0) celebrarFin();
+    if (actual < 0) { cerrarTurno(); return; }
     render();
     leerActual(eraLaCorrecta ? `No. Era ${eraLaCorrecta.rta.toLowerCase()}.` : '');
   }
 
-  // Rosco completo = se lleva el pozo, como en el programa
-  function celebrarFin() {
-    const completo = estado.every(x => x === 'ok');
+  function acertar() {
+    if (actual < 0 || terminado) return;
+    puntosTurno += 1;
+    sumarTurno(1);
+    marcar('ok');
+  }
+
+  // Termina el turno: por rosco completo o porque se acabó el tiempo.
+  function cerrarTurno() {
+    if (terminado || fase !== 'juega') return;
+    terminado = true;
+    fase = 'resultado';
     timer.pausar();
-    if (completo) {
-      if (typeof lanzarLluviaPlata === 'function') lanzarLluviaPlata(60);
-      if (typeof decir === 'function') decir('¡Rosco completo! ¡Se lleva el pozo!');
-    } else if (typeof decir === 'function') {
-      const ok = estado.filter(x => x === 'ok').length;
-      decir(`Terminó el rosco. ${ok} aciertos.`);
-    }
+    detenerVoz();
     Microfono.detener();
-    autoTerminarJuego(cont);
+    const faltan = estado.filter(s => s === 'pendiente' || s === 'pasa').length;
+    const aciertos = estado.filter(s => s === 'ok').length;
+    const premio = premioRosco(rosco.length, faltan, timer.restante);
+    const eq = equipoDeId(quien);
+    sumarTurno(premio.puntos);
+    resultados.push({
+      id: quien, nombre: nombreDe(quien), eq, aciertos, total: rosco.length,
+      premio, totalTurno: aciertos + premio.puntos,
+    });
+    if (premio.completo && typeof lanzarLluviaPlata === 'function') lanzarLluviaPlata(60);
+    if (typeof Sonido100 !== 'undefined') (premio.completo ? Sonido100.acierto() : Sonido100.error());
+    const equipo = nombreEquipo(eq) || 'el equipo';
+    const texto = premio.completo
+      ? `¡Rosco completo! Tres puntos de premio${premio.minutos ? `, y ${premio.minutos} más por ${premio.minutos === 1 ? 'el minuto que sobró' : 'los minutos que sobraron'}` : ''}, para ${equipo}.`
+      : `¡Tiempo! Faltaron ${faltan} ${faltan === 1 ? 'letra' : 'letras'}. Se le ${Math.abs(premio.puntos) === 1 ? 'resta un punto' : `restan ${Math.abs(premio.puntos)} puntos`} a ${equipo}.`;
+    if (typeof decir === 'function') decir(texto);
+    render();
+    const sig = orden[turnoIdx + 1];
+    const t = token;
+    const vivo = () => cont.isConnected && t === token && fase === 'resultado';
+    if (sig !== undefined) {
+      AutoAvance.programar(12, `Rosco de ${nombreDe(sig)}`, () => empezarTurno(turnoIdx + 1), { vivo });
+    } else {
+      AutoAvance.programar(10, 'Resultados del rosco', mostrarResumen, { vivo });
+    }
+  }
+
+  function quitarJugadorMarcado() {
+    if (typeof jugadorEnJuego !== 'undefined' && jugadorEnJuego) {
+      jugadorEnJuego = null;
+      try { sessionStorage.removeItem(CLAVE_JUGADOR); } catch (_) { /* modo privado */ }
+    }
+  }
+
+  function empezarTurno(k) {
+    AutoAvance.cancelar();
+    token += 1;
+    turnoIdx = k;
+    quien = orden[k];
+    rosco = quien && typeof roscoDe === 'function' ? roscoDe(quien) : ROSCO;
+    estado = rosco.map(() => 'pendiente');
+    actual = 0;
+    fase = 'juega';
+    terminado = false;
+    mostrarRta = false;
+    ultimoOido = '';
+    eraLaCorrecta = null;
+    puntosTurno = 0;
+    micPausadoPorVoz = false;
+    detenerVoz();
+    Microfono.detener();
+    timer.reiniciar(TIEMPO_ROSCO);
+    if (equipoDeId(quien) >= 0 && typeof elegirJugador === 'function') elegirJugador(quien);
+    else quitarJugadorMarcado();
+    render();
+    const t = token;
+    const vivoTurno = () => cont.isConnected && t === token && !terminado && actual >= 0;
+    const nombre = nombreDe(quien);
+    const equipo = nombreEquipo(equipoDeId(quien));
+    let texto = '¡Arranca el rosco!';
+    if (k === 0) {
+      if (arranque.decirAhora && nombre) texto = `Empieza ${nombre}. ¡Arranca el rosco!`;
+    } else if (nombre) {
+      texto = `Le toca a ${nombre}${equipo ? `, de ${equipo}` : ''}. ¡Arranca el rosco!`;
+    }
+    esperarLibre(vivoTurno, () => {
+      if (typeof decir === 'function') {
+        decir(texto, () => setTimeout(() => esperarLibre(vivoTurno, arrancarSolo), 300));
+      } else arrancarSolo();
+    });
   }
 
   function onVoz(texto) {
@@ -194,22 +300,20 @@ function juegoRosco(cont) {
       marcar('pasa');
       return;
     }
-    const [, def, rta, , alias] = ROSCO[actual];
+    const [, def, rta, , alias] = rosco[actual];
     const ev = typeof evaluarUnica100 === 'function'
       ? evaluarUnica100(texto, rta, alias || [], def)
       : { tipo: buscarRespuesta100(texto, [{ texto: rta, alias: alias || [] }]) >= 0 ? 'ok' : 'no' };
-    const ok = ev.tipo === 'ok';
     if (ev.tipo === 'pista') {
       // Dijeron algo general: se repregunta sin sonido de error
       avisar(ev.texto);
       render();
       return;
     }
-    if (ok) {
+    if (ev.tipo === 'ok') {
       if (typeof Sonido100 !== 'undefined') Sonido100.acierto();
-      sumarPuntos(1);
       avisar(`¡Correcto! (${rta})`);
-      marcar('ok');
+      acertar();
     } else {
       if (typeof Sonido100 !== 'undefined') Sonido100.error();
       render();
@@ -223,8 +327,8 @@ function juegoRosco(cont) {
     render();
   }
 
-  // Arranca solo: la compu dice quién empieza, larga el reloj, lee la primera letra
-  // y después prende el micrófono (si no lo apagaron antes).
+  // Arranca solo: larga el reloj, lee la primera letra y después prende el micrófono
+  // (si no lo apagaron antes).
   function arrancarSolo() {
     if (timer.corriendo() || terminado || actual < 0) return;
     timer.iniciar();
@@ -236,28 +340,40 @@ function juegoRosco(cont) {
     leerActual();
   }
 
+  function htmlResultadoTurno() {
+    const r = resultados[resultados.length - 1];
+    const sig = orden[turnoIdx + 1];
+    const equipo = esc(nombreEquipo(r.eq) || 'el equipo');
+    const p = r.premio;
+    const lineaPremio = p.completo
+      ? `+3 de premio${p.minutos ? ` y +${p.minutos} por ${p.minutos === 1 ? 'el minuto que sobró' : `los ${p.minutos} minutos que sobraron`}` : ''}`
+      : `Faltaron ${p.faltan} ${p.faltan === 1 ? 'letra' : 'letras'}: ${p.puntos} para ${equipo}`;
+    return `<h2 class="letra-grande">${icono(p.completo ? 'trophy' : 'alarm-clock')}</h2>
+      <p class="definicion">${p.completo ? '¡Rosco completo!' : '¡Se acabó el tiempo!'}</p>
+      <p class="meta">${lineaPremio}</p>
+      <p class="meta">Aciertos: <strong>${r.aciertos}</strong> de ${r.total} · Turno: <strong>${r.totalTurno >= 0 ? '+' : ''}${r.totalTurno}</strong> para ${equipo}</p>
+      ${sig !== undefined ? `<p class="meta rosco-sigue">Sigue <strong>${esc(nombreDe(sig))}</strong></p>` : '<p class="meta rosco-sigue">¡Pasaron todos!</p>'}`;
+  }
+
   function render() {
-    const fin = actual < 0;
-    const bloqueado = fin || terminado;
+    if (fase === 'resumen') return;
+    const bloqueado = terminado || actual < 0;
     const aciertos = estado.filter(s => s === 'ok').length;
     const errores = estado.filter(s => s === 'mal').length;
     const pasadas = estado.filter(s => s === 'pasa').length;
 
-    const letras = ROSCO.map(([l], i) => {
-      const a = (i / ROSCO.length) * 2 * Math.PI;
+    const letras = rosco.map(([l], i) => {
+      const a = (i / rosco.length) * 2 * Math.PI;
       const x = 50 + 44 * Math.sin(a);
       const y = 50 - 44 * Math.cos(a);
-      return `<div class="letra ${estado[i]} ${i === actual ? 'actual' : ''}" style="left:${x}%;top:${y}%">${l}</div>`;
+      return `<div class="letra ${estado[i]} ${!terminado && i === actual ? 'actual' : ''}" style="left:${x}%;top:${y}%">${l}</div>`;
     }).join('');
 
     let centro;
-    if (fin || terminado) {
-      const completo = aciertos === ROSCO.length;
-      centro = `<h2 class="letra-grande">${icono(terminado ? 'alarm-clock' : 'trophy')}</h2>
-        <p class="definicion">${terminado ? '¡Se acabó el tiempo!' : completo ? '¡Rosco completo!' : '¡Terminó el rosco!'}</p>
-        <p class="meta">${completo ? '¡Se lleva el pozo!' : `Aciertos: <strong>${aciertos}</strong> de ${ROSCO.length}`}</p>`;
+    if (terminado) {
+      centro = htmlResultadoTurno();
     } else {
-      const [letra, def, rta, tipo] = ROSCO[actual];
+      const [letra, def, rta, tipo] = rosco[actual];
       centro = `${eraLaCorrecta ? `<p class="rosco-era">${icono('x')}Con la ${esc(eraLaCorrecta.letra)} era <strong>${esc(eraLaCorrecta.rta)}</strong></p>` : ''}
         <p class="meta">${tipo === 'contiene' ? 'Contiene la' : 'Con la'}</p>
         <h2 class="letra-grande">${letra}</h2>
@@ -266,13 +382,21 @@ function juegoRosco(cont) {
         ${mostrarRta ? `<p class="respuesta-ok">Respuesta: <strong>${rta}</strong></p>` : ''}`;
     }
 
+    const nombre = nombreDe(quien);
+    const nivel = nivelDe(quien);
+    const sig = orden[turnoIdx + 1];
+    const equipo = nombreEquipo(equipoDeId(quien));
     cont.innerHTML = `
-      ${arranque.persona ? `<p class="arranque-aviso">Empieza <strong>${esc(arranque.persona.nombre)}</strong></p>` : ''}
+      <div class="arranque-aviso rosco-turno">
+        <span class="rosco-turno-num">Turno ${turnoIdx + 1} de ${orden.length}</span>
+        ${nombre ? `<span>Rosco de <strong>${esc(nombre)}</strong>${equipo ? ` · ${esc(equipo)}` : ''}</span>` : ''}
+        ${nivel || sig !== undefined ? `<span class="rosco-turno-sig">${nivel ? esc(nivel) : ''}${nivel && sig !== undefined ? ' · ' : ''}${sig !== undefined ? `Después: ${esc(nombreDe(sig))}` : ''}</span>` : ''}
+      </div>
       <div class="rosco-marcador">
         <div class="rosco-contador ok"><span class="rosco-contador-num">${aciertos}</span><span class="rosco-contador-txt">Aciertos</span></div>
         <div class="rosco-reloj">
           <span class="rosco-reloj-txt">${icono('timer')}Tiempo</span>
-          <span class="tiempo" id="rosco-tiempo">${formatoTiempo(timer.restante)}</span>
+          <span class="tiempo${timer.restante > 0 && timer.restante <= 10 ? ' urgente' : ''}" id="rosco-tiempo">${formatoTiempo(timer.restante)}</span>
         </div>
         <div class="rosco-contador mal"><span class="rosco-contador-num">${errores}</span><span class="rosco-contador-txt">Errores</span></div>
         <div class="rosco-contador pasa"><span class="rosco-contador-num">${pasadas}</span><span class="rosco-contador-txt">Pasapalabra</span></div>
@@ -291,11 +415,11 @@ function juegoRosco(cont) {
         <button class="btn btn-verde" id="r-ok" ${bloqueado ? 'disabled' : ''}>${icono('check')}Acertó (+1)</button>
         <button class="btn btn-peligro" id="r-mal" ${bloqueado ? 'disabled' : ''}>${icono('x')}Mal</button>
         <button class="btn btn-ambar" id="r-pasa" ${bloqueado ? 'disabled' : ''}>${icono('skip-forward')}Pasapalabra</button>
-        <button class="btn btn-fantasma" id="r-rta" ${fin ? 'disabled' : ''}>${icono(mostrarRta ? 'eye-off' : 'eye')}${mostrarRta ? 'Ocultar' : 'Ver'} respuesta</button>
-        <button class="btn btn-fantasma" id="r-reiniciar">${icono('rotate-ccw')}Reiniciar</button>
+        <button class="btn btn-fantasma" id="r-rta" ${bloqueado ? 'disabled' : ''}>${icono(mostrarRta ? 'eye-off' : 'eye')}${mostrarRta ? 'Ocultar' : 'Ver'} respuesta</button>
+        <button class="btn btn-fantasma" id="r-reiniciar" ${bloqueado ? 'disabled' : ''} title="Vuelve a empezar el rosco de esta persona y descuenta lo que sumó">${icono('rotate-ccw')}Reiniciar</button>
       </div>`;
 
-    cont.querySelector('#r-ok').onclick = () => { sumarPuntos(1); marcar('ok'); };
+    cont.querySelector('#r-ok').onclick = acertar;
     cont.querySelector('#r-mal').onclick = () => marcar('mal');
     cont.querySelector('#r-pasa').onclick = () => marcar('pasa');
     cont.querySelector('#r-rta').onclick = () => { mostrarRta = !mostrarRta; render(); };
@@ -315,27 +439,46 @@ function juegoRosco(cont) {
       render();
     };
     cont.querySelector('#r-reiniciar').onclick = () => {
-      estado.fill('pendiente');
-      eraLaCorrecta = null;
-      actual = 0;
-      terminado = false;
-      mostrarRta = false;
-      timer.reiniciar(TIEMPO);
-      AutoAvance.cancelar();
-      render();
-      arrancarSolo();
+      if (terminado) return;
+      if (puntosTurno) sumarTurno(-puntosTurno);
+      empezarTurno(turnoIdx);
     };
     actualizarEtiquetas();
   }
 
-  render();
-  const vivoRosco = () => cont.isConnected && !terminado && actual >= 0;
-  const quien = arranque.decirAhora && arranque.persona ? `Empieza ${arranque.persona.nombre}. ` : '';
-  esperarLibre(vivoRosco, () => {
-    if (typeof decir === 'function') {
-      decir(`${quien}¡Arranca el rosco!`, () => setTimeout(() => esperarLibre(vivoRosco, arrancarSolo), 300));
-    } else arrancarSolo();
-  });
+  // Cuando pasaron todos: tabla con lo que sumó cada uno, y el juego termina.
+  function mostrarResumen() {
+    AutoAvance.cancelar();
+    fase = 'resumen';
+    token += 1;
+    const filas = resultados.map(r => {
+      const p = r.premio;
+      const detalle = p.completo
+        ? `Completo · +3${p.minutos ? ` +${p.minutos} min` : ''}`
+        : `Faltaron ${p.faltan} · ${p.puntos}`;
+      return `<tr>
+        <td>${esc(r.nombre || '—')}</td>
+        <td>${esc(nombreEquipo(r.eq) || '—')}</td>
+        <td>${r.aciertos} de ${r.total}</td>
+        <td>${detalle}</td>
+        <td><strong>${r.totalTurno >= 0 ? '+' : ''}${r.totalTurno}</strong></td>
+      </tr>`;
+    }).join('');
+    cont.innerHTML = `
+      <div class="tarjeta-grande rosco-resumen">
+        <div class="tarjeta-icono">${icono('trophy')}</div>
+        <h2 class="pregunta">¡Pasaron todos por el rosco!</h2>
+        <table class="rosco-tabla">
+          <thead><tr><th>Quién</th><th>Equipo</th><th>Aciertos</th><th>Premio</th><th>Total</th></tr></thead>
+          <tbody>${filas}</tbody>
+        </table>
+        <p class="meta">Los puntos ya están en el marcador de arriba.</p>
+      </div>`;
+    if (typeof decir === 'function') decir('¡Pasaron todos por el rosco! Miren el marcador.');
+    autoTerminarJuego(cont);
+  }
+
+  empezarTurno(0);
 }
 
 // ===================================================
@@ -926,111 +1069,116 @@ function textoNivel(q) {
   return q.nivel === 'dificil' ? 'Pregunta difícil' : 'Pregunta fácil';
 }
 
+// Preguntas para cada uno, según lo que sabe (Lucía tiene 8 años; Gatu, 51).
+// Ninguna respuesta se repite entre personas.
 const TRIVIA_LUCIA = [
   fácil('¿De qué color es el traje de Papá Noel?', 'Rojo'),
   fácil('¿De qué color es el arbolito?', 'Verde'),
-  fácil('¿De qué color es la nariz de Rodolfo?', 'Roja'),
   fácil('¿Qué se abre en Navidad?', 'Regalos'),
   fácil('¿Qué se pone arriba del arbolito?', 'Estrella'),
   fácil('¿En qué mes es la Navidad?', 'Diciembre'),
-  fácil('¿Quién trae los regalos de noche?', 'Papá Noel'),
   fácil('¿Qué animal tira el trineo?', 'Reno'),
-  fácil('¿Qué cae del cielo y es blanca?', 'Nieve'),
+  difícil('¿Qué cae del cielo y es blanca en el Polo Norte?', 'Nieve'),
+  difícil('¿Quién trae los regalos el 6 de enero?', 'Reyes Magos'),
   difícil('¿En qué ciudad nació Jesús?', 'Belén'),
+  difícil('¿Qué ayudantes de Papá Noel arman los juguetes?', 'Duendes'),
 ];
 
-const TRIVIA_ANGIE = [
-  fácil('¿Cuántos Reyes Magos hay?', 'Tres'),
-  fácil('¿De qué color es la nieve?', 'Blanca'),
-  fácil('¿Qué personaje verde odia la Navidad?', 'Grinch'),
-  fácil('¿Dónde vive Papá Noel?', 'Polo Norte'),
-  fácil('¿Qué se cuelga para dejar los regalos?', 'Media'),
-  fácil('¿Qué se enciende en el arbolito?', 'Luces'),
-  fácil('¿Cómo se llama el reno de la nariz roja?', 'Rodolfo'),
-  fácil('¿Qué postre con frutas se come en la mesa?', 'Pan dulce'),
-  fácil('¿El 24 de diciembre es qué noche?', 'Nochebuena'),
-  difícil('¿Qué dulce de almendras se come en Navidad?', 'Turrón'),
+const TRIVIA_SOFIA = [
+  fácil('¿Cómo se llama el muñeco de nieve de Frozen?', 'Olaf'),
+  fácil('¿Cómo se llama la hermana de Elsa?', 'Ana'),
+  fácil('¿Qué se le deja de comer a Papá Noel?', 'Galletitas'),
+  fácil('¿Cuántas cuerdas tiene una guitarra criolla?', 'Seis'),
+  fácil('¿Qué cantante tiene «Shake It Off» y «Love Story»?', 'Taylor Swift'),
+  fácil('¿Qué cantante colombiana canta «Waka Waka»?', 'Shakira'),
+  difícil('¿Qué película de Pixar pasa en el Día de Muertos de México?', 'Coco'),
+  difícil('¿Qué grupo de K-pop tiene a Jungkook?', 'BTS'),
+  difícil('¿Qué nota viene después de «sol» en la escala?', 'La'),
+  difícil('¿Cómo se llama el instrumento de cuerdas grande que se toca sentado y con arco?', 'Violonchelo'),
+];
+
+const TRIVIA_DYLAN = [
+  fácil('¿Cuántos jugadores tiene un equipo de fútbol en la cancha?', 'Once'),
+  fácil('¿Qué país ganó el Mundial de Qatar 2022?', 'Argentina'),
+  fácil('¿Cuántas uvas se comen a las doce?', 'Doce'),
+  fácil('¿Qué deporte juega LeBron James?', 'Básquet'),
+  fácil('¿Con qué número jugaba Maradona en la Selección?', 'Diez'),
+  fácil('¿Qué estación del año es la Navidad en Argentina?', 'Verano'),
+  difícil('¿Quién atajó en la final de Qatar? Dibu…', 'Martínez'),
+  difícil('¿En qué país fue el Mundial 2014, donde Argentina perdió la final?', 'Brasil'),
+  difícil('¿Cuántos renos tiran el trineo sin contar a Rodolfo?', 'Ocho'),
+  difícil('¿Qué tenista argentino ganó el US Open 2009? Juan Martín…', 'Del Potro'),
 ];
 
 const TRIVIA_CAMILA = [
   fácil('¿Qué fiesta es el 25 de diciembre?', 'Navidad'),
-  fácil('¿Qué se pone debajo del arbolito?', 'Regalos'),
-  fácil('¿De qué color suele ser el trineo?', 'Rojo'),
-  fácil('¿Cuántos Reyes Magos hay?', 'Tres'),
-  fácil('¿De qué color es el arbolito?', 'Verde'),
-  difícil('¿Cómo se llama la mamá de Jesús?', 'María'),
-  difícil('¿Cómo se llama el papá de Jesús?', 'José'),
-  difícil('¿En qué ciudad nació Jesús?', 'Belén'),
-  difícil('¿Qué le regalaron a Jesús junto con el oro y el incienso?', 'Mirra'),
-  difícil('¿Qué animal lleva a María en el pesebre?', 'Burro'),
-];
-
-const TRIVIA_SOFIA = [
-  fácil('¿De qué color se viste un duende de Navidad?', 'Verde'),
-  fácil('¿Qué se le deja de comer a Papá Noel?', 'Galletitas'),
-  fácil('¿Qué se le deja de tomar a Papá Noel?', 'Leche'),
-  fácil('¿Cómo se llaman las bolitas del arbolito?', 'Bolas'),
-  fácil('¿Qué se pone en las manos cuando hace frío?', 'Guantes'),
-  difícil('¿Cómo se llama el muñeco de nieve de Frozen?', 'Olaf'),
-  difícil('¿Cómo se llama en español la película Home Alone?', 'Solo en casa'),
-  difícil('¿Quién canta All I Want for Christmas Is You?', 'Mariah Carey'),
-  difícil('¿Cómo se llama la hermana de Elsa?', 'Ana'),
-  difícil('¿En qué país nació la costumbre del arbolito?', 'Alemania'),
-];
-
-const TRIVIA_DYLAN = [
-  fácil('¿Qué cae del cielo en el Polo Norte?', 'Nieve'),
-  fácil('¿Cuántas uvas se comen a las doce?', 'Doce'),
-  fácil('¿Qué fruta se come a las doce?', 'Uvas'),
-  fácil('¿Cuántos equipos hay esta noche?', 'Dos'),
-  fácil('¿De qué color es la nieve?', 'Blanca'),
-  difícil('¿Qué estación es la Navidad en Argentina?', 'Verano'),
-  difícil('¿Cómo se llama la fiesta del 31 de diciembre?', 'Año Nuevo'),
-  difícil('¿Qué sombrero usa el muñeco de nieve?', 'Galera'),
-  difícil('¿Qué se tira al aire a medianoche?', 'Papelitos'),
-  difícil('¿Cuántos renos tiran el trineo sin contar a Rodolfo?', 'Ocho'),
-];
-
-const TRIVIA_SEBASTIAN = [
-  fácil('¿Cuántos Reyes Magos hay?', 'Tres'),
-  fácil('¿De qué color es el traje de Papá Noel?', 'Rojo'),
-  fácil('¿Qué metal le regalaron los reyes a Jesús?', 'Oro'),
-  fácil('¿Qué brilla en el cielo de Belén?', 'Estrella'),
-  fácil('¿El 6 de enero es qué fiesta?', 'Reyes'),
-  difícil('¿Cómo se llama el rey mago que empieza con M?', 'Melchor'),
-  difícil('¿Cómo se llama el rey mago que empieza con G?', 'Gaspar'),
-  difícil('¿Cómo se llama el rey mago que empieza con B?', 'Baltasar'),
-  difícil('¿Qué le regalaron a Jesús junto con el oro y el incienso?', 'Mirra'),
-  difícil('¿Jesús nació en un establo o en un palacio?', 'Establo'),
-];
-
-const TRIVIA_GASTON = [
-  fácil('¿Cómo se llama una canción de Navidad?', 'Villancico'),
-  fácil('¿Qué palabra se repite en Feliz Navidad?', 'Navidad'),
-  fácil('¿Qué instrumento de teclas suena en la iglesia?', 'Piano'),
-  fácil('¿Qué instrumento redondo de metal se toca en la mano?', 'Campana'),
-  fácil('¿Qué instrumento se sacude y tiene chapitas?', 'Pandereta'),
-  difícil('¿Cuál es el apellido de José, el de Feliz Navidad?', 'Feliciano'),
-  difícil('¿Qué grupo canta Last Christmas?', 'Wham'),
-  difícil('¿Cómo sigue la canción: noche de paz, noche de…?', 'Amor'),
-  difícil('¿Qué villancico dice jingle bells?', 'Cascabeles'),
-  difícil('¿Cuál es el apellido de Mariah, la de All I Want?', 'Carey'),
+  fácil('¿Cómo se llama la mamá de Jesús?', 'María'),
+  fácil('¿Cómo se llama el papá de Jesús?', 'José'),
+  fácil('¿Qué dulce de maní no falta en la mesa argentina?', 'Mantecol'),
+  fácil('¿Qué animal lleva a María en el pesebre?', 'Burro'),
+  fácil('¿Qué fruta se come a las doce para pedir deseos?', 'Uvas'),
+  difícil('¿Qué rey mago empieza con M?', 'Melchor'),
+  difícil('¿Qué rey mago empieza con G?', 'Gaspar'),
+  difícil('¿Cómo se llama la planta de hojas rojas que se regala en Navidad? Flor de…', 'Pascua'),
+  difícil('¿Qué dulce de almendras, duro o blando, viene de España?', 'Turrón'),
 ];
 
 const TRIVIA_ERIKA = [
-  fácil('¿Cómo se llama la fiesta de esta noche?', 'Navidad'),
-  fácil('¿Cuántos participantes hay en el programa?', 'Ocho'),
-  fácil('¿De qué color es el equipo que no es el verde?', 'Rojo'),
-  fácil('¿Qué se dice al brindar?', 'Salud'),
-  fácil('¿Qué mes viene después de diciembre?', 'Enero'),
-  difícil('¿Qué sale de la bolsa para armar los equipos?', 'Nombres'),
-  difícil('¿Cómo se llama el ayudante de Papá Noel?', 'Duende'),
-  difícil('¿Dónde vive Papá Noel?', 'Polo Norte'),
-  difícil('¿Qué dulce de almendras se come en Navidad?', 'Turrón'),
-  difícil('¿Quién canta Feliz Navidad?', 'José Feliciano'),
+  fácil('¿Qué personaje verde se roba la Navidad?', 'Grinch'),
+  fácil('¿Cómo se llama el reno de la nariz roja?', 'Rodolfo'),
+  fácil('¿Qué se dice al chocar las copas?', 'Salud'),
+  fácil('¿Dónde vive Papá Noel?', 'Polo Norte'),
+  fácil('¿Qué se cuelga en la chimenea para los regalos?', 'Media'),
+  fácil('¿Cómo se llama la película del chico que se queda solo en su casa con dos ladrones?', 'Mi pobre angelito'),
+  difícil('¿Qué actor hace del Grinch en la película del 2000? Jim…', 'Carrey'),
+  difícil('¿Cómo se llama el chico de Mi pobre angelito?', 'Kevin'),
+  difícil('¿En qué película un elfo gigante busca a su papá en Nueva York?', 'Elf'),
+  difícil('¿Qué juguete vaquero es el mejor amigo de Buzz?', 'Woody'),
 ];
 
-function armarRondaTrivia() {
+const TRIVIA_ANGIE = [
+  fácil('¿Qué se festeja el 6 de enero?', 'Reyes'),
+  fácil('¿Qué bebida con burbujas se brinda a las doce en Argentina?', 'Sidra'),
+  fácil('¿Qué fiambre de peceto con salsa de atún no falta el 24?', 'Vitel toné'),
+  fácil('¿Qué figura se arma con María, José y el niño?', 'Pesebre'),
+  fácil('¿Cuántos Reyes Magos hay?', 'Tres'),
+  fácil('¿Qué se les deja a los camellos de los Reyes, junto con el pasto?', 'Agua'),
+  difícil('¿Quién canta «Color esperanza»?', 'Diego Torres'),
+  difícil('¿Qué grupo de hermanas cantaba «Aserejé»?', 'Las Ketchup'),
+  difícil('¿Qué rey mago se suele dibujar con la piel oscura?', 'Baltasar'),
+  difícil('¿De qué país viene el pan dulce, el panettone?', 'Italia'),
+];
+
+const TRIVIA_SEBASTIAN = [
+  fácil('¿Qué santo inspiró la figura de Papá Noel? San…', 'Nicolás'),
+  fácil('¿Cómo le dicen a Papá Noel en Estados Unidos? Santa…', 'Claus'),
+  fácil('¿Qué planta se cuelga en la puerta para besarse debajo?', 'Muérdago'),
+  fácil('¿Qué escritor inglés escribió «Cuento de Navidad», el del avaro Scrooge?', 'Dickens'),
+  fácil('¿En qué país nació la costumbre del arbolito?', 'Alemania'),
+  fácil('¿Qué le regalaron a Jesús junto con el oro y el incienso?', 'Mirra'),
+  difícil('¿Cómo se llamaba el rey de Judea que mandó buscar al niño Jesús?', 'Herodes'),
+  difícil('¿Qué villancico austríaco se cantó por primera vez en 1818?', 'Noche de paz'),
+  difícil('¿Qué evangelista cuenta el nacimiento con los pastores? San…', 'Lucas'),
+  difícil('¿En qué ciudad de la actual Turquía fue obispo San Nicolás?', 'Mira'),
+];
+
+const TRIVIA_GASTON = [
+  fácil('¿Quién canta «Feliz Navidad, próspero año y felicidad»?', 'José Feliciano'),
+  fácil('¿Qué grupo inglés canta «Last Christmas»?', 'Wham'),
+  fácil('¿Quién canta «All I Want for Christmas Is You»?', 'Mariah Carey'),
+  fácil('¿Qué banda de Liverpool tenía a Lennon y McCartney?', 'Beatles'),
+  fácil('¿Qué instrumento tocaba Astor Piazzolla?', 'Bandoneón'),
+  fácil('¿A quién le decían «La Negra», la de «Gracias a la vida»?', 'Mercedes Sosa'),
+  difícil('¿Quién grabó «White Christmas», el single más vendido de la historia? Bing…', 'Crosby'),
+  difícil('¿Quién cantaba «Blue Christmas» y era el Rey del rock?', 'Elvis'),
+  difícil('¿Qué ballet de Chaikovski se ve siempre en Navidad?', 'Cascanueces'),
+  difícil('¿Cómo se llamaba el grupo de Bob Geldof de «Do They Know It\'s Christmas?»? Band…', 'Aid'),
+];
+
+// La trivia va por vueltas: en cada vuelta, una pregunta para cada uno en el orden de
+// turnos (alternando equipos). Primero las fáciles, después las difíciles.
+// Termina cuando todos contestaron todas las suyas.
+function armarRondaTrivia(primeroId) {
   const bancos = {
     lucia: TRIVIA_LUCIA,
     angelica: TRIVIA_ANGIE,
@@ -1042,11 +1190,23 @@ function armarRondaTrivia() {
     erika: TRIVIA_ERIKA,
   };
   const nombreDe = (id) => (typeof ELENCO !== 'undefined' && ELENCO.find(p => p.id === id)?.nombre) || id;
-  const ronda = [];
-  Object.entries(bancos).forEach(([id, preguntas]) => {
-    preguntas.forEach(q => ronda.push({ ...q, quien: id, nombre: nombreDe(id) }));
+  let orden = typeof ordenPorEquipos === 'function' ? ordenPorEquipos(primeroId) : [];
+  orden = orden.filter(id => bancos[id]);
+  if (!orden.length) orden = Object.keys(bancos);
+  const listas = {};
+  orden.forEach(id => {
+    const b = bancos[id];
+    listas[id] = [...mezclar(b.filter(q => q.nivel !== 'dificil')), ...mezclar(b.filter(q => q.nivel === 'dificil'))];
   });
-  return mezclar(ronda);
+  const vueltas = Math.max(...orden.map(id => listas[id].length));
+  const ronda = [];
+  for (let v = 0; v < vueltas; v++) {
+    orden.forEach(id => {
+      const q = listas[id][v];
+      if (q) ronda.push({ ...q, quien: id, nombre: nombreDe(id), vuelta: v + 1 });
+    });
+  }
+  return ronda;
 }
 
 function letrasDe(respuesta) {
@@ -1175,6 +1335,46 @@ const SINONIMOS_TRIVIA = {
   'jose feliciano': ['feliciano'],
   'mirra': ['la mirra'],
   'grinch': ['el grinch'],
+  'reyes magos': ['reyes', 'los reyes magos', 'los reyes', 'los tres reyes'],
+  'belen': ['en belen'],
+  'duendes': ['duende', 'elfos', 'los duendes'],
+  'seis': ['6', 'seis cuerdas'],
+  'taylor swift': ['taylor', 'teilor suift', 'teilor'],
+  'bts': ['be te ese', 'bitiés', 'b t s', 'bitis'],
+  'la': ['nota la', 'la nota la'],
+  'violonchelo': ['chelo', 'cello', 'violoncelo', 'violoncello'],
+  'once': ['11', 'once jugadores'],
+  'basquet': ['basket', 'basquetbol', 'baloncesto', 'basketball'],
+  'diez': ['10', 'la diez', 'el diez'],
+  'verano': ['en verano'],
+  'martinez': ['dibu martinez', 'emiliano martinez', 'dibu'],
+  'brasil': ['en brasil'],
+  'del potro': ['delpo', 'juan martin del potro', 'potro'],
+  'pascua': ['flor de pascua'],
+  'mi pobre angelito': ['solo en casa', 'pobre angelito', 'home alone'],
+  'carrey': ['jim carrey', 'jim carry', 'carry'],
+  'kevin': ['kevin mccallister'],
+  'elf': ['el elfo', 'elf el duende', 'un duende en nueva york'],
+  'woody': ['vudi', 'gudi', 'wudi', 'buddy'],
+  'sidra': ['sidrita'],
+  'vitel tone': ['vitel', 'vitel thone', 'viteltone'],
+  'pesebre': ['el pesebre', 'nacimiento'],
+  'agua': ['un balde de agua', 'aguita'],
+  'diego torres': ['diego'],
+  'las ketchup': ['ketchup', 'las kechup', 'kechup'],
+  'baltasar': ['baltazar'],
+  'nicolas': ['san nicolas'],
+  'claus': ['santa claus', 'santa clos', 'clos'],
+  'dickens': ['charles dickens', 'dikens'],
+  'herodes': ['el rey herodes'],
+  'lucas': ['san lucas'],
+  'mira': ['myra'],
+  'beatles': ['los beatles', 'the beatles', 'bitles', 'los bitles'],
+  'mercedes sosa': ['la negra sosa', 'sosa', 'la negra'],
+  'crosby': ['bing crosby', 'crosbi'],
+  'elvis': ['elvis presley'],
+  'cascanueces': ['el cascanueces'],
+  'aid': ['band aid', 'eid', 'eyd'],
 };
 
 function sinonimosTrivia(respuesta) {
@@ -1183,7 +1383,7 @@ function sinonimosTrivia(respuesta) {
 
 function juegoTrivia(cont) {
   const arranque = typeof marcarArranque === 'function' ? marcarArranque('trivia') : { persona: null, decirAhora: false };
-  let lista = ponerPrimero(armarRondaTrivia(), arranque.persona && arranque.persona.id);
+  let lista = armarRondaTrivia(arranque.persona && arranque.persona.id);
   let avisarArranque = arranque.decirAhora;
   let i = 0;
   let revelada = false;
@@ -1542,7 +1742,7 @@ function juegoTrivia(cont) {
       cont.querySelector('#t-otra').onclick = () => {
         AutoAvance.cancelar();
         const nuevo = typeof marcarArranque === 'function' ? marcarArranque('trivia') : null;
-        lista = ponerPrimero(armarRondaTrivia(), nuevo && nuevo.persona && nuevo.persona.id);
+        lista = armarRondaTrivia(nuevo && nuevo.persona && nuevo.persona.id);
         avisarArranque = true;
         i = 0;
         cargarPregunta();
@@ -2145,16 +2345,19 @@ const SILUETAS_NIVELES = {
 function juegoSiluetas(cont) {
   const TIEMPO = 5;
   const arranque = typeof marcarArranque === 'function' ? marcarArranque('silueta') : { persona: null, decirAhora: false };
-  let frenarReloj = !!(arranque.decirAhora && arranque.persona);
-  let nivelKey = 'muy_facil';
-  let pool = [];
+  // Cada persona tiene sus siluetas según lo que sabe. Van de a una, alternando
+  // equipos, hasta que todos pasan por todas las vueltas.
+  const orden = ordenPorEquipos(arranque.persona && arranque.persona.id);
+  const pool = armarRondaSiluetas(orden);
+  const tantos = {}; // aciertos por persona
   let i = 0;
   let opciones = [];
   let elegida = -1; // índice elegido (por clic o micrófono)
-  let resultado = ''; // '' | 'ok' | 'no' | 'tiempo'
+  let resultado = ''; // '' | 'espera' | 'ok' | 'no' | 'tiempo'
   let ultimoOido = '';
   let angulo = 0;
   let audioCtx = null;
+  let anunciando = false;
 
   function sonarPip(urgente, largo) {
     try {
@@ -2193,13 +2396,13 @@ function juegoSiluetas(cont) {
     }
   );
 
-  // Después de cada resultado pasa sola a la siguiente silueta; al terminar un nivel, al próximo.
-  const ORDEN_NIVELES = ['muy_facil', 'facil', 'dificil'];
+  // Después de cada resultado pasa sola a la silueta del que sigue.
   let paso = 0;
   function programarSiguiente() {
     const marca = ++paso;
     const ultima = i + 1 >= pool.length;
-    AutoAvance.programar(ultima ? 3 : 4, ultima ? 'Fin del nivel' : 'Siguiente silueta', avanzar, {
+    const sig = pool[i + 1];
+    AutoAvance.programar(ultima ? 3 : 4, ultima ? 'Resultados' : `Silueta de ${sig.nombre}`, avanzar, {
       vivo: () => cont.isConnected && marca === paso,
     });
   }
@@ -2210,47 +2413,52 @@ function juegoSiluetas(cont) {
     i++;
     if (i < pool.length) cargar();
     render();
-    if (i >= pool.length) programarNivel();
-  }
-  function programarNivel() {
-    const marca = ++paso;
-    const sig = ORDEN_NIVELES[ORDEN_NIVELES.indexOf(nivelKey) + 1];
-    if (!sig) { autoTerminarJuego(cont); return; }
-    const nombre = SILUETAS_NIVELES[sig].nombre;
-    if (typeof decir === 'function') decir(`Terminó el nivel ${SILUETAS_NIVELES[nivelKey].nombre}. Ahora, ${nombre}.`);
-    AutoAvance.programar(8, `Nivel ${nombre}`, () => iniciarNivel(sig), {
-      vivo: () => cont.isConnected && marca === paso,
-    });
+    if (i >= pool.length) {
+      if (typeof decir === 'function') decir('¡Pasaron todos por las siluetas! Miren el marcador.');
+      autoTerminarJuego(cont);
+    }
   }
   function prenderMic() {
     if (!Microfono.activo && MicAuto.quiere()) Microfono.iniciar(onVoz, () => render());
   }
 
-  function iniciarNivel(clave) {
-    paso++;
-    AutoAvance.cancelar();
-    nivelKey = clave;
-    pool = mezclar(SILUETAS_NIVELES[nivelKey].items);
-    i = 0;
-    cargar();
-    render();
+  function arrancarReloj() {
+    if (resultado || timer.corriendo() || i >= pool.length) return;
+    timer.iniciar();
+    sonarPip(false, false);
+    prenderMic();
   }
 
   function cargar() {
     tokenSuspenso++;
-    opciones = mezclar(pool[i].op);
+    const s = pool[i];
+    opciones = mezclar(s.op);
     elegida = -1;
     resultado = '';
     ultimoOido = '';
     const angulos = [-135, -90, -45, 45, 90, 135, 180];
-    angulo = SILUETAS_NIVELES[nivelKey].rotar
-      ? angulos[Math.floor(Math.random() * angulos.length)]
-      : 0;
+    angulo = s.rotar ? angulos[Math.floor(Math.random() * angulos.length)] : 0;
     timer.reiniciar(TIEMPO);
-    if (frenarReloj) return;
-    timer.iniciar();
-    sonarPip(false, false);
-    prenderMic();
+    if (typeof equipoDe === 'function' && equipoDe(s.quien) >= 0 && typeof elegirJugador === 'function') {
+      elegirJugador(s.quien);
+    }
+    // Se dice a quién le toca y recién ahí corre el reloj de 5 segundos.
+    if (typeof decir === 'function') {
+      anunciando = true;
+      const k = i;
+      const primeraDeVuelta = !pool[i - 1] || pool[i - 1].vuelta !== s.vuelta;
+      const texto = i === 0
+        ? `Empieza ${s.nombre}.`
+        : primeraDeVuelta ? `Siluetas: ${s.nivel}. ${s.nombre}.` : `${s.nombre}.`;
+      decir(texto, () => {
+        if (k !== i || !cont.isConnected) return;
+        anunciando = false;
+        arrancarReloj();
+        render();
+      });
+    } else {
+      arrancarReloj();
+    }
   }
 
   // Como en Quién quiere ser millonario: la respuesta queda marcada en naranja
@@ -2259,6 +2467,7 @@ function juegoSiluetas(cont) {
   function responder(idx) {
     if (resultado || idx < 0 || idx >= opciones.length) return;
     timer.pausar();
+    anunciando = false;
     elegida = idx;
     resultado = 'espera';
     const marca = ++tokenSuspenso;
@@ -2271,11 +2480,14 @@ function juegoSiluetas(cont) {
   }
 
   function revelarRespuesta(idx, sinSeguir) {
-    const ok = opciones[idx] === pool[i].correcta;
+    const s = pool[i];
+    const ok = opciones[idx] === s.correcta;
     resultado = ok ? 'ok' : 'no';
     if (ok) {
       if (typeof Sonido100 !== 'undefined') Sonido100.acierto();
-      sumarPuntos(SILUETAS_NIVELES[nivelKey].puntos);
+      const eq = typeof equipoDe === 'function' ? equipoDe(s.quien) : -1;
+      sumarPuntos(s.puntos, eq >= 0 ? eq : undefined);
+      tantos[s.quien] = (tantos[s.quien] || 0) + s.puntos;
     } else {
       if (typeof Sonido100 !== 'undefined') Sonido100.error();
     }
@@ -2288,12 +2500,12 @@ function juegoSiluetas(cont) {
     ultimoOido = texto;
     const norm = normalizar100(texto);
     const letra = norm.match(/(?:opcion|letra)\s+([abcd])\b/) || norm.match(/^(?:la\s+)?([abcd])$/);
-    const orden = norm.match(/\b(primera|segunda|tercera|cuarta)\b/);
+    const ordenDicho = norm.match(/\b(primera|segunda|tercera|cuarta)\b/);
     let idx = -1;
     if (letra) {
       idx = 'abcd'.indexOf(letra[1]);
-    } else if (orden && norm.split(' ').length <= 3) {
-      idx = ['primera', 'segunda', 'tercera', 'cuarta'].indexOf(orden[1]);
+    } else if (ordenDicho && norm.split(' ').length <= 3) {
+      idx = ['primera', 'segunda', 'tercera', 'cuarta'].indexOf(ordenDicho[1]);
     } else {
       idx = buscarRespuesta100(texto, opciones.map(o => ({ texto: o, alias: [] })));
     }
@@ -2308,51 +2520,39 @@ function juegoSiluetas(cont) {
     render();
   }
 
-  function selectorNivelesHTML() {
-    return `<div class="acciones" style="margin-top:0;margin-bottom:14px">
-      ${Object.entries(SILUETAS_NIVELES).map(([k, nv]) => `
-        <button type="button" class="btn ${k === nivelKey ? 'btn-oro' : 'btn-fantasma'}" data-nivel="${k}">
-          ${esc(nv.nombre)} (+${nv.puntos})
-        </button>`).join('')}
-    </div>`;
-  }
-
-  function conectarNiveles() {
-    cont.querySelectorAll('[data-nivel]').forEach(b => {
-      b.onclick = () => { if (b.dataset.nivel !== nivelKey) iniciarNivel(b.dataset.nivel); };
-    });
-  }
-
   function render() {
-    const nv = SILUETAS_NIVELES[nivelKey];
     if (i >= pool.length) {
+      const filas = orden.map(id => {
+        const eq = typeof equipoDe === 'function' ? equipoDe(id) : -1;
+        return `<tr><td>${esc(nombrePersona(id))}</td><td>${eq >= 0 ? esc(nombreEquipoElenco(eq)) : '—'}</td><td>${tantos[id] || 0}</td></tr>`;
+      }).join('');
       cont.innerHTML = `
-        ${selectorNivelesHTML()}
-        <div class="tarjeta-grande">
+        <div class="tarjeta-grande rosco-resumen">
           <div class="tarjeta-icono">${icono('trophy')}</div>
-          <h2 class="pregunta">¡Fin del nivel ${esc(nv.nombre)}!</h2>
-          <p class="meta">Revisá el marcador de arriba o probá otro nivel.</p>
-          <div class="acciones"><button class="btn btn-oro" id="s-otra">${icono('rotate-ccw')}Jugar este nivel de nuevo</button></div>
+          <h2 class="pregunta">¡Pasaron todos por las siluetas!</h2>
+          <table class="rosco-tabla">
+            <thead><tr><th>Quién</th><th>Equipo</th><th>Puntos</th></tr></thead>
+            <tbody>${filas}</tbody>
+          </table>
         </div>`;
-      conectarNiveles();
-      cont.querySelector('#s-otra').onclick = () => iniciarNivel(nivelKey);
       return;
     }
 
     const s = pool[i];
+    const sig = pool[i + 1];
     const espera = resultado === 'espera';
     const revelada = resultado !== '' && !espera;
     const estiloRot = !revelada && angulo ? `style="transform:rotate(${angulo}deg)"` : '';
+    const eq = typeof equipoDe === 'function' ? equipoDe(s.quien) : -1;
     cont.innerHTML = `
-      ${selectorNivelesHTML()}
       <div class="trivia-top">
-        <span class="badge-ronda">${icono('scan-search')}Silueta ${i + 1} de ${pool.length} · ${esc(nv.nombre)}</span>
-        <span class="tiempo" id="s-tiempo" style="${timer.restante <= 2 ? 'color:var(--rojo)' : ''}">${timer.restante}s</span>
-        <span class="badge-ronda">${icono('users')}${arranque.persona ? `Empieza <strong>${esc(arranque.persona.nombre)}</strong>` : '<strong class="etiqueta-activo"></strong>'}</span>
+        <span class="badge-ronda">${icono('scan-search')}Silueta ${i + 1} de ${pool.length} · ${esc(s.nivel)} (+${s.puntos})</span>
+        <span class="tiempo" id="s-tiempo" style="${timer.restante <= 2 ? 'color:var(--rojo)' : ''}">${anunciando ? '…' : `${timer.restante}s`}</span>
+        <span class="badge-ronda">${icono('users')}Le toca a <strong>${esc(s.nombre)}</strong>${eq >= 0 ? ` · ${esc(nombreEquipoElenco(eq))}` : ''}${sig ? ` · Después: ${esc(sig.nombre)}` : ''}</span>
       </div>
       <div class="silueta-caja">
         <div class="silueta-icono ${revelada ? 'revelada' : ''}" ${estiloRot}>${s.icono}</div>
-        ${resultado === 'ok' ? `<div class="silueta-badge ok">${icono('check')}¡OK! +${nv.puntos} ${nv.puntos === 1 ? 'punto' : 'puntos'}</div>` : ''}
+        ${resultado === 'ok' ? `<div class="silueta-badge ok">${icono('check')}¡OK! +${s.puntos} ${s.puntos === 1 ? 'punto' : 'puntos'}</div>` : ''}
         ${resultado === 'no' ? `<div class="silueta-badge no">${icono('x')}NO OK · Era ${esc(s.correcta)}</div>` : ''}
         ${resultado === 'tiempo' ? `<div class="silueta-badge no">${icono('alarm-clock')}¡Se acabó el tiempo! · Era ${esc(s.correcta)}</div>` : ''}
         ${espera ? `<div class="silueta-badge espera">${icono('lock')}¿Última palabra?</div>` : ''}
@@ -2376,7 +2576,6 @@ function juegoSiluetas(cont) {
         <button class="btn btn-oro" id="s-sig">Siguiente${icono('skip-forward')}</button>
       </div>`;
 
-    conectarNiveles();
     cont.querySelectorAll('.respuesta').forEach(b => {
       b.onclick = () => responder(Number(b.dataset.k));
     });
@@ -2385,18 +2584,12 @@ function juegoSiluetas(cont) {
     actualizarEtiquetas();
   }
 
-  iniciarNivel('muy_facil');
-  if (frenarReloj && typeof decir === 'function') {
-    decir(`Empieza ${arranque.persona.nombre}.`, () => {
-      frenarReloj = false;
-      if (!resultado && !timer.corriendo()) {
-        timer.iniciar();
-        sonarPip(false, false);
-        prenderMic();
-        render();
-      }
-    });
+  if (!pool.length) {
+    cont.innerHTML = `<div class="tarjeta-grande"><h2 class="pregunta">Faltan jugadores</h2><p class="meta">Armá los equipos para jugar a la silueta.</p></div>`;
+    return;
   }
+  cargar();
+  render();
 }
 
 // La noche va de a un juego. El menú con todos aparece solo si salen.

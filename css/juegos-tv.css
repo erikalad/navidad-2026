@@ -810,3 +810,21 @@ html.modo-juego {
   background: rgba(10, 14, 50, 0.96);
 }
 .toast { z-index: 9500; } /* que los avisos se vean también sobre el karaoke en pantalla completa */
+
+/* ---------- Pasapalabra y Silueta por persona: turno, resultado y tabla final ---------- */
+.rosco-turno { display: flex; flex-direction: column; gap: 0.15em; }
+.rosco-turno-num { font-size: 0.6em; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cian); }
+.rosco-turno-sig { font-size: 0.62em; font-weight: 600; color: var(--texto-sec); }
+.rosco-sigue { margin-top: 0.3em !important; color: var(--oro-claro) !important; }
+.rosco-sigue strong { color: var(--oro); }
+.rosco-resultado { margin: 0.2em 0; font-weight: 800; font-size: 1.05em; line-height: 1.3; }
+.rosco-resultado .suma { color: #4ade80; }
+.rosco-resultado .resta { color: #ff8fa3; }
+.rosco-resumen { max-width: 860px; margin: 0 auto; }
+.rosco-tabla { width: 100%; border-collapse: collapse; margin: 0.6em 0 0; font-size: 1.05rem; }
+.rosco-tabla th, .rosco-tabla td { padding: 0.45em 0.7em; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+.rosco-tabla th { font-size: 0.78em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-sec); }
+.rosco-tabla td:last-child, .rosco-tabla th:last-child { text-align: right; font-weight: 800; color: var(--oro); }
+.rosco-tabla .resta { color: #ff8fa3; }
+.rosco-tabla .suma { color: #4ade80; }
+.modo-juego .rosco-tabla { font-size: 1.35rem; }

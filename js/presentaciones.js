@@ -392,24 +392,24 @@ const PRESENTACIONES = {
     resumenVoz: 'Todo se dice en voz alta. Cuanto más grande el premio que te llevás, más puntos para tu equipo, hasta diez.',
   },
   'pasapalabra': {
-    lema: 'El rosco: una letra, una definición',
+    lema: 'Un rosco para cada uno, 4 minutos',
     pasos: [
-      { titulo: 'La compu lee la pista', texto: 'Una letra y su definición: «Empieza con B» o «Contiene la B».', voz: 'La compu lee la letra y la definición. Por ejemplo: empieza con be. Lo que hacemos con las copas.', ilu: 'rosco-lee', modo: ['volume-2', 'Escuchá la definición'] },
+      { titulo: 'Cada uno tiene su rosco', texto: 'Hecho para lo que sabe cada uno. Pasan todos, alternando equipos.', voz: 'Cada uno tiene su propio rosco, hecho para lo que sabe. Pasamos todos, uno de cada equipo por vez. La compu lee la letra y la definición.', ilu: 'rosco-lee', modo: ['volume-2', 'Escuchá la definición'] },
       { titulo: 'Respondé en voz alta', texto: 'Si acertás, la letra se pone verde y suma 1 punto.', voz: 'Respondé en voz alta. Si acertás, la letra se pone verde, y suma un punto.', ilu: 'rosco-acierto', modo: ['mic', 'Decí la palabra'] },
-      { titulo: '¿No sabés? Pasapalabra', texto: 'La letra queda amarilla y vuelve al final de la vuelta. Si le errás, queda roja.', voz: 'Si no sabés, decí: pasapalabra. Esa letra vuelve al final de la vuelta. Si le errás, queda en rojo.', ilu: 'rosco-pasa', modo: ['mic', 'Decí «Pasapalabra»'] },
+      { titulo: '¿No sabés? Pasapalabra', texto: 'La letra vuelve al final de la vuelta. Si completás el rosco: +3 y +1 por minuto que sobre.', voz: 'Si no sabés, decí: pasapalabra, y esa letra vuelve al final. Si completás el rosco, tu equipo suma tres puntos más uno por cada minuto que te sobre. Si se acaba el tiempo con letras sin contestar, se restan hasta tres puntos.', ilu: 'rosco-pasa', modo: ['mic', 'Decí «Pasapalabra»'] },
     ],
-    fichas: [['mic', 'Se responde', 'Hablando'], ['timer', 'Tiempo', '2 minutos'], ['star', 'Puntos', '+1 por letra'], ['skip-forward', 'Pasapalabra', 'Vuelve al final']],
-    resumenVoz: 'Tenés dos minutos para todo el rosco. El tiempo arranca cuando quien conduce lo inicia.',
+    fichas: [['timer', 'Tiempo', '4 minutos cada uno'], ['star', 'Puntos', '+1 por letra'], ['trophy', 'Completo', '+3 y +1 por minuto'], ['x', 'Sin terminar', 'Resta hasta 3']],
+    resumenVoz: 'Cada uno tiene cuatro minutos para su rosco. El juego termina cuando pasamos todos.',
   },
   'silueta': {
-    lema: 'Una sombra, cuatro opciones, cinco segundos',
+    lema: 'Siluetas para cada uno, cinco segundos',
     pasos: [
-      { titulo: 'Aparece una sombra', texto: 'Es algo navideño. Mirala bien antes de que se acabe el tiempo.', voz: 'Aparece una sombra en la pantalla. Es algo navideño. Mirala bien.', ilu: 'silueta-sombra', modo: ['eye', 'Mirá la pantalla'] },
+      { titulo: 'Una sombra para vos', texto: 'Cada uno tiene las suyas, según lo que sabe. Van de a uno, alternando equipos.', voz: 'Cada uno tiene sus propias siluetas, según lo que sabe. La compu dice a quién le toca, y aparece una sombra. Van de a uno, alternando equipos.', ilu: 'silueta-sombra', modo: ['eye', 'Mirá la pantalla'] },
       { titulo: 'Elegí entre cuatro', texto: 'Decí la letra o el nombre, o tocá la opción. Si acertás: ¡OK!', voz: 'Hay cuatro opciones. Decí la letra, o el nombre, o tocá la opción. Si acertás, aparece OK.', ilu: 'silueta-opciones', modo: ['mic', 'Decí «la A» o «Campana»'] },
-      { titulo: 'Solo 5 segundos', texto: 'Cada pip es un segundo. En el nivel difícil la sombra aparece girada.', voz: 'Tenés cinco segundos. Cada pip es un segundo. En el nivel difícil, la sombra aparece girada.', ilu: 'silueta-reloj', modo: ['timer', '5 segundos'] },
+      { titulo: 'Solo 5 segundos', texto: 'Cada pip es un segundo. En las últimas vueltas la sombra aparece girada.', voz: 'Tenés cinco segundos. Cada pip es un segundo. En las últimas vueltas, la sombra aparece girada.', ilu: 'silueta-reloj', modo: ['timer', '5 segundos'] },
     ],
-    fichas: [['mic', 'Se responde', 'Hablando o tocando'], ['timer', 'Tiempo', '5 segundos'], ['gauge', 'Niveles', 'Muy fácil · Fácil · Difícil'], ['star', 'Puntos', '+1 · +2 · +3']],
-    resumenVoz: 'Muy fácil vale un punto, fácil dos, y difícil tres.',
+    fichas: [['users', 'Turnos', '6 siluetas cada uno'], ['timer', 'Tiempo', '5 segundos'], ['gauge', 'Vueltas', 'Muy fácil · Fácil · Difícil'], ['star', 'Puntos', '+1 · +2 · +3']],
+    resumenVoz: 'Las primeras vueltas valen un punto, las del medio dos, y las difíciles tres. Termina cuando pasamos todos.',
   },
   'adivina-la-cancion': {
     lema: 'Una canción para cada uno, por turno',
@@ -424,7 +424,7 @@ const PRESENTACIONES = {
   'trivia': {
     lema: 'Preguntas para cada uno, letra por letra',
     pasos: [
-      { titulo: 'Una pregunta para vos', texto: 'Cada pregunta tiene dueño. La compu dice tu nombre, si es fácil o difícil, y la lee.', voz: 'Cada pregunta tiene dueño. La compu dice tu nombre, si es fácil o difícil, y lee la pregunta.', ilu: 'trivia-pregunta', modo: ['volume-2', 'Escuchá la pregunta'] },
+      { titulo: 'Una pregunta para vos', texto: 'Cada uno tiene las suyas, según lo que sabe. Van alternando equipos, primero las fáciles.', voz: 'Cada uno tiene sus propias preguntas, según lo que sabe. Van alternando equipos, primero las fáciles. La compu dice tu nombre y lee la pregunta.', ilu: 'trivia-pregunta', modo: ['volume-2', 'Escuchá la pregunta'] },
       { titulo: 'La respuesta en círculos', texto: 'Ves cuántas letras tiene y alguna ya aparece. A los 15 segundos cae otra.', voz: 'La respuesta aparece en circulitos, con alguna letra ya puesta. A los quince segundos, cae otra letra.', ilu: 'trivia-letras', modo: ['eye', 'Mirá las letras'] },
       { titulo: 'Decilo o escribilo', texto: 'Tenés 30 segundos y 3 intentos. La fácil suma 2, la difícil suma 4.', voz: 'Decilo en voz alta o escribilo. Tenés treinta segundos y tres intentos. La fácil vale dos puntos. La difícil, cuatro.', ilu: 'trivia-responde', modo: ['mic', 'Hablando o con teclado'] },
     ],
