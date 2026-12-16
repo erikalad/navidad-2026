@@ -732,6 +732,11 @@ function juego100(cont) {
       manoIntentos = 0;
     }
     continuarTurno();
+    // El conductor lee la encuesta en voz alta (con el micrófono abierto no, para no escucharse)
+    const hablando = 'speechSynthesis' in window && window.speechSynthesis.speaking;
+    if (!Microfono.activo && !hablando && typeof decir === 'function') {
+      decir(`Le preguntamos a 100 argentinos: ${preguntaActual.pregunta} Hay ${preguntaActual.respuestas.length} respuestas en el tablero.`);
+    }
   }
 
   function enfocarInput() {
@@ -1736,6 +1741,7 @@ function juego100(cont) {
       ${enfrentamientoHtml}
       ${bannerHtml}
 
+      <p class="c100-encuesta">${icono('users')}Encuestamos a 100 argentinos<span>·</span>${totalRes} respuestas en el tablero</p>
       <h2 class="pregunta c100-pregunta">${esc(p.pregunta)}</h2>
 
       <div class="errores">
