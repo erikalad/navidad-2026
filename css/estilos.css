@@ -3168,7 +3168,7 @@ textarea { width: 100%; min-height: 140px; resize: vertical; line-height: 1.45; 
 
 .pe-root {
   position: fixed; inset: 0; z-index: 20000;
-  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
   color: white; outline: none; overflow: hidden;
   background:
     radial-gradient(ellipse 60% 50% at 50% 115%, rgba(124, 58, 237, 0.3), transparent 70%),
@@ -3864,6 +3864,13 @@ textarea { width: 100%; min-height: 140px; resize: vertical; line-height: 1.45; 
 .pj-btn { font-size: 1rem; }
 .pj-btn[hidden] { display: none; }
 .pj-ayuda { flex: 1; text-align: center; color: var(--texto-ter); font-size: 0.9rem; font-weight: 700; min-width: 140px; }
+@media (max-width: 720px) {
+  .pj-top { flex-wrap: wrap; gap: 10px; padding: 12px 14px 6px; }
+  .pj-top-titulo { flex: 1; min-width: 0; font-size: 1.3rem; overflow: hidden; text-overflow: ellipsis; }
+  .pj-segs { order: 5; flex-basis: 100%; min-width: 0; }
+  .pj-controles { padding: 8px 14px 14px; justify-content: center; }
+  .pj-ayuda { display: none; }
+}
 .pj-btn-jugar { font-size: 1.1rem; }
 
 /* ---------- Animaciones sueltas (se usan con --d: demora) ---------- */
