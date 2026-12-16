@@ -204,6 +204,15 @@
   text-overflow: ellipsis;
 }
 .dr-dicho > span { overflow: hidden; text-overflow: ellipsis; }
+.dr-dicho > .dr-dicho-txt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
 .dr-pts {
   display: grid;
   place-items: center;
@@ -387,6 +396,7 @@
   width: 100%;
 }
 .dr-reglas li {
+  text-wrap: pretty;
   display: grid;
   grid-template-columns: 2.3rem minmax(0, 1fr);
   gap: 0.8rem;

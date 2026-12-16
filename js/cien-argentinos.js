@@ -1392,7 +1392,7 @@ function juego100(cont) {
     if (ptsVisibles) clases.push(r.pts > 0 ? 'suma' : 'cero');
     if (dr.etapa === 'revela' && dr.jugador === j && dr.revelando === i) clases.push('leyendo');
     let dicho = '';
-    if (r) dicho = r.vacia ? '—' : esc(r.dicho);
+    if (r) dicho = r.vacia ? '—' : `<span class="dr-dicho-txt">${esc(r.dicho)}</span>`;
     else if (enJuego) dicho = `<span class="dr-escucha" id="dr-oido-txt">${Microfono.activo ? 'Escuchando…' : 'Respondé…'}</span>`;
     else if (dr.etapa === 'turno' && dr.jugador === j && dr.pasadas.has(i)) dicho = '<span class="dr-paso">Pasó</span>';
     const pts = ptsVisibles ? String(r.pts) : '';
@@ -1452,9 +1452,9 @@ function juego100(cont) {
           <h2 class="dr-gran">Dinero rápido</h2>
         </div>
         <ul class="dr-reglas">
-          <li><b>1</b><span>Juegan dos de <strong>${eqNombre}</strong>. El Jugador 2 sale del cuarto.</span></li>
-          <li><b>2</b><span>Jugador 1: <strong>20 segundos</strong> para las 5 preguntas. Se puede pasar y volver.</span></li>
-          <li><b>3</b><span>Jugador 2: <strong>25 segundos</strong>, sin repetir lo del Jugador 1.</span></li>
+          <li><b>1</b><span>Juegan dos de <strong>${eqNombre}</strong>. El Jugador&nbsp;2 sale del cuarto.</span></li>
+          <li><b>2</b><span>Jugador&nbsp;1: <strong>20 segundos</strong> para las 5 preguntas. Se puede pasar y volver.</span></li>
+          <li><b>3</b><span>Jugador&nbsp;2: <strong>25 segundos</strong>, sin repetir lo del Jugador&nbsp;1.</span></li>
           <li><b>4</b><span>Entre los dos, <strong>200 puntos</strong> ganan +200 para el equipo.</span></li>
         </ul>
         ${botonesSonidoDR()}
