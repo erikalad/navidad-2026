@@ -412,14 +412,14 @@ const PRESENTACIONES = {
     resumenVoz: 'Muy fácil vale un punto, fácil dos, y difícil tres.',
   },
   'adivina-la-cancion': {
-    lema: 'Diez segundos de un tema y un nombre',
+    lema: 'Una canción para cada uno, por turno',
     pasos: [
-      { titulo: 'Sale un nombre', texto: 'La compu elige a quién le toca. Esa persona adivina.', voz: 'La compu elige un nombre. A esa persona le toca adivinar.', ilu: 'cancion-nombre', modo: ['users', 'Le toca a uno por vez'] },
-      { titulo: 'Suenan 10 segundos', texto: 'Un pedacito del tema. En pantalla: el género y una pista con la primera letra.', voz: 'Suenan diez segundos del tema. En la pantalla está el género, y una pista: cuántas palabras tiene y con qué letra empieza.', ilu: 'cancion-pista', modo: ['volume-2', 'Escuchá con atención'] },
-      { titulo: 'Decí el nombre del tema', texto: 'Quien conduce revela la respuesta y suma 1, 2 o 3 puntos.', voz: 'Decí el nombre del tema en voz alta. Quien conduce lo revela, y suma uno, dos, o tres puntos.', ilu: 'cancion-responde', modo: ['mic', 'Decilo en voz alta'] },
+      { titulo: 'Le toca a uno', texto: 'Cada canción es para otra persona. Van por turno, uno a uno.', voz: 'Cada canción es para una persona distinta. Van por turno, uno a uno.', ilu: 'cancion-nombre', modo: ['users', 'Una canción cada uno'] },
+      { titulo: 'Suenan 10 segundos', texto: 'Un pedacito del tema. Si la sabés antes, tocá ¡La sé! y vale 3.', voz: 'Suenan diez segundos del tema. Si la sabés antes de que termine, tocá La sé, y vale tres puntos.', ilu: 'cancion-pista', modo: ['volume-2', 'Escuchá con atención'] },
+      { titulo: 'Decí el nombre del tema', texto: 'Al terminar la música te escucho. Vale 2; con la segunda escucha, 1.', voz: 'Cuando termina la música, decí el nombre del tema en voz alta. Yo te escucho y sumo los puntos. Vale dos, y si hace falta escucharla otra vez, uno.', ilu: 'cancion-responde', modo: ['mic', 'Decilo en voz alta'] },
     ],
-    fichas: [['mic', 'Se responde', 'En voz alta'], ['timer', 'Pista', '10 segundos'], ['refresh-cw', '¿Otra vez?', 'Se puede repetir'], ['star', 'Puntos', '+1 · +2 · +3']],
-    resumenVoz: 'Si hace falta, la pista se puede escuchar otra vez.',
+    fichas: [['users', 'Turnos', 'Uno por canción'], ['timer', 'Pista', '10 segundos'], ['refresh-cw', '¿Otra vez?', 'Suena dos veces'], ['star', 'Puntos', '+3 · +2 · +1']],
+    resumenVoz: 'Si nadie la saca, suena otra vez, y después te digo cuál era.',
   },
   'trivia': {
     lema: 'Preguntas para cada uno, letra por letra',

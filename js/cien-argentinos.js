@@ -673,13 +673,84 @@ function juego100(cont) {
       vozDR(texto);
       return;
     }
+    if (fase === 'decidir') {
+      // Que no cuente la compu preguntando "¿juegan o pasan?"
+      if (window.speechSynthesis?.speaking || Date.now() - finPreguntaDecision < 700) return;
+      const n = normalizar100(texto);
+      if (/\b(juego|jugamos|jugamo|juega|jugar|jugamos nosotros)\b/.test(n)) { AutoAvance.cancelar(); jugarRonda(); return; }
+      if (/\b(paso|pasamos|pasa|pasar)\b/.test(n)) { AutoAvance.cancelar(); pasarRonda(); return; }
+      return;
+    }
     procesarRespuesta(texto);
   }
 
   function alternarMicrofono() {
     if (Microfono.activo) Microfono.detener();
     else Microfono.iniciar(onVozFinal, () => render());
+    MicAuto.guardar(Microfono.activo);
     render();
+  }
+
+  function prenderMic() {
+    if (!Microfono.activo && MicAuto.quiere()) Microfono.iniciar(onVozFinal, () => render());
+  }
+
+  function jugarRonda() {
+    if (fase !== 'decidir') return;
+    fase = 'jugando';
+    mensajeEstado = `¡Juega ${nombreEq(equipoControl)}! Tienen 3 errores permitidos. 2 minutos por respuesta.`;
+    continuarTurno();
+  }
+
+  function pasarRonda() {
+    if (fase !== 'decidir') return;
+    equipoControl = otroEq(equipoControl);
+    fase = 'jugando';
+    mensajeEstado = `¡Pasaron la ronda! Ahora juega ${nombreEq(equipoControl)}. 2 minutos por respuesta.`;
+    continuarTurno();
+  }
+
+  // Juega o pasa: lo dicen en voz alta ("jugamos" / "pasamos") o, si nadie dice nada, juega.
+  let marcaAuto = 0;
+  let finPreguntaDecision = 0;
+  function programarDecision() {
+    const marca = ++marcaAuto;
+    if (typeof decir === 'function') {
+      finPreguntaDecision = Date.now() + 60000;
+      decir(`${nombreEq(equipoControl)}, ¿juegan o pasan?`, () => { finPreguntaDecision = Date.now(); });
+    }
+    AutoAvance.programar(12, `Juega ${nombreEq(equipoControl)}`, jugarRonda, {
+      vivo: () => cont.isConnected && fase === 'decidir' && marca === marcaAuto,
+    });
+  }
+
+  // Fin de ronda: muestra las que faltaban y pasa sola a la siguiente (o al Dinero rápido)
+  function programarFinRonda() {
+    const marca = ++marcaAuto;
+    const vivo = () => cont.isConnected && fase === 'fin_ronda' && marca === marcaAuto;
+    setTimeout(() => {
+      if (!vivo()) return;
+      if (reveladas.size < preguntaActual.respuestas.length) {
+        preguntaActual.respuestas.forEach((_, k) => reveladas.add(k));
+        render();
+      }
+      const alFinal = rondaNum >= 4;
+      AutoAvance.programar(12, alFinal ? 'Dinero rápido' : `Ronda ${rondaNum + 1}`, () => {
+        if (alFinal) irAlDineroRapido(); else nuevaRonda(true);
+      }, { vivo });
+    }, 3500);
+  }
+
+  // Al Dinero rápido juega el equipo que va ganando entre los dos que se enfrentan
+  function irAlDineroRapido() {
+    if (equipos.length > 1) {
+      const lider = (equipos[eqA]?.puntos || 0) >= (equipos[eqB]?.puntos || 0) ? eqA : eqB;
+      if (typeof activo !== 'undefined') {
+        activo = lider;
+        if (typeof renderMarcador === 'function') renderMarcador();
+      }
+    }
+    iniciarDineroRapido();
   }
 
   function asegurarEquiposValidos() {
@@ -731,12 +802,20 @@ function juego100(cont) {
       manoPrimerIdx = -1;
       manoIntentos = 0;
     }
+    marcaAuto++;
+    AutoAvance.cancelar();
     continuarTurno();
-    // El conductor lee la encuesta en voz alta (con el micrófono abierto no, para no escucharse)
-    const hablando = 'speechSynthesis' in window && window.speechSynthesis.speaking;
-    if (!Microfono.activo && !hablando && typeof decir === 'function') {
-      decir(`Le preguntamos a 100 argentinos: ${preguntaActual.pregunta} Hay ${preguntaActual.respuestas.length} respuestas en el tablero.`);
-    }
+    // El conductor lee la encuesta en voz alta con el micrófono apagado (para no escucharse)
+    // y después lo prende solo.
+    const leida = preguntaActual;
+    if (Microfono.activo) Microfono.detener();
+    const vivo = () => cont.isConnected && preguntaActual === leida && faseConTiempo();
+    esperarLibre(vivo, () => {
+      if (typeof decir === 'function') {
+        decir(`Le preguntamos a 100 argentinos: ${leida.pregunta} Hay ${leida.respuestas.length} respuestas en el tablero.`,
+          () => setTimeout(() => { if (vivo()) { prenderMic(); render(); } }, 300));
+      } else prenderMic();
+    });
   }
 
   function enfocarInput() {
@@ -804,6 +883,7 @@ function juego100(cont) {
     enfocarInput();
     if (faseConTiempo()) empezarReloj();
     else pararReloj();
+    if (fase === 'decidir') programarDecision();
   }
 
   function seAcaboElTiempo() {
@@ -874,6 +954,7 @@ function juego100(cont) {
     }
     Sonido100.victoria();
     render();
+    programarFinRonda();
   }
 
   // El conductor repregunta sin marcar error ni pasar el turno ("comida" → "¿Qué tipo de comida?").
@@ -1343,6 +1424,10 @@ function juego100(cont) {
       d.revelaLista = true;
       renderDineroRapido();
       leerDR(`El jugador uno sumó ${totalJugadorDR(1)} puntos.`);
+      // Pasa solo a tapar las respuestas para el Jugador 2
+      AutoAvance.programar(8, 'Que pase el Jugador 2', cerrarRevelaDR, {
+        vivo: () => drVivo(d) && d.etapa === 'revela' && d.jugador === 1,
+      });
       return;
     }
     drEsperar(d, 1200, cerrarRevelaDR);
@@ -1373,7 +1458,14 @@ function juego100(cont) {
     d.etapa = 'resultado';
     const total = totalDR();
     if (total >= DR_META) Sonido100.victoria(); else Sonido100.repetida();
+    // Si llegaron a la meta, el premio se suma solo al equipo que jugó
+    d.premio = false;
+    if (total >= DR_META) {
+      sumarPuntos(200, activo);
+      d.premio = true;
+    }
     renderDineroRapido();
+    autoTerminarJuego(cont, 20);
     leerDR(total >= DR_META
       ? `¡${total} puntos! ¡Ganaron el dinero rápido!`
       : `${total} puntos. Faltaron ${DR_META - total}.`);
@@ -1546,7 +1638,9 @@ function juego100(cont) {
         <span class="dr-suma-num">${total}</span>
       </div>
       <div class="dr-botones">
-        ${gano ? `<button class="btn btn-oro dr-btn-grande" id="dr-premio">${icono('trophy')}Sumar +200 a ${eqNombre}</button>` : ''}
+        ${gano ? (dr.premio
+          ? `<button class="btn btn-fantasma" id="dr-premio">${icono('check')}+200 sumados a ${eqNombre} · Deshacer</button>`
+          : `<button class="btn btn-oro dr-btn-grande" id="dr-premio">${icono('trophy')}Sumar +200 a ${eqNombre}</button>`) : ''}
         <button class="btn btn-sec" id="dr-otra">${icono('refresh-cw')}Otro dinero rápido</button>
         <button class="btn btn-fantasma" id="dr-volver">${icono('arrow-left')}Volver a las rondas</button>
       </div>`;
@@ -1585,13 +1679,13 @@ function juego100(cont) {
     const start = $('#dr-start');
     if (start) start.onclick = empezarTurnoDR;
     const volver = $('#dr-volver');
-    if (volver) volver.onclick = () => { cortarDR(); dr = null; nuevaRonda(false); };
+    if (volver) volver.onclick = () => { AutoAvance.cancelar(); cortarDR(); dr = null; nuevaRonda(false); };
     const otra = $('#dr-otra');
-    if (otra) otra.onclick = iniciarDineroRapido;
+    if (otra) otra.onclick = () => { AutoAvance.cancelar(); iniciarDineroRapido(); };
     const todo = $('#dr-todo');
     if (todo) todo.onclick = mostrarTodoDR;
     const sigue = $('#dr-sigue');
-    if (sigue) sigue.onclick = cerrarRevelaDR;
+    if (sigue) sigue.onclick = () => { AutoAvance.cancelar(); cerrarRevelaDR(); };
     const form = $('#dr-form');
     if (form && borrador) {
       const inp = $('#c100-input');
@@ -1632,9 +1726,9 @@ function juego100(cont) {
     const premio = $('#dr-premio');
     if (premio) {
       premio.onclick = () => {
-        sumarPuntos(200);
-        premio.disabled = true;
-        premio.innerHTML = `${icono('check')}Premio sumado`;
+        sumarPuntos(dr.premio ? -200 : 200, activo);
+        dr.premio = !dr.premio;
+        renderDineroRapido();
       };
     }
   }
@@ -1785,21 +1879,12 @@ function juego100(cont) {
 
     const btnJugar = cont.querySelector('#c100-jugar');
     if (btnJugar) {
-      btnJugar.onclick = () => {
-        fase = 'jugando';
-        mensajeEstado = `¡Juega ${nombreEq(equipoControl)}! Tienen 3 errores permitidos. 2 minutos por respuesta.`;
-        continuarTurno();
-      };
+      btnJugar.onclick = () => { AutoAvance.cancelar(); jugarRonda(); };
     }
 
     const btnPasar = cont.querySelector('#c100-pasar');
     if (btnPasar) {
-      btnPasar.onclick = () => {
-        equipoControl = otroEq(equipoControl);
-        fase = 'jugando';
-        mensajeEstado = `¡Pasaron la ronda! Ahora juega ${nombreEq(equipoControl)}. 2 minutos por respuesta.`;
-        continuarTurno();
-      };
+      btnPasar.onclick = () => { AutoAvance.cancelar(); pasarRonda(); };
     }
 
     const btnVerFaltantes = cont.querySelector('#c100-ver-faltantes');
@@ -1811,12 +1896,12 @@ function juego100(cont) {
     }
 
     const btnSig = cont.querySelector('#c100-siguiente');
-    if (btnSig) btnSig.onclick = () => nuevaRonda(true);
+    if (btnSig) btnSig.onclick = () => { AutoAvance.cancelar(); nuevaRonda(true); };
 
     const btnDr = cont.querySelector('#c100-dr');
-    if (btnDr) btnDr.onclick = iniciarDineroRapido;
+    if (btnDr) btnDr.onclick = () => { AutoAvance.cancelar(); irAlDineroRapido(); };
 
-    cont.querySelector('#c100-ir-dr').onclick = iniciarDineroRapido;
+    cont.querySelector('#c100-ir-dr').onclick = () => { AutoAvance.cancelar(); irAlDineroRapido(); };
 
     cont.querySelector('#c100-sonido').onclick = () => {
       Sonido100.alternar();

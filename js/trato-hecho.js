@@ -521,7 +521,17 @@ function juegoTratoHecho(cont) {
     sonidoTrato('trato');
     reproducirYtTrato('bajo', 8000);
     lanzarLluviaPlata(52);
+    llegarAlFin();
+  }
+
+  // Al terminar: los puntos se suman solos y, si nadie toca nada, sigue la noche.
+  function llegarAlFin() {
+    if (!puntosSumados) {
+      sumarPuntos(calcularPuntosEquipo(premioGanadoValor));
+      puntosSumados = true;
+    }
     render();
+    if (typeof autoTerminarJuego === 'function') autoTerminarJuego(cont, 20);
   }
 
   function rechazarTrato() {
@@ -600,7 +610,7 @@ function juegoTratoHecho(cont) {
             ? `Cambiaste al maletín #${otro.num}`
             : `Te quedaste con tu maletín #${propio.num}`;
           fase = 'fin';
-          render();
+          llegarAlFin();
         }, 280);
       }, 2600);
     }
@@ -639,6 +649,11 @@ function juegoTratoHecho(cont) {
       }
     }
 
+    if (fase === 'final') {
+      if (/\b(me quedo|quedarme|me lo quedo|el mio|mi maletin)\b/.test(limpio)) { resolverFinal(false); return; }
+      if (/\b(cambio|cambiar|lo cambio|el otro)\b/.test(limpio)) { resolverFinal(true); return; }
+    }
+
     if (fase === 'elegir' || fase === 'abrir') {
       const num = extraerNumeroMaletin(limpio);
       if (num !== null) {
@@ -655,8 +670,10 @@ function juegoTratoHecho(cont) {
     if (micActivo) {
       Microfono.detener();
       micActivo = false;
+      if (typeof MicAuto !== 'undefined') MicAuto.guardar(false);
       render();
     } else {
+      if (typeof MicAuto !== 'undefined') MicAuto.guardar(true);
       const ok = Microfono.iniciar(
         txt => procesarVoz(txt),
         estado => { micActivo = estado; render(); }
@@ -723,8 +740,8 @@ function juegoTratoHecho(cont) {
           <div class="th-banca-oferta">${esc(premioGanadoLabel)}</div>
           <p class="th-banca-sub">En tu maletín #${propio.num} había <strong>${esc(propio.premio.label)}</strong></p>
           <div class="acciones">
-            <button class="btn btn-oro" id="th-sumar" ${puntosSumados ? 'disabled' : ''}>
-              ${icono('check')} ${puntosSumados ? `Sumados +${pts} pts` : `Sumar +${pts} pts a `}<strong class="etiqueta-activo"></strong>
+            <button class="btn ${puntosSumados ? 'btn-fantasma' : 'btn-oro'}" id="th-sumar">
+              ${icono('check')} ${puntosSumados ? `+${pts} pts sumados a ` : `Sumar +${pts} pts a `}<strong class="etiqueta-activo"></strong>${puntosSumados ? ' · Deshacer' : ''}
             </button>
             <button class="btn btn-sec" id="th-nuevo">${icono('refresh-cw')} Jugar otra vez</button>
           </div>
@@ -800,7 +817,7 @@ function juegoTratoHecho(cont) {
     const bMic = cont.querySelector('#th-mic');
     if (bMic) bMic.onclick = toggleMic;
     const bRei = cont.querySelector('#th-reiniciar');
-    if (bRei) bRei.onclick = iniciarPartida;
+    if (bRei) bRei.onclick = () => { if (typeof AutoAvance !== 'undefined') AutoAvance.cancelar(); iniciarPartida(); };
 
     const bAce = cont.querySelector('#th-aceptar');
     if (bAce) bAce.onclick = aceptarTrato;
@@ -814,19 +831,27 @@ function juegoTratoHecho(cont) {
 
     const bSum = cont.querySelector('#th-sumar');
     if (bSum) bSum.onclick = () => {
-      if (puntosSumados) return;
-      sumarPuntos(calcularPuntosEquipo(premioGanadoValor));
-      puntosSumados = true;
+      const pts = calcularPuntosEquipo(premioGanadoValor);
+      sumarPuntos(puntosSumados ? -pts : pts);
+      puntosSumados = !puntosSumados;
       render();
     };
     const bNue = cont.querySelector('#th-nuevo');
-    if (bNue) bNue.onclick = iniciarPartida;
+    if (bNue) bNue.onclick = () => { if (typeof AutoAvance !== 'undefined') AutoAvance.cancelar(); iniciarPartida(); };
 
     actualizarEtiquetas();
   }
 
+  // El micrófono se prende solo (si no lo apagaron antes) para que digan los números
+  function prenderMicSolo() {
+    if (micActivo || typeof MicAuto === 'undefined' || !MicAuto.quiere() || !cont.isConnected) return;
+    toggleMic();
+  }
+
   iniciarPartida();
   if (arranque.decirAhora && arranque.persona && typeof decir === 'function') {
-    decir(`Empieza ${arranque.persona.nombre}.`);
+    decir(`Empieza ${arranque.persona.nombre}.`, () => setTimeout(prenderMicSolo, 300));
+  } else if (typeof esperarLibre === 'function') {
+    esperarLibre(() => cont.isConnected, prenderMicSolo);
   }
 }

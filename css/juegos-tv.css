@@ -611,3 +611,104 @@ html.modo-juego {
 @keyframes regaloEnVivo { 50% { opacity: 0.25; } }
 .prenda-carta { animation: prendaCarta 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; transform-origin: center; }
 @keyframes prendaCarta { 0% { transform: perspective(800px) rotateY(90deg) scale(0.8); opacity: 0; } 100% { transform: perspective(800px) rotateY(0) scale(1); opacity: 1; } }
+
+/* ---------- Avance automático ("Sigue solo en 5") ----------
+   Abajo a la derecha, sin tapar los botones del centro. El anillo se vacía
+   con la cuenta; "Ya" avanza y "Esperar" deja todo a mano. */
+.auto-avance {
+  position: fixed;
+  right: clamp(10px, 1.6vw, 28px);
+  bottom: clamp(10px, 2vh, 26px);
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.55rem 0.6rem 0.55rem 0.6rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(30, 42, 128, 0.94), rgba(8, 12, 48, 0.96));
+  border: 1px solid rgba(247, 201, 72, 0.6);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(247, 201, 72, 0.08);
+  color: var(--texto);
+  font-family: var(--font-ui, inherit);
+  font-size: clamp(13px, 1.55vh, 20px);
+  animation: aaEntra 0.35s ease-out both;
+  max-width: min(92vw, 34rem);
+}
+.auto-avance.en-pausa { opacity: 0.82; }
+.auto-avance .aa-anillo {
+  --p: 1;
+  position: relative;
+  flex: 0 0 auto;
+  width: 2.6em;
+  height: 2.6em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--oro) calc(var(--p) * 360deg), rgba(255, 255, 255, 0.12) 0);
+}
+.auto-avance .aa-anillo::before {
+  content: '';
+  position: absolute;
+  inset: 0.28em;
+  border-radius: 50%;
+  background: #0b1244;
+}
+.auto-avance .aa-anillo b {
+  position: relative;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 1.15em;
+  color: var(--oro-claro);
+}
+.auto-avance .aa-txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  font-weight: 700;
+  min-width: 0;
+}
+.auto-avance .aa-txt small {
+  font-size: 0.72em;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--oro);
+}
+.auto-avance.en-pausa .aa-txt small::after { content: ' · en pausa'; color: var(--texto-sec); }
+.auto-avance button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.5em 0.95em;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.auto-avance button svg { width: 1em; height: 1em; }
+.auto-avance .aa-ya { background: var(--grad-oro); color: #2b1800; }
+.auto-avance .aa-esperar { background: rgba(255, 255, 255, 0.1); color: var(--texto); border: 1px solid rgba(255, 255, 255, 0.18); }
+.auto-avance .aa-ya:hover, .auto-avance .aa-esperar:hover { filter: brightness(1.1); }
+@keyframes aaEntra {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ===== Adiviná la canción: reloj para contestar y estado ===== */
+.cancion-reloj {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  margin-left: clamp(8px, 2vw, 28px);
+  opacity: 0; transform: scale(0.9); transition: opacity 0.25s, transform 0.25s;
+}
+.cancion-reloj.on { opacity: 1; transform: none; }
+.cancion-reloj .tiempo { font-size: clamp(1.8rem, 5vh, 3.2rem); min-width: 2.2em; text-align: center; }
+.cancion-reloj.urgente .tiempo { color: #ff8fa3; border-color: rgba(232, 48, 78, 0.8); }
+.cancion-reloj-ley { font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--oro); font-weight: 800; }
+.cancion-estado { margin: 10px 0 0; font-weight: 800; letter-spacing: 0.04em; color: var(--oro); font-size: clamp(1rem, 2.2vh, 1.4rem); }
+.cancion-estado.acerto { color: #8ff0bf; }
+.cancion-estado.revelada { color: #ffd0d8; }
+.cancion-oido { min-height: 1.3em; margin-top: 6px; font-style: italic; }
+.pista-musical.nadie { border-color: rgba(232, 48, 78, 0.6); box-shadow: none; }
+.pista-musical.nadie .pregunta { color: #ffd0d8; }

@@ -1214,6 +1214,7 @@ function juegoKaraoke(cont) {
       auditionados[nombre] = res;
       comentarioGlobal = `${nombre} sacó un ${promedioNota}/10 (${ptsPerformance} pts · ${cantGirados} sillas · ${puntajeTono}% tono · ${puntajeLetra}% letra).`;
       render();
+      leerDevolucion();
       return;
     }
 
@@ -1237,6 +1238,99 @@ function juegoKaraoke(cont) {
       if (typeof Sonido100 !== 'undefined') Sonido100.victoria();
     }
     render();
+    leerDevolucion();
+  }
+
+  // La devolución del jurado se lee sola al terminar (el botón la repite)
+  function leerDevolucion() {
+    if (!devolucionFinal || !('speechSynthesis' in window) || typeof hablar !== 'function') return;
+    setTimeout(() => {
+      if (!cont.isConnected || !devolucionFinal) return;
+      window.speechSynthesis.cancel();
+      const u = hablar(devolucionFinal.texto, { rate: 1.03 });
+      if (u) window.speechSynthesis.speak(u);
+    }, 900);
+  }
+
+  function pasarATurnoB() {
+    if (fase !== 'duelo' || turnoEnDuelo !== 0) return;
+    const duelo = rondas[rondaIdx][dueloIdx];
+    turnoEnDuelo = 1;
+    resetearEscenario();
+    comentarioGlobal = `Ahora le toca a ${duelo.b} (a superar: ${duelo.resA.puntos} pts).`;
+    render();
+  }
+
+  function irALlaveKaraoke() {
+    resetearEscenario();
+    if (!buscarProximoDueloPendiente()) { render(); return; }
+    fase = 'llave';
+    render();
+  }
+
+  // ---------- Avance automático entre turnos ----------
+  // Cuando no hay nadie cantando, cada pantalla sigue sola después de una cuenta
+  // (la conductora puede tocar "Ya" o "Esperar"). No corre mientras se lee la devolución.
+  let ultimaClaveAuto = '';
+  let setupEnEspera = false;
+  function claveAuto() {
+    const activos = participantes.filter(p => p.activo).map(p => p.nombre).join(',');
+    return [fase, cantanteSolo || '', rondaIdx, dueloIdx, turnoEnDuelo, finalizado ? 1 : 0, coachElegido,
+      Object.keys(auditionados).length, fase === 'setup' ? activos : '', ytId ? 1 : 0].join('|');
+  }
+  function programarAutoKaraoke() {
+    if (typeof AutoAvance === 'undefined' || cantando) return;
+    const clave = claveAuto();
+    if (clave === ultimaClaveAuto) return;
+    ultimaClaveAuto = clave;
+    const vivo = () => cont.isConnected && !cantando && claveAuto() === clave;
+    const prog = (seg, txt, fn, extra) => AutoAvance.programar(seg, txt, fn, Object.assign({ vivo }, extra || {}));
+    const proximoSinCantar = () => listaTorneo.find(n => !auditionados[n]);
+
+    if (fase === 'setup') {
+      const activos = participantes.filter(p => p.activo).length;
+      if (setupEnEspera || activos < 2 || Object.keys(auditionados).length > 0) { AutoAvance.cancelar(); return; }
+      prog(20, `Empiezan las audiciones · ${activos} participantes`, iniciarTorneo, { alEsperar: () => { setupEnEspera = true; } });
+      return;
+    }
+    if (fase === 'audicion' && !cantanteSolo) {
+      const sig = proximoSinCantar();
+      if (sig) prog(8, `Le toca cantar a ${sig}`, () => abrirAudicion(sig));
+      else prog(8, 'Se arma la llave 1 vs 1', armarLlaveDesdeAudiciones);
+      return;
+    }
+    if (fase === 'audicion' && cantanteSolo && finalizado && resultadoFinal) {
+      if (resultadoFinal.sillas >= 2 && coachElegido < 0) { AutoAvance.cancelar(); return; } // elige coach quien cantó
+      const sig = proximoSinCantar();
+      prog(12, sig ? `Le toca cantar a ${sig}` : 'Se arma la llave 1 vs 1', () => {
+        cantanteSolo = null;
+        resetearEscenario();
+        if (sig) abrirAudicion(sig); else armarLlaveDesdeAudiciones();
+      });
+      return;
+    }
+    if (fase === 'duelo' && finalizado && turnoEnDuelo === 0) {
+      if (resultadoFinal && resultadoFinal.sillas >= 2 && coachElegido < 0) { AutoAvance.cancelar(); return; }
+      const d = rondas[rondaIdx][dueloIdx];
+      prog(12, `Canta ${d.b}`, pasarATurnoB);
+      return;
+    }
+    if (fase === 'duelo' && turnoEnDuelo === 2) {
+      if (resultadoFinal && resultadoFinal.sillas >= 2 && coachElegido < 0) { AutoAvance.cancelar(); return; }
+      prog(12, 'Sigue el torneo', irALlaveKaraoke);
+      return;
+    }
+    if (fase === 'llave') {
+      const pend = rondas[rondaIdx].find(d => !d.ganador);
+      if (pend) prog(10, `Duelo: ${pend.a} vs ${pend.b}`, abrirDueloActual);
+      else prog(6, 'Siguiente ronda', () => { buscarProximoDueloPendiente(); render(); });
+      return;
+    }
+    if (fase === 'campeon') {
+      if (typeof autoTerminarJuego === 'function') autoTerminarJuego(cont, 20);
+      return;
+    }
+    AutoAvance.cancelar();
   }
 
   function actualizarSillasDOM() {
@@ -1654,6 +1748,11 @@ function juegoKaraoke(cont) {
             if (el) el.textContent = textoDuracion();
           },
           onStateChange: (e) => {
+            // Si le dan Play al video, la actuación arranca sola (no hace falta tocar Empezar)
+            if (e.data === YT.PlayerState.PLAYING && !cantando && !finalizado && !arrancando && fase !== 'setup') {
+              if (typeof AutoAvance !== 'undefined') AutoAvance.cancelar();
+              iniciarCanto();
+            }
             // Cuando termina el karaoke, cierra la actuación sola
             if (e.data === YT.PlayerState.ENDED && cantando) terminarCanto();
           },
@@ -1664,10 +1763,10 @@ function juegoKaraoke(cont) {
 
   function render() {
     guardarTorneo();
-    if (fase === 'setup') return renderSetup();
-    if (fase === 'llave') return renderLlave();
-    if (fase === 'campeon') return renderCampeon();
-    if (fase === 'audicion' && !cantanteSolo) return renderAudicionLista();
+    if (fase === 'setup') { renderSetup(); programarAutoKaraoke(); return; }
+    if (fase === 'llave') { renderLlave(); programarAutoKaraoke(); return; }
+    if (fase === 'campeon') { renderCampeon(); programarAutoKaraoke(); return; }
+    if (fase === 'audicion' && !cantanteSolo) { renderAudicionLista(); programarAutoKaraoke(); return; }
 
     const esAud = fase === 'audicion';
     const duelo = esAud ? null : rondas[rondaIdx][dueloIdx];
@@ -1857,7 +1956,7 @@ function juegoKaraoke(cont) {
         if (u) window.speechSynthesis.speak(u);
       };
     }
-    const volverLista = () => { cantanteSolo = null; resetearEscenario(); render(); };
+    const volverLista = () => { if (typeof AutoAvance !== 'undefined') AutoAvance.cancelar(); cantanteSolo = null; resetearEscenario(); render(); };
     const btnVolverLista = cont.querySelector('#voz-volver-lista');
     if (btnVolverLista) btnVolverLista.onclick = () => { if (!cantando) volverLista(); };
     const btnVolverLista2 = cont.querySelector('#voz-volver-lista2');
@@ -1866,24 +1965,14 @@ function juegoKaraoke(cont) {
     const btnLlave = cont.querySelector('#voz-ver-llave');
     if (btnLlave) btnLlave.onclick = () => { if (!cantando) { fase = 'llave'; render(); } };
 
-    const irALlave = () => {
-      resetearEscenario();
-      if (!buscarProximoDueloPendiente()) { render(); return; }
-      fase = 'llave';
-      render();
-    };
+    const irALlave = () => { if (typeof AutoAvance !== 'undefined') AutoAvance.cancelar(); irALlaveKaraoke(); };
     const btnSeguir1 = cont.querySelector('#voz-seguir-llave');
     if (btnSeguir1) btnSeguir1.onclick = irALlave;
     const btnSeguir2 = cont.querySelector('#voz-seguir-llave-2');
     if (btnSeguir2) btnSeguir2.onclick = irALlave;
 
     const btnTurnoB = cont.querySelector('#voz-turno-b');
-    if (btnTurnoB) btnTurnoB.onclick = () => {
-      turnoEnDuelo = 1;
-      resetearEscenario();
-      comentarioGlobal = `Ahora le toca a ${duelo.b} (a superar: ${duelo.resA.puntos} pts).`;
-      render();
-    };
+    if (btnTurnoB) btnTurnoB.onclick = () => { if (typeof AutoAvance !== 'undefined') AutoAvance.cancelar(); pasarATurnoB(); };
 
     cont.querySelectorAll('[data-dif]').forEach(b => {
       b.onclick = () => {
@@ -1907,11 +1996,40 @@ function juegoKaraoke(cont) {
       render();
     };
 
+    // Al pegar un link válido se carga solo en la pantalla
+    const inpUrl = cont.querySelector('#voz-url');
+    if (inpUrl) {
+      let idCarga = null;
+      inpUrl.oninput = () => {
+        clearTimeout(idCarga);
+        idCarga = setTimeout(() => {
+          const val = inpUrl.value.trim();
+          const id = extraerIdYoutube(val);
+          if (!id || id === ytId || !inpUrl.isConnected) return;
+          ytUrl = val;
+          ytId = id;
+          const ta2 = cont.querySelector('#voz-letra-ref');
+          if (ta2) prepararLetraRef(ta2.value);
+          render();
+        }, 450);
+      };
+    }
+
     const ta = cont.querySelector('#voz-letra-ref');
     if (ta) ta.oninput = () => prepararLetraRef(ta.value);
 
     const btnStart = cont.querySelector('#voz-start');
-    if (btnStart) btnStart.onclick = iniciarCanto;
+    if (btnStart) btnStart.onclick = () => {
+      iniciarCanto().then(() => {
+        // "Empezar" también le da Play al karaoke
+        if (cantando && ytPlayer && typeof ytPlayer.playVideo === 'function') {
+          try {
+            const st = typeof ytPlayer.getPlayerState === 'function' ? ytPlayer.getPlayerState() : -1;
+            if (st !== 1) ytPlayer.playVideo();
+          } catch (_) { /* el reproductor todavía no está listo */ }
+        }
+      });
+    };
 
     const btnPausa = cont.querySelector('#voz-pausa');
     if (btnPausa) btnPausa.onclick = () => {
@@ -1940,6 +2058,7 @@ function juegoKaraoke(cont) {
         render();
       };
     });
+    programarAutoKaraoke();
 
     cont.querySelectorAll('[data-silla]').forEach(el => {
       el.onclick = () => {

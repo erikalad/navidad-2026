@@ -10,7 +10,7 @@ const JUEGOS = [
   { slug: 'trato-hecho', icono: 'briefcase', acento: '#f59e0b', nivel: 'Maletines', titulo: 'Trato Hecho', descripcion: 'Maletines, ofertas y La Banca.', voz: 'Trato Hecho. Maletines, ofertas y La Banca.', iniciar: juegoTratoHecho, individual: true },
   { slug: 'pasapalabra', icono: 'whole-word', acento: '#ff8a1f', nivel: 'El rosco', titulo: 'Pasapalabra', descripcion: 'El rosco. Definición, letra y tiempo.', voz: 'Pasapalabra. El rosco, con definición, letra y tiempo.', iniciar: juegoRosco, individual: true },
   { slug: 'silueta', icono: 'scan-search', acento: '#38d6ff', nivel: 'Fácil', titulo: 'Adiviná la silueta', descripcion: 'Una sombra, cuatro opciones y cinco segundos.', voz: 'Ahora más fácil. Adiviná la silueta. Una sombra, cuatro opciones, y cinco segundos para decir cuál es.', iniciar: juegoSiluetas, individual: true },
-  { slug: 'adivina-la-cancion', icono: 'eighth-notes', acento: '#d946ef', nivel: 'Para cantar', titulo: 'Adiviná la canción', descripcion: 'Sale un nombre al azar y tiene que adivinar el tema.', voz: 'Adiviná la canción. Sale un nombre, y esa persona tiene que adivinar el tema.', iniciar: juegoVillancicos, individual: true },
+  { slug: 'adivina-la-cancion', icono: 'eighth-notes', acento: '#d946ef', nivel: 'Para cantar', titulo: 'Adiviná la canción', descripcion: 'Una canción para cada uno, por turno. Diez segundos y decís el nombre.', voz: 'Adiviná la canción. Una canción para cada uno, por turno. Suenan diez segundos, y decís el nombre del tema.', iniciar: juegoVillancicos, individual: true },
   { slug: 'trivia', icono: 'circle-question-mark', acento: '#8b5cf6', nivel: 'Preguntas', titulo: 'Trivia navideña', descripcion: 'Como en Ahora caigo: letras de ayuda, reloj y trampilla. La difícil vale el doble.', voz: 'Trivia navideña, al estilo Ahora caigo. Si no la sacás, se abre la trampilla. La difícil vale el doble.', iniciar: juegoTrivia, individual: true },
   { slug: 'karaoke', icono: 'mic-vocal', acento: '#e11d48', nivel: 'Show', titulo: 'La Voz Karaoke', descripcion: 'Cantá y hacé girar las cuatro sillas.', voz: 'La Voz. Karaoke. Se canta, y se hacen girar las sillas.', iniciar: juegoKaraoke },
   { slug: '100-argentinos', icono: 'messages-square', acento: '#2f7bff', nivel: 'En familia', titulo: '100 argentinos dicen', descripcion: 'Adiviná las respuestas más votadas de la familia.', voz: 'Cien argentinos dicen. Hay que adivinar lo que más contestó la familia.', iniciar: juego100 },
@@ -132,7 +132,9 @@ function juegoRosco(cont) {
       avisar('¡Se acabó el tiempo!');
       const ok = estado.filter(x => x === 'ok').length;
       if (typeof decir === 'function') decir(`¡Tiempo! ${ok} aciertos. El pozo queda para la próxima.`);
+      Microfono.detener();
       render();
+      autoTerminarJuego(cont);
     }
   );
 
@@ -176,6 +178,8 @@ function juegoRosco(cont) {
       const ok = estado.filter(x => x === 'ok').length;
       decir(`Terminó el rosco. ${ok} aciertos.`);
     }
+    Microfono.detener();
+    autoTerminarJuego(cont);
   }
 
   function onVoz(texto) {
@@ -215,7 +219,21 @@ function juegoRosco(cont) {
   function alternarMicrofono() {
     if (Microfono.activo) Microfono.detener();
     else Microfono.iniciar(onVoz, () => render());
+    MicAuto.guardar(Microfono.activo);
     render();
+  }
+
+  // Arranca solo: la compu dice quién empieza, larga el reloj, lee la primera letra
+  // y después prende el micrófono (si no lo apagaron antes).
+  function arrancarSolo() {
+    if (timer.corriendo() || terminado || actual < 0) return;
+    timer.iniciar();
+    if (MicAuto.quiere()) {
+      if (vozActiva && 'speechSynthesis' in window) micPausadoPorVoz = true;
+      else Microfono.iniciar(onVoz, () => render());
+    }
+    render();
+    leerActual();
   }
 
   function render() {
@@ -286,8 +304,7 @@ function juegoRosco(cont) {
         timer.pausar();
         detenerVoz();
       } else {
-        timer.iniciar();
-        leerActual();
+        arrancarSolo();
       }
       render();
     };
@@ -304,16 +321,21 @@ function juegoRosco(cont) {
       terminado = false;
       mostrarRta = false;
       timer.reiniciar(TIEMPO);
+      AutoAvance.cancelar();
       render();
-      leerActual();
+      arrancarSolo();
     };
     actualizarEtiquetas();
   }
 
   render();
-  if (arranque.decirAhora && arranque.persona && typeof decir === 'function') {
-    decir(`Empieza ${arranque.persona.nombre}.`);
-  }
+  const vivoRosco = () => cont.isConnected && !terminado && actual >= 0;
+  const quien = arranque.decirAhora && arranque.persona ? `Empieza ${arranque.persona.nombre}. ` : '';
+  esperarLibre(vivoRosco, () => {
+    if (typeof decir === 'function') {
+      decir(`${quien}¡Arranca el rosco!`, () => setTimeout(() => esperarLibre(vivoRosco, arrancarSolo), 300));
+    } else arrancarSolo();
+  });
 }
 
 // ===================================================
@@ -429,26 +451,33 @@ function ponerPrimero(lista, id) {
   return lista;
 }
 
-function armarRondaCanciones() {
+// La ronda va de a uno: cada canción le toca a otra persona, siempre en el mismo orden
+// (empieza quien salió en la presentación). Lucía y Angie tienen sus temas; el resto
+// se reparte. Todos tienen la misma cantidad de turnos.
+function armarRondaCanciones(primeroId) {
+  const elenco = typeof ELENCO !== 'undefined' ? ELENCO : [];
+  const nombreDe = (id) => elenco.find(p => p.id === id)?.nombre || id;
+  let juegan = (typeof poolArranque === 'function' ? poolArranque() : elenco).map(p => p.id);
+  if (!juegan.length) juegan = ['lucia', 'angelica', 'camila', 'erika', 'sofia', 'dylan', 'sebastian', 'gaston'];
+  const pools = {};
+  if (juegan.includes('lucia')) pools.lucia = mezclar(CANCIONES_LUCIA);
+  if (juegan.includes('angelica')) pools.angelica = mezclar(CANCIONES_ANGIE);
+  const otros = juegan.filter(id => !pools[id]);
+  const general = mezclar(CANCIONES_GENERAL);
+  otros.forEach(id => { pools[id] = []; });
+  general.forEach((c, k) => { if (otros.length) pools[otros[k % otros.length]].push(c); });
+  // Si alguien no tiene temas propios (pocos jugadores), usa los de Lucía o Angie que sobren
+  const vueltas = Math.max(1, Math.min(...juegan.map(id => pools[id].length)));
+  const orden = mezclar(juegan.filter(id => id !== primeroId));
+  if (primeroId && juegan.includes(primeroId)) orden.unshift(primeroId);
   const ronda = [];
-  const nombreDe = (id) => (typeof ELENCO !== 'undefined' && ELENCO.find(p => p.id === id)?.nombre) || id;
-  const sumar = (id, temas) => {
-    temas.forEach(c => ronda.push({ ...c, quien: id, nombre: nombreDe(id) }));
-  };
-  sumar('lucia', CANCIONES_LUCIA);
-  sumar('angelica', CANCIONES_ANGIE);
-  const otros = ['camila', 'erika', 'sofia', 'dylan', 'sebastian', 'gaston'];
-  const pool = mezclar(CANCIONES_GENERAL);
-  const base = Math.floor(pool.length / otros.length);
-  let extra = pool.length % otros.length;
-  let cursor = 0;
-  otros.forEach(id => {
-    const n = base + (extra > 0 ? 1 : 0);
-    if (extra > 0) extra--;
-    sumar(id, pool.slice(cursor, cursor + n));
-    cursor += n;
-  });
-  return mezclar(ronda);
+  for (let v = 0; v < vueltas; v++) {
+    orden.forEach(id => {
+      const c = pools[id][v];
+      if (c) ronda.push({ ...c, quien: id, nombre: nombreDe(id), vuelta: v + 1 });
+    });
+  }
+  return ronda;
 }
 
 // Pista que no es letra: cantidad de palabras y primera letra
@@ -457,16 +486,47 @@ function pistaTexto(titulo) {
   return `Pista: ${palabras.length} palabra${palabras.length > 1 ? 's' : ''} · empieza con "${titulo[0].toUpperCase()}"`;
 }
 
+// Otras formas de decir algunos títulos por voz (el micrófono escribe como escucha)
+const ALIAS_CANCIONES = {
+  'Mambo No. 5': ['mambo numero 5', 'mambo 5', 'mambo numero cinco', 'mambo cinco'],
+  "Can't Stop the Feeling": ['cant stop the feeling', 'can stop the feeling', 'stop the feeling'],
+  "Livin' la vida loca": ['living la vida loca', 'la vida loca'],
+  "Stayin' Alive": ['staying alive'],
+  "Hips Don't Lie": ['hips dont lie', 'hips don lie'],
+  "We Don't Talk Anymore": ['we dont talk anymore'],
+  'FourFiveSeconds': ['four five seconds', '4 5 seconds'],
+  'Un elefante se balanceaba': ['un elefante', 'el elefante se balanceaba'],
+  'Cumpleaños feliz': ['feliz cumpleaños'],
+  'YMCA': ['y m c a', 'ymca', 'i m c a'],
+  'Aserejé': ['asereje', 'aserejé', 'la cancion del aserejé'],
+  'Baby Shark': ['baby shark', 'tiburon bebe', 'tiburoncito'],
+};
+
 function juegoVillancicos(cont) {
   const arranque = typeof marcarArranque === 'function' ? marcarArranque('adivina-la-cancion') : { persona: null, decirAhora: false };
-  const lista = ponerPrimero(armarRondaCanciones(), arranque.persona && arranque.persona.id);
+  const lista = armarRondaCanciones(arranque.persona && arranque.persona.id);
   let avisarArranque = arranque.decirAhora;
+  const RESPUESTA_SEG = [10, 8]; // tiempo para contestar después de la 1.ª y la 2.ª escucha
   let i = 0;
-  let revelado = false;
+  let turno = 0;          // cambia con cada canción: corta lo que quedó pendiente de la anterior
+  let fase = 'anuncio';   // anuncio | sonando | responde | acerto | revelada
+  let escuchas = 0;       // cuántas veces sonó la pista de esta canción
+  let pulsada = false;
+  let valor = 3;          // lo que vale acertar ahora: 3 mientras suena, 2 después, 1 con la segunda escucha
+  let ganados = 0;
+  let oido = '';
   let audio = null;
   let audioTimeout = null;
-
   let barraTick = null;
+
+  function vivo(t) { return t === turno && cont.isConnected; }
+  function enPausa() { return !!document.querySelector('.noche-pausa, .pj-root'); }
+  // Espera a que no esté la Pausa de la tele (ni "Cómo se juega") antes de seguir
+  function cuandoSeguir(t, fn) {
+    if (!vivo(t)) return;
+    if (enPausa()) { setTimeout(() => cuandoSeguir(t, fn), 400); return; }
+    fn();
+  }
 
   function marcarSonando(on) {
     cont.querySelector('.pista-musical')?.classList.toggle('sonando', on);
@@ -496,17 +556,46 @@ function juegoVillancicos(cont) {
     if (barraTick) { clearInterval(barraTick); barraTick = null; }
     const f = document.getElementById('yt-pista');
     if (f) f.remove();
-    const barra = cont.querySelector('#pista-barra');
-    if (barra) barra.innerHTML = '';
+  }
+
+  function apagarMic() {
+    if (Microfono.activo) Microfono.detener();
   }
 
   // Se registra para que se corte al salir del juego
-  _temporizadores.push({ pausar: detenerAudio });
+  _temporizadores.push({ pausar: () => { detenerAudio(); apagarMic(); } });
+
+  // Reloj para contestar (se pausa con la Pausa de la tele)
+  const reloj = crearTemporizador(RESPUESTA_SEG[0], pintarReloj, () => {
+    if (fase !== 'responde') return;
+    if (escuchas < 2 && !pulsada) segundaEscucha();
+    else revelar(false);
+  });
+
+  function pintarReloj(seg) {
+    const el = cont.querySelector('#v-reloj');
+    if (el) {
+      el.textContent = seg;
+      el.closest('.cancion-reloj')?.classList.toggle('urgente', seg > 0 && seg <= 3);
+    }
+    if (typeof Sonido100 !== 'undefined' && seg >= 1 && seg <= 3) Sonido100.cuenta(seg === 1);
+  }
 
   // Reproduce solo el fragmento del video oficial (el iframe queda invisible: solo se escucha)
   // y muestra una barra con el inicio, el final y el avance.
-  function reproducirPista(v) {
+  function reproducirPista() {
+    const v = lista[i];
+    const t = turno;
     detenerAudio();
+    apagarMic(); // con la música sonando no se escucha: el micrófono tomaría la letra del tema
+    reloj.pausar();
+    AutoAvance.cancelar();
+    escuchas += 1;
+    pulsada = false;
+    fase = 'sonando';
+    valor = escuchas === 1 ? 3 : 1;
+    oido = '';
+    render(false);
     const f = document.createElement('iframe');
     f.id = 'yt-pista';
     f.allow = 'autoplay; encrypted-media';
@@ -518,38 +607,171 @@ function juegoVillancicos(cont) {
     marcarSonando(true);
 
     const barra = cont.querySelector('#pista-barra');
-    barra.innerHTML = `
-      <div class="pista-tiempos">
-        <span>${formatoTiempo(desde)}</span>
-        <span id="pista-actual">${formatoTiempo(desde)}</span>
-        <span>${formatoTiempo(desde + DURACION_PISTA)}</span>
-      </div>
-      <div class="pista-track"><div class="pista-fill"></div></div>`;
-    const fill = barra.querySelector('.pista-fill');
-    const actual = barra.querySelector('#pista-actual');
+    if (barra) {
+      barra.innerHTML = `
+        <div class="pista-tiempos">
+          <span>${formatoTiempo(desde)}</span>
+          <span id="pista-actual">${formatoTiempo(desde)}</span>
+          <span>${formatoTiempo(desde + DURACION_PISTA)}</span>
+        </div>
+        <div class="pista-track"><div class="pista-fill"></div></div>`;
+    }
     const inicio = Date.now();
     barraTick = setInterval(() => {
-      const t = Math.min(DURACION_PISTA, (Date.now() - inicio) / 1000);
-      fill.style.width = `${(t / DURACION_PISTA) * 100}%`;
-      actual.textContent = formatoTiempo(Math.floor(desde + t));
+      const fill = cont.querySelector('#pista-barra .pista-fill');
+      const actual = cont.querySelector('#pista-actual');
+      const seg = Math.min(DURACION_PISTA, (Date.now() - inicio) / 1000);
+      if (fill) fill.style.width = `${(seg / DURACION_PISTA) * 100}%`;
+      if (actual) actual.textContent = formatoTiempo(Math.floor(desde + seg));
     }, 200);
 
     audioTimeout = setTimeout(() => {
-      clearInterval(barraTick);
-      barraTick = null;
-      fill.style.width = '100%';
-      actual.textContent = 'Fin';
-      marcarSonando(false);
-      const ff = document.getElementById('yt-pista');
-      if (ff) ff.remove();
       audioTimeout = null;
+      detenerAudio();
+      if (!vivo(t) || fase !== 'sonando') return;
+      cuandoSeguir(t, () => { if (fase === 'sonando') abrirRespuesta(escuchas === 1 ? 2 : 1); });
     }, (DURACION_PISTA + 1.5) * 1000);
   }
 
+  // Se terminó el fragmento (o tocaron el pulsador): corre el reloj y escucha la respuesta
+  function abrirRespuesta(vale) {
+    fase = 'responde';
+    valor = vale;
+    reloj.reiniciar(pulsada ? RESPUESTA_SEG[0] : RESPUESTA_SEG[Math.min(1, escuchas - 1)]);
+    render(false);
+    reloj.iniciar();
+    escuchar();
+  }
+
+  function segundaEscucha() {
+    const t = turno;
+    reloj.pausar();
+    apagarMic();
+    if (typeof decir === 'function') {
+      decir('Otra vez. Escuchá de nuevo.', () => cuandoSeguir(t, () => { if (fase === 'responde') reproducirPista(); }));
+    } else reproducirPista();
+  }
+
+  function escuchar() {
+    if (fase !== 'responde' || Microfono.activo || !MicAuto.quiere()) return;
+    Microfono.iniciar(onVoz, marcarMic);
+    marcarMic();
+  }
+
+  function marcarMic() {
+    const b = cont.querySelector('#v-mic');
+    if (!b) return;
+    const on = Microfono.activo;
+    b.className = `btn ${on ? 'btn-sec' : 'btn-fantasma'}`;
+    b.innerHTML = `${icono(on ? 'mic' : 'mic-off')}${on ? 'Escuchando' : 'Micrófono'}`;
+  }
+
+  function alternarMic() {
+    if (Microfono.activo) {
+      Microfono.detener();
+      MicAuto.guardar(false);
+    } else {
+      MicAuto.guardar(true);
+      if (fase === 'responde') Microfono.iniciar(onVoz, marcarMic);
+      else avisar('El micrófono se prende solo cuando termina la música');
+    }
+    marcarMic();
+  }
+
+  function dijoElTitulo(texto, v) {
+    if (dijoLaRespuesta(texto, v.titulo)) return true;
+    const alias = ALIAS_CANCIONES[v.titulo] || [];
+    if (typeof normalizar100 === 'function') {
+      const dicho = normalizar100(texto);
+      if (alias.some(a => { const n = normalizar100(a); return n && (dicho === n || dicho.includes(n)); })) return true;
+    }
+    if (typeof evaluarUnica100 === 'function') {
+      const ev = evaluarUnica100(texto, v.titulo, alias, '');
+      if (ev.tipo === 'ok') return true;
+    }
+    return false;
+  }
+
+  function onVoz(texto) {
+    if (!texto || fase !== 'responde') return;
+    // La compu hablando no cuenta como respuesta
+    if (window.speechSynthesis?.speaking) return;
+    const v = lista[i];
+    oido = texto;
+    if (dijoElTitulo(texto, v)) { acertar(valor); return; }
+    const el = cont.querySelector('#v-oido');
+    if (el) el.textContent = `Escuché: “${texto}”`;
+  }
+
+  function acertar(pts) {
+    if (fase === 'acerto' || fase === 'revelada') return;
+    const v = lista[i];
+    const t = turno;
+    detenerAudio();
+    apagarMic();
+    reloj.pausar();
+    fase = 'acerto';
+    ganados = pts;
+    sumarPuntos(pts);
+    if (typeof Sonido100 !== 'undefined') Sonido100.acierto();
+    render(false);
+    const sig = lista[i + 1];
+    if (typeof decir === 'function') decir(`¡Correcto! Era ${v.titulo}. ${pts} ${pts === 1 ? 'punto' : 'puntos'}.`);
+    programarSiguiente(t, sig);
+  }
+
+  function revelar(manual) {
+    if (fase === 'acerto' || fase === 'revelada') return;
+    const v = lista[i];
+    const t = turno;
+    detenerAudio();
+    apagarMic();
+    reloj.pausar();
+    fase = 'revelada';
+    if (!manual && typeof Sonido100 !== 'undefined') Sonido100.error();
+    render(false);
+    if (typeof decir === 'function') decir(`${manual ? '' : 'Se acabó el tiempo. '}Era ${v.titulo}.`);
+    programarSiguiente(t, lista[i + 1]);
+  }
+
+  function programarSiguiente(t, sig) {
+    AutoAvance.programar(6, sig ? `Siguiente canción: le toca a ${sig.nombre}` : 'Fin de las canciones', () => {
+      if (!vivo(t)) return;
+      siguiente();
+    }, { vivo: () => vivo(t) });
+  }
+
+  function siguiente() {
+    AutoAvance.cancelar();
+    detenerAudio();
+    apagarMic();
+    reloj.pausar();
+    turno += 1;
+    i += 1;
+    if (i >= lista.length) { renderFin(); return; }
+    empezarCancion();
+  }
+
+  function empezarCancion() {
+    escuchas = 0;
+    pulsada = false;
+    valor = 3;
+    ganados = 0;
+    oido = '';
+    fase = 'anuncio';
+    reloj.reiniciar(RESPUESTA_SEG[0]);
+    render(true);
+  }
+
   function anunciar(v) {
-    const texto = avisarArranque ? `Empieza ${v.nombre}. Adiviná.` : `${v.nombre}, adiviná.`;
+    const t = turno;
+    const texto = avisarArranque
+      ? `Empieza ${v.nombre}. Adiviná. Género: ${v.genero}.`
+      : `Le toca a ${v.nombre}. Género: ${v.genero}.`;
     avisarArranque = false;
-    if (typeof decir === 'function') decir(texto);
+    const arrancar = () => cuandoSeguir(t, () => { if (fase === 'anuncio') reproducirPista(); });
+    if (typeof decir === 'function') decir(texto, () => setTimeout(arrancar, 300));
+    else setTimeout(arrancar, 1200);
     if (typeof equipoDe !== 'function') return;
     if (equipoDe(v.quien) >= 0 && typeof elegirJugador === 'function') {
       elegirJugador(v.quien);
@@ -569,66 +791,84 @@ function juegoVillancicos(cont) {
     return ELENCO.find(p => p.id === id)?.foto || '';
   }
 
+  function renderFin() {
+    fase = 'fin';
+    cont.innerHTML = `
+      <div class="tarjeta-grande">
+        <div class="tarjeta-icono">${icono('trophy')}</div>
+        <h2 class="pregunta">¡Se terminaron las canciones!</h2>
+        <p class="meta">Revisá el marcador de arriba.</p>
+      </div>`;
+    if (typeof decir === 'function') decir('Se terminaron las canciones.');
+    autoTerminarJuego(cont);
+  }
+
+  function estadoTexto(v) {
+    if (fase === 'anuncio') return `Le toca a ${v.nombre}…`;
+    if (fase === 'sonando') return escuchas > 1 ? 'Segunda escucha · vale 1 punto' : 'Suena la pista · si la sabés, tocá ¡La sé! (vale 3)';
+    if (fase === 'responde') return pulsada ? `¡Pulsó ${v.nombre}! Decí el nombre del tema` : `Decí el nombre del tema · vale ${valor} ${valor === 1 ? 'punto' : 'puntos'}`;
+    if (fase === 'acerto') return `¡Correcto! +${ganados} ${ganados === 1 ? 'punto' : 'puntos'} para ${v.nombre}`;
+    return 'Nadie la sacó esta vez';
+  }
+
   function render(conVoz) {
     const v = lista[i];
+    const sig = lista[i + 1];
     const foto = fotoDe(v.quien);
+    const revelado = fase === 'acerto' || fase === 'revelada';
+    const responde = fase === 'responde';
     cont.innerHTML = `
-      <p class="meta">Canción ${i + 1} de ${lista.length} · Género: <strong>${esc(v.genero)}</strong></p>
+      <p class="meta">Canción ${i + 1} de ${lista.length} · Género: <strong>${esc(v.genero)}</strong>${sig ? ` · Después: <strong>${esc(sig.nombre)}</strong>` : ''}</p>
       <div class="cancion-quien">
         ${foto ? `<img src="${foto}" alt="">` : ''}
         <div>
           <p class="cancion-nombre">${esc(v.nombre.toUpperCase())}</p>
-          <p class="cancion-adivina">${i === 0 ? 'EMPIEZA · ADIVINÁ' : 'ADIVINÁ'}</p>
+          <p class="cancion-adivina">${i === 0 ? 'EMPIEZA · ADIVINÁ' : 'LE TOCA · ADIVINÁ'}</p>
+        </div>
+        <div class="cancion-reloj ${responde ? 'on' : ''}" aria-hidden="${responde ? 'false' : 'true'}">
+          <span class="tiempo" id="v-reloj">${reloj.restante}</span>
+          <span class="cancion-reloj-ley">para contestar</span>
         </div>
       </div>
-      <div class="tarjeta-grande pista-musical ${revelado ? 'revelada' : ''}">
+      <div class="tarjeta-grande pista-musical ${revelado ? 'revelada' : ''} ${fase === 'revelada' ? 'nadie' : ''} ${pulsada && responde ? 'pulsada' : ''} ${fase === 'sonando' ? 'sonando' : ''}">
         <span class="pista-sello">${icono('eighth-notes')}La pista musical</span>
         <div class="pista-eq" aria-hidden="true">${Array.from({ length: 14 }, (_, k) => `<span style="--k:${k}"></span>`).join('')}</div>
         <p class="frase">${esc(pistaTexto(v.titulo))}</p>
-        <h2 class="pregunta">${revelado ? esc(v.titulo) : '¿Qué canción es?'}</h2>
+        <h2 class="pregunta">${revelado ? esc(v.titulo) : pulsada && responde ? `¡Pulsó ${esc(v.nombre)}! ¿Cuál es?` : '¿Qué canción es?'}</h2>
+        <p class="cancion-estado ${fase}">${esc(estadoTexto(v))}</p>
+        <p class="meta cancion-oido" id="v-oido">${oido && responde ? `Escuché: “${esc(oido)}”` : ''}</p>
       </div>
       <div id="pista-barra" class="pista-barra"></div>
       <div class="acciones">
-        <button class="btn btn-oro" id="v-audio">${icono('volume-2')}Escuchar pista</button>
-        <button class="btn btn-peligro" id="v-pulsador">${icono('bell')}¡La sé!</button>
-        <button class="btn btn-fantasma" id="v-revelar">${icono(revelado ? 'eye-off' : 'eye')}${revelado ? 'Ocultar' : 'Revelar'}</button>
+        <button class="btn btn-peligro" id="v-pulsador" ${fase !== 'sonando' ? 'disabled' : ''}>${icono('bell')}¡La sé!</button>
+        <button class="btn btn-verde" id="v-acerto" ${revelado || fase === 'anuncio' ? 'disabled' : ''}>${icono('check')}Acertó (+${valor})</button>
+        <button class="btn btn-fantasma" id="v-audio" ${fase === 'anuncio' ? 'disabled' : ''}>${icono('rotate-ccw')}Repetir pista</button>
+        <button class="btn btn-fantasma" id="v-revelar" ${revelado ? 'disabled' : ''}>${icono('eye')}Revelar</button>
+        <button class="btn ${Microfono.activo ? 'btn-sec' : 'btn-fantasma'}" id="v-mic">${icono(Microfono.activo ? 'mic' : 'mic-off')}${Microfono.activo ? 'Escuchando' : 'Micrófono'}</button>
         <button class="btn btn-sec" id="v-siguiente">Siguiente${icono('skip-forward')}</button>
-      </div>
-      <div class="acciones">${htmlPuntos([1, 2, 3])}</div>`;
+      </div>`;
 
-    cont.querySelector('#v-audio').onclick = () => reproducirPista(v);
     cont.querySelector('#v-pulsador').onclick = () => {
+      if (fase !== 'sonando') return;
       detenerAudio();
       sonarPulsador();
-      const tarjeta = cont.querySelector('.pista-musical');
-      if (tarjeta && !revelado) {
-        tarjeta.classList.remove('pulsada');
-        void tarjeta.offsetWidth;
-        tarjeta.classList.add('pulsada');
-        const preg = tarjeta.querySelector('.pregunta');
-        if (preg) preg.textContent = `¡Pulsó ${v.nombre}! ¿Cuál es?`;
-      }
+      pulsada = true;
+      const vale = escuchas === 1 ? 3 : 1;
       if (typeof decir === 'function') decir(`${v.nombre}, ¿cuál es?`);
+      abrirRespuesta(vale);
     };
-    cont.querySelector('#v-revelar').onclick = () => {
-      revelado = !revelado;
-      if (revelado) {
-        detenerAudio();
-        if (typeof decir === 'function') decir(`Era ${v.titulo}.`);
-      }
-      render(false);
+    cont.querySelector('#v-acerto').onclick = () => acertar(valor);
+    cont.querySelector('#v-audio').onclick = () => {
+      if (revelado) { reproducirPista(); fase = 'revelada'; render(false); return; }
+      reproducirPista();
     };
-    cont.querySelector('#v-siguiente').onclick = () => {
-      detenerAudio();
-      i = (i + 1) % lista.length;
-      revelado = false;
-      render(true);
-    };
-    conectarPuntos(cont);
+    cont.querySelector('#v-revelar').onclick = () => revelar(true);
+    cont.querySelector('#v-mic').onclick = alternarMic;
+    cont.querySelector('#v-siguiente').onclick = siguiente;
     if (conVoz) anunciar(v);
   }
 
-  render(true);
+  empezarCancion();
 }
 
 // ===================================================
@@ -1319,7 +1559,9 @@ function juegoTrivia(cont) {
           <p class="meta">Revisá el marcador de arriba.</p>
           <div class="acciones"><button class="btn btn-oro" id="t-otra">${icono('rotate-ccw')}Jugar de nuevo</button></div>
         </div>`;
+      if (!AutoAvance.activo) autoTerminarJuego(cont);
       cont.querySelector('#t-otra').onclick = () => {
+        AutoAvance.cancelar();
         const nuevo = typeof marcarArranque === 'function' ? marcarArranque('trivia') : null;
         lista = ponerPrimero(armarRondaTrivia(), nuevo && nuevo.persona && nuevo.persona.id);
         avisarArranque = true;
@@ -1621,6 +1863,7 @@ function juegoPasarRegalo(contExterior) {
   let quienEmpieza = '';
   let elegido = null;
   let ronda = 0;
+  let sinAutoArranque = false; // la conductora tocó "Esperar" en la pantalla de quiénes juegan
 
   const musica = crearMusicaYoutube(ytBox, YT_MUSICA_REGALO);
   const timer = crearTemporizador(1, null, () => parar());
@@ -1704,6 +1947,7 @@ function juegoPasarRegalo(contExterior) {
           render();
         };
       });
+      cont.querySelector('#p-nuevo').onfocus = () => AutoAvance.cancelar();
       cont.querySelector('#p-sumar').onsubmit = (e) => {
         e.preventDefault();
         const n = cont.querySelector('#p-nuevo').value.trim();
@@ -1712,7 +1956,15 @@ function juegoPasarRegalo(contExterior) {
         fuera.delete(n);
         render();
       };
+      // Si nadie toca nada, la música arranca sola (tocar una cara reinicia la cuenta)
+      if (!sinAutoArranque && enJuego >= 2) {
+        AutoAvance.programar(12, `Arranca la música · ${enJuego} en juego`, () => cont.querySelector('#p-empezar')?.click(), {
+          vivo: () => cont.isConnected && fase === 'listo',
+          alEsperar: () => { sinAutoArranque = true; },
+        });
+      } else AutoAvance.cancelar();
       cont.querySelector('#p-empezar').onclick = () => {
+        AutoAvance.cancelar();
         nombres = disponibles.filter(n => !fuera.has(n));
         if (nombres.length < 2) { avisar('Necesitás al menos 2 personas'); return; }
         const preferido = arranque.persona && nombres.find(n => {
@@ -1958,10 +2210,46 @@ function juegoSiluetas(cont) {
       resultado = 'tiempo';
       sonarPip(true, true);
       render();
+      programarSiguiente();
     }
   );
 
+  // Después de cada resultado pasa sola a la siguiente silueta; al terminar un nivel, al próximo.
+  const ORDEN_NIVELES = ['muy_facil', 'facil', 'dificil'];
+  let paso = 0;
+  function programarSiguiente() {
+    const marca = ++paso;
+    const ultima = i + 1 >= pool.length;
+    AutoAvance.programar(ultima ? 3 : 4, ultima ? 'Fin del nivel' : 'Siguiente silueta', avanzar, {
+      vivo: () => cont.isConnected && marca === paso,
+    });
+  }
+  function avanzar() {
+    paso++;
+    AutoAvance.cancelar();
+    if (resultado === 'espera') revelarRespuesta(elegida, true);
+    i++;
+    if (i < pool.length) cargar();
+    render();
+    if (i >= pool.length) programarNivel();
+  }
+  function programarNivel() {
+    const marca = ++paso;
+    const sig = ORDEN_NIVELES[ORDEN_NIVELES.indexOf(nivelKey) + 1];
+    if (!sig) { autoTerminarJuego(cont); return; }
+    const nombre = SILUETAS_NIVELES[sig].nombre;
+    if (typeof decir === 'function') decir(`Terminó el nivel ${SILUETAS_NIVELES[nivelKey].nombre}. Ahora, ${nombre}.`);
+    AutoAvance.programar(8, `Nivel ${nombre}`, () => iniciarNivel(sig), {
+      vivo: () => cont.isConnected && marca === paso,
+    });
+  }
+  function prenderMic() {
+    if (!Microfono.activo && MicAuto.quiere()) Microfono.iniciar(onVoz, () => render());
+  }
+
   function iniciarNivel(clave) {
+    paso++;
+    AutoAvance.cancelar();
     nivelKey = clave;
     pool = mezclar(SILUETAS_NIVELES[nivelKey].items);
     i = 0;
@@ -1983,6 +2271,7 @@ function juegoSiluetas(cont) {
     if (frenarReloj) return;
     timer.iniciar();
     sonarPip(false, false);
+    prenderMic();
   }
 
   // Como en Quién quiere ser millonario: la respuesta queda marcada en naranja
@@ -2002,7 +2291,7 @@ function juegoSiluetas(cont) {
     }, 1400);
   }
 
-  function revelarRespuesta(idx) {
+  function revelarRespuesta(idx, sinSeguir) {
     const ok = opciones[idx] === pool[i].correcta;
     resultado = ok ? 'ok' : 'no';
     if (ok) {
@@ -2012,6 +2301,7 @@ function juegoSiluetas(cont) {
       if (typeof Sonido100 !== 'undefined') Sonido100.error();
     }
     render();
+    if (!sinSeguir) programarSiguiente();
   }
 
   function onVoz(texto) {
@@ -2035,6 +2325,7 @@ function juegoSiluetas(cont) {
   function alternarMicrofono() {
     if (Microfono.activo) Microfono.detener();
     else Microfono.iniciar(onVoz, () => render());
+    MicAuto.guardar(Microfono.activo);
     render();
   }
 
@@ -2111,12 +2402,7 @@ function juegoSiluetas(cont) {
       b.onclick = () => responder(Number(b.dataset.k));
     });
     cont.querySelector('#s-mic').onclick = alternarMicrofono;
-    cont.querySelector('#s-sig').onclick = () => {
-      if (resultado === 'espera') revelarRespuesta(elegida);
-      i++;
-      if (i < pool.length) cargar();
-      render();
-    };
+    cont.querySelector('#s-sig').onclick = avanzar;
     actualizarEtiquetas();
   }
 
@@ -2127,6 +2413,7 @@ function juegoSiluetas(cont) {
       if (!resultado && !timer.corriendo()) {
         timer.iniciar();
         sonarPip(false, false);
+        prenderMic();
         render();
       }
     });

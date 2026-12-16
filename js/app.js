@@ -140,7 +140,124 @@ const Microfono = (() => {
   };
 })();
 
+// Micrófono automático: los juegos lo prenden solos. Si la conductora lo apaga
+// con su botón, queda apagado en todos los juegos hasta que lo vuelva a prender.
+const CLAVE_MIC_AUTO = 'navidad-mic-auto';
+const MicAuto = {
+  quiere() {
+    if (!Microfono.soportado()) return false;
+    try { return localStorage.getItem(CLAVE_MIC_AUTO) !== '0'; } catch (_) { return true; }
+  },
+  guardar(on) {
+    try { localStorage.setItem(CLAVE_MIC_AUTO, on ? '1' : '0'); } catch (_) { /* sin almacenamiento */ }
+  },
+};
+
+// ---------- Avance automático ----------
+// Cuenta regresiva chica abajo a la derecha ("Sigue solo en 5") con dos botones:
+// "Ya" (avanza ahora) y "Esperar" (cancela y deja todo a mano).
+// No corre mientras la compu habla, mientras está la Pausa de la tele o "Cómo se juega",
+// y se corta sola al salir del juego (detenerTodos saca los .overlay).
+const AutoAvance = (() => {
+  let actual = null;
+
+  function cancelar() {
+    if (!actual) return;
+    clearInterval(actual.id);
+    if (actual.el) actual.el.remove();
+    actual = null;
+  }
+
+  function enEspera(a) {
+    if (document.querySelector('.noche-pausa, .pj-root, .th-apertura-overlay')) return true;
+    if (a.esperarVoz && window.speechSynthesis?.speaking) return true;
+    return false;
+  }
+
+  function disparar() {
+    if (!actual) return;
+    const fn = actual.accion;
+    cancelar();
+    try { fn(); } catch (e) { console.error(e); }
+  }
+
+  function programar(segundos, texto, accion, opts = {}) {
+    cancelar();
+    const total = Math.max(1, segundos) * 1000;
+    const el = document.createElement('div');
+    el.className = 'overlay auto-avance';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `
+      <span class="aa-anillo" style="--p:1"><b>${Math.ceil(total / 1000)}</b></span>
+      <span class="aa-txt"><small>Sigue solo</small>${esc(texto)}</span>
+      <button type="button" class="aa-ya">Ya${icono('skip-forward')}</button>
+      <button type="button" class="aa-esperar" title="Cancelar el avance automático">${icono('pause')}Esperar</button>`;
+    document.body.appendChild(el);
+    const a = {
+      el, accion, total, resta: total, ultimo: Date.now(), id: null,
+      vivo: opts.vivo || null,
+      esperarVoz: opts.esperarVoz !== false,
+    };
+    actual = a;
+    el.querySelector('.aa-ya').onclick = disparar;
+    el.querySelector('.aa-esperar').onclick = () => {
+      cancelar();
+      if (typeof opts.alEsperar === 'function') opts.alEsperar();
+      avisar('En espera: seguí con los botones');
+    };
+    const anillo = el.querySelector('.aa-anillo');
+    const num = anillo.querySelector('b');
+    a.id = setInterval(() => {
+      if (actual !== a) return;
+      if (!el.isConnected || (a.vivo && !a.vivo())) { cancelar(); return; }
+      const ahora = Date.now();
+      const dt = ahora - a.ultimo;
+      a.ultimo = ahora;
+      const pausado = enEspera(a);
+      el.classList.toggle('en-pausa', pausado);
+      if (pausado) return;
+      a.resta -= dt;
+      anillo.style.setProperty('--p', String(Math.max(0, a.resta / a.total)));
+      num.textContent = String(Math.max(0, Math.ceil(a.resta / 1000)));
+      if (a.resta <= 0) disparar();
+    }, 200);
+    return a;
+  }
+
+  return {
+    programar,
+    cancelar,
+    get activo() { return !!actual; },
+  };
+})();
+
+// Corre fn cuando no hay Pausa de la tele, "Cómo se juega" ni la compu hablando.
+// vivo() en false (salieron del juego) la cancela.
+function esperarLibre(vivo, fn, conVoz = true) {
+  const tapado = () => !!document.querySelector('.noche-pausa, .pj-root, .th-apertura-overlay')
+    || (conVoz && !!window.speechSynthesis?.speaking);
+  const mirar = () => {
+    if (!vivo()) return;
+    if (tapado()) { setTimeout(mirar, 300); return; }
+    fn();
+  };
+  mirar();
+}
+
+// Al final de cada juego: cuenta y pasa sola a la tanda y al juego que sigue.
+function autoTerminarJuego(cont, segundos = 15) {
+  if (typeof Noche === 'undefined' || typeof slugActual !== 'function') return;
+  const slug = slugActual();
+  const i = typeof JUEGOS !== 'undefined' ? JUEGOS.findIndex(j => j.slug === slug) : -1;
+  if (i < 0) return;
+  const sig = JUEGOS[i + 1];
+  AutoAvance.programar(segundos, sig ? `Tanda y después ${sig.titulo}` : 'Cierre de la noche', () => Noche.terminar(), {
+    vivo: () => cont.isConnected && slugActual() === slug,
+  });
+}
+
 function detenerTodos() {
+  AutoAvance.cancelar();
   if (typeof PresentacionJuego !== 'undefined') PresentacionJuego.cortar();
   if (typeof cerrarCine === 'function' && document.querySelector('.cine-root')) cerrarCine();
   Microfono.detener();
