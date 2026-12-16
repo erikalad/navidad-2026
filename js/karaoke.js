@@ -579,9 +579,9 @@ function juegoKaraoke(cont) {
   }
   function leyendaBarra() {
     const n = girados.filter(Boolean).length;
-    return `<span class="voz-leyenda-fila"><i class="voz-dot afin"></i>Afinación <b>${Math.round(puntaje)}%</b></span>`
-      + `<span class="voz-leyenda-fila"><i class="voz-dot letra"></i>Letra <b>${puntajeLetra}%</b></span>`
-      + `<span class="voz-leyenda-fila"><i class="voz-dot sillas"></i>Sillas <b>${n}/4</b></span>`;
+    return `<span class="voz-leyenda-fila"><i class="voz-dot d-afin"></i>Afinación <b>${Math.round(puntaje)}%</b></span>`
+      + `<span class="voz-leyenda-fila"><i class="voz-dot d-letra"></i>Letra <b>${puntajeLetra}%</b></span>`
+      + `<span class="voz-leyenda-fila"><i class="voz-dot d-sillas"></i>Sillas <b>${n}/4</b></span>`;
   }
   let _leyendaActual = '';
   function actualizarBarraDOM() {
@@ -2009,9 +2009,9 @@ function juegoKaraoke(cont) {
             <div class="voz-barra-hito" style="bottom:50%"><span>50</span></div>
             <div class="voz-barra-hito" style="bottom:75%"><span>75</span></div>
             <div class="voz-barra-hito" style="bottom:90%"><span>90</span></div>
-            <div class="voz-seg afin" id="voz-seg-afin" style="bottom:0%;height:${pb.afin}%"></div>
-            <div class="voz-seg letra" id="voz-seg-letra" style="bottom:${pb.afin}%;height:${pb.letra}%"></div>
-            <div class="voz-seg sillas" id="voz-seg-sillas" style="bottom:${pb.afin + pb.letra}%;height:${pb.sillas}%"></div>
+            <div class="voz-seg s-afin" id="voz-seg-afin" style="bottom:0%;height:${pb.afin}%"></div>
+            <div class="voz-seg s-letra" id="voz-seg-letra" style="bottom:${pb.afin}%;height:${pb.letra}%"></div>
+            <div class="voz-seg s-sillas" id="voz-seg-sillas" style="bottom:${pb.afin + pb.letra}%;height:${pb.sillas}%"></div>
           </div>
 
           <span class="voz-mini-stat voz-leyenda" id="voz-mini-resumen">${_leyendaActual}</span>
