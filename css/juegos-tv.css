@@ -523,3 +523,29 @@ html.modo-juego {
 .pista-musical.revelada .pregunta { color: #8ff0bf; }
 #v-pulsador { box-shadow: 0 0 0 3px rgba(224, 64, 90, 0.25); }
 @media (prefers-reduced-motion: reduce) { .pista-musical.sonando .pista-eq span { animation: none; height: 70%; } }
+
+/* ---------- Trivia: la trampilla de "Ahora caigo" ---------- */
+.caigo-trampilla { position: relative; display: inline-flex; flex-direction: column; align-items: center; padding-bottom: 12px; flex: none; }
+.caigo-trampilla img { position: relative; z-index: 2; }
+.caigo-hueco {
+  position: absolute; left: 50%; bottom: 0; z-index: 1;
+  width: 128%; height: 26px; transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, #4c2a85 0%, #7c4ddb 55%, #c4b5fd 100%);
+  border: 2px solid #c4b5fd;
+  box-shadow: 0 0 18px rgba(139, 92, 246, 0.7);
+}
+.caigo-trampilla.cayo .caigo-hueco {
+  background: radial-gradient(ellipse at 50% 50%, #000 0%, #05010d 60%, #4c2a85 100%);
+  border-color: #e0405a;
+  box-shadow: 0 0 24px rgba(224, 64, 90, 0.8);
+  animation: caigo-abre 0.45s ease-out forwards;
+}
+.caigo-trampilla.cayo img { animation: caigo-cae 0.9s 0.35s cubic-bezier(0.55, 0, 0.9, 0.4) forwards; }
+.caigo-trampilla.salvado .caigo-hueco { border-color: #27b373; box-shadow: 0 0 22px rgba(39, 179, 115, 0.8); }
+@keyframes caigo-abre { from { width: 70%; } to { width: 135%; height: 32px; } }
+@keyframes caigo-cae {
+  0% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(55%) scale(0.45); opacity: 0; filter: brightness(0.3); }
+}
+@media (prefers-reduced-motion: reduce) { .caigo-trampilla.cayo img { animation: none; opacity: 0.25; } }

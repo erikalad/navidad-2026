@@ -11,7 +11,7 @@ const JUEGOS = [
   { slug: 'pasapalabra', icono: 'whole-word', acento: '#ff8a1f', nivel: 'El rosco', titulo: 'Pasapalabra', descripcion: 'El rosco. Definición, letra y tiempo.', voz: 'Pasapalabra. El rosco, con definición, letra y tiempo.', iniciar: juegoRosco, individual: true },
   { slug: 'silueta', icono: 'scan-search', acento: '#38d6ff', nivel: 'Fácil', titulo: 'Adiviná la silueta', descripcion: 'Una sombra, cuatro opciones y cinco segundos.', voz: 'Ahora más fácil. Adiviná la silueta. Una sombra, cuatro opciones, y cinco segundos para decir cuál es.', iniciar: juegoSiluetas, individual: true },
   { slug: 'adivina-la-cancion', icono: 'eighth-notes', acento: '#d946ef', nivel: 'Para cantar', titulo: 'Adiviná la canción', descripcion: 'Sale un nombre al azar y tiene que adivinar el tema.', voz: 'Adiviná la canción. Sale un nombre, y esa persona tiene que adivinar el tema.', iniciar: juegoVillancicos, individual: true },
-  { slug: 'trivia', icono: 'circle-question-mark', acento: '#8b5cf6', nivel: 'Preguntas', titulo: 'Trivia navideña', descripcion: 'Pregunta fácil o difícil. La difícil vale el doble.', voz: 'Trivia navideña. Hay preguntas fáciles y difíciles. La difícil vale el doble.', iniciar: juegoTrivia, individual: true },
+  { slug: 'trivia', icono: 'circle-question-mark', acento: '#8b5cf6', nivel: 'Preguntas', titulo: 'Trivia navideña', descripcion: 'Como en Ahora caigo: letras de ayuda, reloj y trampilla. La difícil vale el doble.', voz: 'Trivia navideña, al estilo Ahora caigo. Si no la sacás, se abre la trampilla. La difícil vale el doble.', iniciar: juegoTrivia, individual: true },
   { slug: 'karaoke', icono: 'mic-vocal', acento: '#e11d48', nivel: 'Show', titulo: 'La Voz Karaoke', descripcion: 'Cantá y hacé girar las cuatro sillas.', voz: 'La Voz. Karaoke. Se canta, y se hacen girar las sillas.', iniciar: juegoKaraoke },
   { slug: '100-argentinos', icono: 'messages-square', acento: '#2f7bff', nivel: 'En familia', titulo: '100 argentinos dicen', descripcion: 'Adiviná las respuestas más votadas de la familia.', voz: 'Cien argentinos dicen. Hay que adivinar lo que más contestó la familia.', iniciar: juego100 },
 ];
@@ -1042,7 +1042,7 @@ function juegoTrivia(cont) {
     () => {
       if (revelada || i >= lista.length) return;
       revelada = true;
-      if (typeof decir === 'function') decir('Se acabó el tiempo.');
+      if (typeof decir === 'function') decir(`Se acabó el tiempo. Era ${lista[i].r}. ¡Y se cae!`);
       if (typeof Sonido100 !== 'undefined') Sonido100.error();
       avisar('Se acabó el tiempo');
       render(false);
@@ -1157,7 +1157,7 @@ function juegoTrivia(cont) {
       timer.pausar();
       revelada = true;
       avisar('No contestó bien');
-      if (typeof decir === 'function') decir('No contestó bien.');
+      if (typeof decir === 'function') decir(`No. Era ${lista[i].r}. ¡Y se cae!`);
       render(false);
       programarSiguiente(2200);
       return;
@@ -1337,10 +1337,10 @@ function juegoTrivia(cont) {
         <span class="badge-mult">${icono('star')}Vale ${puntosTrivia(v)} puntos</span>
       </div>
       <div class="cancion-quien">
-        ${foto ? `<img src="${foto}" alt="">` : ''}
+        ${foto ? `<div class="caigo-trampilla ${revelada && !sumado ? 'cayo' : ''} ${revelada && sumado ? 'salvado' : ''}"><img src="${foto}" alt=""><span class="caigo-hueco" aria-hidden="true"></span></div>` : ''}
         <div>
           <p class="cancion-nombre">${esc(v.nombre.toUpperCase())}</p>
-          <p class="cancion-adivina">${i === 0 ? 'EMPIEZA · RESPONDÉ' : 'RESPONDÉ'}</p>
+          <p class="cancion-adivina">${revelada && !sumado ? '¡SE CAYÓ!' : revelada ? '¡SE SALVÓ!' : i === 0 ? 'EMPIEZA · RESPONDÉ' : 'RESPONDÉ'}</p>
           <p class="nivel-trivia ${v.nivel === 'dificil' ? 'dificil' : 'facil'}">${esc(textoNivel(v).toUpperCase())}</p>
         </div>
       </div>
