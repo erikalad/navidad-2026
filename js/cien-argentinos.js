@@ -1213,8 +1213,17 @@ function juego100(cont) {
   }
 
   // Destapa la próxima pregunta de la cola, la lee y (la primera vez) arranca el reloj.
+  function arrancarRelojDR(d) {
+    if (!drVivo(d) || d.etapa !== 'turno' || d.corriendo) return false;
+    d.corriendo = true;
+    d.timer.iniciar();
+    return true;
+  }
+
   function destaparSiguienteDR(primera) {
     const d = dr;
+    // Si contestaron antes de que se terminara de leer la primera, el reloj arranca igual.
+    if (!primera) arrancarRelojDR(d);
     if (!d.cola.length) { finalizarTurnoDR(false); return; }
     d.actual = d.cola.shift();
     const nueva = !d.destapadas.has(d.actual);
@@ -1225,9 +1234,7 @@ function juego100(cont) {
     enfocarInput();
     d.recienFila = -1;
     leerDR(d.preguntas[d.actual].pregunta, primera ? () => {
-      if (d.etapa !== 'turno' || d.corriendo) return;
-      d.corriendo = true;
-      d.timer.iniciar();
+      if (!arrancarRelojDR(d)) return;
       renderDineroRapido();
       enfocarInput();
     } : null);
