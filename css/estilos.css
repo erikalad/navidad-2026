@@ -3751,7 +3751,9 @@ textarea { width: 100%; min-height: 140px; resize: vertical; line-height: 1.45; 
   font-family: var(--font-display); font-weight: 400;
   font-size: clamp(3.4rem, 10vw, 9.5rem); line-height: 0.95; margin: 0;
   text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 0 40px var(--acento);
+  max-width: 100%; overflow-wrap: normal; word-break: keep-all; hyphens: manual;
 }
+.pj-palabra { display: inline-block; white-space: nowrap; }
 .pj-letra { display: inline-block; animation: pjSlam 0.55s cubic-bezier(.2, 1.4, .4, 1) both; animation-delay: calc(var(--i) * 45ms + 0.35s); }
 .pj-esp { display: inline-block; width: 0.28em; }
 @keyframes pjSlam { from { opacity: 0; transform: translateY(-60%) scale(1.8); } to { opacity: 1; transform: none; } }

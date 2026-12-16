@@ -455,6 +455,30 @@ const PRESENTACIONES = {
 };
 
 // ---------- El show ----------
+// Achica el título grande hasta que cada palabra entre entera y ocupe como mucho 2 renglones.
+function ajustarTituloPJ(el) {
+  if (!el || !el.isConnected) return;
+  el.style.fontSize = '';
+  const caja = el.parentElement;
+  const ancho = (caja ? caja.clientWidth : el.clientWidth) - 8;
+  if (ancho <= 0) return;
+  let fs = parseFloat(getComputedStyle(el).fontSize);
+  const palabras = Array.from(el.querySelectorAll('.pj-palabra'));
+  for (let n = 0; n < 40 && fs > 18; n++) {
+    const masAncha = Math.max(0, ...palabras.map(p => p.offsetWidth));
+    const renglones = new Set(palabras.map(p => p.offsetTop)).size;
+    if (masAncha <= ancho && renglones <= 2) break;
+    fs *= 0.93;
+    el.style.fontSize = `${fs.toFixed(1)}px`;
+  }
+}
+if (typeof window !== 'undefined') {
+  const reajustar = () => document.querySelectorAll('.pj-titulo').forEach(ajustarTituloPJ);
+  window.addEventListener('resize', reajustar);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(reajustar);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', reajustar);
+}
+
 const PresentacionJuego = (() => {
   let root = null;
   let slides = [];
@@ -535,9 +559,13 @@ const PresentacionJuego = (() => {
   }
 
   function htmlApertura(s) {
-    const letras = Array.from(juego.titulo).map((ch, i) =>
-      ch === ' ' ? '<span class="pj-esp"> </span>' : `<span class="pj-letra" style="--i:${i}">${esc(ch)}</span>`
-    ).join('');
+    // Cada palabra va entera en un bloque: el título salta de línea entre palabras, nunca en el medio.
+    let k = 0;
+    const letras = juego.titulo.split(' ').map(palabra => {
+      const spans = Array.from(palabra).map(ch => `<span class="pj-letra" style="--i:${k++}">${esc(ch)}</span>`).join('');
+      k += 1;
+      return `<span class="pj-palabra">${spans}</span>`;
+    }).join(' ');
     return `
       <section class="pj-apertura">
         <div class="pj-medalla">
@@ -726,6 +754,7 @@ const PresentacionJuego = (() => {
     else if (s.tipo === 'resumen') html = htmlResumen(s);
     else html = htmlArranca();
     escena.innerHTML = `<div class="pj-cuadro">${html}</div>`;
+    if (s.tipo === 'apertura') ajustarTituloPJ(escena.querySelector('.pj-titulo'));
     const dur = duracionEstimada(s);
     pintarSegmentos(s.tipo === 'arranca' ? 4200 : dur);
     pintarBotones();
