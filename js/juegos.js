@@ -1955,6 +1955,7 @@ function juegoSiluetas(cont) {
   }
 
   function cargar() {
+    tokenSuspenso++;
     opciones = mezclar(pool[i].op);
     elegida = -1;
     resultado = '';
@@ -1969,10 +1970,24 @@ function juegoSiluetas(cont) {
     sonarPip(false, false);
   }
 
+  // Como en Quién quiere ser millonario: la respuesta queda marcada en naranja
+  // ("¿última palabra?") y después de un suspenso se ve si es la correcta.
+  let tokenSuspenso = 0;
   function responder(idx) {
     if (resultado || idx < 0 || idx >= opciones.length) return;
     timer.pausar();
     elegida = idx;
+    resultado = 'espera';
+    const marca = ++tokenSuspenso;
+    sonarPip(false, true);
+    render();
+    setTimeout(() => {
+      if (marca !== tokenSuspenso || resultado !== 'espera' || !cont.isConnected) return;
+      revelarRespuesta(idx);
+    }, 1400);
+  }
+
+  function revelarRespuesta(idx) {
     const ok = opciones[idx] === pool[i].correcta;
     resultado = ok ? 'ok' : 'no';
     if (ok) {
@@ -2040,7 +2055,8 @@ function juegoSiluetas(cont) {
     }
 
     const s = pool[i];
-    const revelada = resultado !== '';
+    const espera = resultado === 'espera';
+    const revelada = resultado !== '' && !espera;
     const estiloRot = !revelada && angulo ? `style="transform:rotate(${angulo}deg)"` : '';
     cont.innerHTML = `
       ${selectorNivelesHTML()}
@@ -2054,17 +2070,19 @@ function juegoSiluetas(cont) {
         ${resultado === 'ok' ? `<div class="silueta-badge ok">${icono('check')}¡OK! +${nv.puntos} ${nv.puntos === 1 ? 'punto' : 'puntos'}</div>` : ''}
         ${resultado === 'no' ? `<div class="silueta-badge no">${icono('x')}NO OK · Era ${esc(s.correcta)}</div>` : ''}
         ${resultado === 'tiempo' ? `<div class="silueta-badge no">${icono('alarm-clock')}¡Se acabó el tiempo! · Era ${esc(s.correcta)}</div>` : ''}
-        ${!revelada && ultimoOido ? `<p class="meta">Escuché: “${esc(ultimoOido)}”</p>` : ''}
+        ${espera ? `<div class="silueta-badge espera">${icono('lock')}¿Última palabra?</div>` : ''}
+        ${!revelada && !espera && ultimoOido ? `<p class="meta">Escuché: “${esc(ultimoOido)}”</p>` : ''}
       </div>
       <div class="respuestas">
         ${opciones.map((o, k) => {
           let clase = '';
+          if (espera && k === elegida) clase = 'bloqueada';
           if (revelada) {
             if (o === s.correcta) clase = 'correcta';
             else if (k === elegida) clase = 'incorrecta';
           }
-          return `<button type="button" class="respuesta ${clase}" data-k="${k}" ${revelada ? 'disabled' : ''}>
-            <span class="num">${'ABCD'[k]}</span>${esc(o)}
+          return `<button type="button" class="respuesta ${clase}" data-k="${k}" ${revelada || espera ? 'disabled' : ''}>
+            <span class="num">${'ABCD'[k]}:</span>${esc(o)}
           </button>`;
         }).join('')}
       </div>
@@ -2079,6 +2097,7 @@ function juegoSiluetas(cont) {
     });
     cont.querySelector('#s-mic').onclick = alternarMicrofono;
     cont.querySelector('#s-sig').onclick = () => {
+      if (resultado === 'espera') revelarRespuesta(elegida);
       i++;
       if (i < pool.length) cargar();
       render();
