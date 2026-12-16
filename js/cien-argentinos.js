@@ -1036,13 +1036,14 @@ function juego100(cont) {
   // ===================================================
   //  DINERO RÁPIDO (RONDA FINAL)
   //  Como en la tele: las 5 preguntas en un tablero, tapadas, que se
-  //  destapan de a una y se leen en voz alta. Jugador 1 tiene 20 s y
-  //  Jugador 2 tiene 25 s (el reloj arranca cuando termina de leer la
-  //  primera). Se puede pasar y volver. Si el Jugador 2 repite, chicharra
+  //  destapan de a una y se leen en voz alta. Cada jugador tiene 1 minuto
+  //  (lo pidió Erika; en la tele son 20 y 25 s). El reloj arranca cuando termina de leer la
+  //  primera. Se puede pasar y volver. Si el Jugador 2 repite, chicharra
   //  y "probá otra". Al terminar cada turno, la encuesta destapa los
   //  puntos de a uno. Con 200 o más entre los dos, ganan.
   // ===================================================
-  const DR_SEGUNDOS = { 1: 20, 2: 25 };
+  const DR_SEGUNDOS = { 1: 60, 2: 60 };
+  const drTiempoTxt = j => DR_SEGUNDOS[j] === 60 ? '1 minuto' : `${DR_SEGUNDOS[j]} segundos`;
   const DR_META = 200;
   const DR_CLAVE_MIC = 'navidad-dr-mic';
   const DR_CLAVE_VOZ = 'navidad-dr-voz';
@@ -1465,8 +1466,8 @@ function juego100(cont) {
         </div>
         <ul class="dr-reglas">
           <li><b>1</b><span>Juegan dos de <strong>${eqNombre}</strong>. El Jugador&nbsp;2 sale del cuarto.</span></li>
-          <li><b>2</b><span>Jugador&nbsp;1: <strong>20 segundos</strong> para las 5 preguntas. Se puede pasar y volver.</span></li>
-          <li><b>3</b><span>Jugador&nbsp;2: <strong>25 segundos</strong>, sin repetir lo del Jugador&nbsp;1.</span></li>
+          <li><b>2</b><span>Jugador&nbsp;1: <strong>${drTiempoTxt(1)}</strong> para las 5 preguntas. Se puede pasar y volver.</span></li>
+          <li><b>3</b><span>Jugador&nbsp;2: <strong>${drTiempoTxt(2)}</strong>, sin repetir lo del Jugador&nbsp;1.</span></li>
           <li><b>4</b><span>Entre los dos, <strong>200 puntos</strong> ganan +200 para el equipo.</span></li>
         </ul>
         ${botonesSonidoDR()}
@@ -1525,7 +1526,7 @@ function juego100(cont) {
         </div>
         <ul class="dr-reglas">
           <li><b>${icono('eye-off')}</b><span>Las respuestas del Jugador 1 quedan tapadas.</span></li>
-          <li><b>${icono('timer')}</b><span>Tiene <strong>25 segundos</strong> para las mismas 5 preguntas.</span></li>
+          <li><b>${icono('timer')}</b><span>Tiene <strong>${drTiempoTxt(2)}</strong> para las mismas 5 preguntas.</span></li>
           <li><b>${icono('target')}</b><span>${faltan === DR_META ? 'Tiene que sumar los <strong>200 puntos</strong> él solo.' : faltan ? `Para ganar faltan <strong>${faltan} puntos</strong>.` : '¡Ya llegaron a 200! Que sume más.'}</span></li>
         </ul>
         <div class="dr-botones">

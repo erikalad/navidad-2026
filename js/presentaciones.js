@@ -363,7 +363,7 @@ const PJ_ILUSTRACIONES = {
     </div>
     <div class="c1-dinero a-entra-abajo" style="--d:2s">
       ${icono('zap')}
-      <span><b>Dinero rápido</b><small>Dos jugadores, 5 preguntas, 20 y 25 segundos</small></span>
+      <span><b>Dinero rápido</b><small>Dos jugadores, 5 preguntas, 1 minuto cada uno</small></span>
       <strong>+200</strong>
     </div>`,
 };
