@@ -1727,7 +1727,7 @@ function juegoPasarRegalo(contExterior) {
     if (fase === 'jugando') {
       cont.innerHTML = `
         <div class="regalo-tv regalo-tv-juega">
-          <div class="regalo-envivo"><span class="regalo-envivo-punto"></span>EN VIVO<span class="regalo-envivo-ronda">Ronda ${ronda}</span></div>
+          <div class="regalo-envivo"><span class="regalo-envivo-punto"></span>Ronda ${ronda}</div>
           <p class="meta meta-destacada">${icono('eighth-notes')}¡Suena la música! Pásense el regalo rápido…</p>
           <div class="regalo bailando regalo-xl">${icono('gift')}</div>
           <div class="regalo-empieza">
@@ -1740,7 +1740,7 @@ function juegoPasarRegalo(contExterior) {
 
     cont.innerHTML = `
       <div class="regalo-tv regalo-tv-parado">
-        <div class="regalo-envivo"><span class="regalo-envivo-punto"></span>EN VIVO<span class="regalo-envivo-ronda">Ronda ${ronda}</span></div>
+        <div class="regalo-envivo"><span class="regalo-envivo-punto"></span>Ronda ${ronda}</div>
         <p class="meta meta-destacada alerta">${icono('square')}¡Paró la música!</p>
         <p class="regalo-tv-pide">Quien tiene el regalo debe:</p>
         <p class="prenda prenda-carta">${esc(prenda)}</p>
