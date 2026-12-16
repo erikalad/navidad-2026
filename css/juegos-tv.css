@@ -615,8 +615,14 @@ html.modo-juego {
 /* ---------- Avance automático ("Sigue solo en 5") ----------
    Abajo a la derecha, sin tapar los botones del centro. El anillo se vacía
    con la cuenta; "Ya" avanza y "Esperar" deja todo a mano. */
+.overlay.auto-avance,
 .auto-avance {
   position: fixed;
+  inset: auto;
+  top: auto;
+  left: auto;
+  justify-content: flex-start;
+  backdrop-filter: none;
   right: clamp(10px, 1.6vw, 28px);
   bottom: clamp(10px, 2vh, 26px);
   z-index: 900;
