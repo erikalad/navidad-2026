@@ -949,6 +949,7 @@ function juego100(cont) {
     ganadorRonda = ganadorIdx;
     puntosGanadosRonda = pozoTotal();
     motivoFin = motivo;
+    mensajeEstado = '';
     if (puntosGanadosRonda > 0) {
       sumarPuntos(puntosGanadosRonda, ganadorIdx);
     }
