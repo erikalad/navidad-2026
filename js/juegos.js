@@ -468,7 +468,30 @@ function juegoVillancicos(cont) {
 
   let barraTick = null;
 
+  function marcarSonando(on) {
+    cont.querySelector('.pista-musical')?.classList.toggle('sonando', on);
+  }
+
+  // Pulsador como en "La pista musical" de Pasapalabra: corta la música y el que tocó responde
+  function sonarPulsador() {
+    try {
+      const ctx = typeof audioCompartido === 'function' ? audioCompartido() : null;
+      if (!ctx) return;
+      [0, 0.16].forEach(d => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(330, ctx.currentTime + d);
+        g.gain.setValueAtTime(0.16, ctx.currentTime + d);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + d + 0.14);
+        osc.connect(g); g.connect(ctx.destination);
+        osc.start(ctx.currentTime + d); osc.stop(ctx.currentTime + d + 0.15);
+      });
+    } catch (_) { /* sin audio */ }
+  }
+
   function detenerAudio() {
+    marcarSonando(false);
     if (audioTimeout) { clearTimeout(audioTimeout); audioTimeout = null; }
     if (barraTick) { clearInterval(barraTick); barraTick = null; }
     const f = document.getElementById('yt-pista');
@@ -492,6 +515,7 @@ function juegoVillancicos(cont) {
     f.src = `https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&controls=0&start=${desde}&end=${desde + DURACION_PISTA}`;
     f.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;border:0;left:0;top:0';
     document.body.appendChild(f);
+    marcarSonando(true);
 
     const barra = cont.querySelector('#pista-barra');
     barra.innerHTML = `
@@ -515,6 +539,7 @@ function juegoVillancicos(cont) {
       barraTick = null;
       fill.style.width = '100%';
       actual.textContent = 'Fin';
+      marcarSonando(false);
       const ff = document.getElementById('yt-pista');
       if (ff) ff.remove();
       audioTimeout = null;
@@ -556,21 +581,35 @@ function juegoVillancicos(cont) {
           <p class="cancion-adivina">${i === 0 ? 'EMPIEZA · ADIVINÁ' : 'ADIVINÁ'}</p>
         </div>
       </div>
-      <div class="tarjeta-grande">
-        <div class="tarjeta-icono">${icono('eighth-notes')}</div>
+      <div class="tarjeta-grande pista-musical ${revelado ? 'revelada' : ''}">
+        <span class="pista-sello">${icono('eighth-notes')}La pista musical</span>
+        <div class="pista-eq" aria-hidden="true">${Array.from({ length: 14 }, (_, k) => `<span style="--k:${k}"></span>`).join('')}</div>
         <p class="frase">${esc(pistaTexto(v.titulo))}</p>
         <h2 class="pregunta">${revelado ? esc(v.titulo) : '¿Qué canción es?'}</h2>
       </div>
       <div id="pista-barra" class="pista-barra"></div>
       <div class="acciones">
         <button class="btn btn-oro" id="v-audio">${icono('volume-2')}Escuchar pista</button>
+        <button class="btn btn-peligro" id="v-pulsador">${icono('bell')}¡La sé!</button>
         <button class="btn btn-fantasma" id="v-revelar">${icono(revelado ? 'eye-off' : 'eye')}${revelado ? 'Ocultar' : 'Revelar'}</button>
         <button class="btn btn-sec" id="v-siguiente">Siguiente${icono('skip-forward')}</button>
       </div>
       <div class="acciones">${htmlPuntos([1, 2, 3])}</div>`;
 
     cont.querySelector('#v-audio').onclick = () => reproducirPista(v);
-    cont.querySelector('#v-revelar').onclick = () => { revelado = !revelado; render(false); };
+    cont.querySelector('#v-pulsador').onclick = () => {
+      detenerAudio();
+      sonarPulsador();
+      if (typeof decir === 'function') decir(`${v.nombre}, ¿cuál es?`);
+    };
+    cont.querySelector('#v-revelar').onclick = () => {
+      revelado = !revelado;
+      if (revelado) {
+        detenerAudio();
+        if (typeof decir === 'function') decir(`Era ${v.titulo}.`);
+      }
+      render(false);
+    };
     cont.querySelector('#v-siguiente').onclick = () => {
       detenerAudio();
       i = (i + 1) % lista.length;
