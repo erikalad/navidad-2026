@@ -403,6 +403,7 @@ function juegoKaraoke(cont) {
     resultadoFinal = null;
     primerGirado = -1;
     devolucionFinal = null;
+    coachElegido = -1;
     hitosConfeti.clear();
   }
 
@@ -562,6 +563,7 @@ function juegoKaraoke(cont) {
   let resultadoFinal = null; // puntaje total de la actuación (se muestra al terminar)
   let primerGirado = -1;     // índice del jurado que se dio vuelta primero
   let devolucionFinal = null; // { juradoIdx, texto, giroPrimero }
+  let coachElegido = -1;      // como en el programa: si giran varias sillas, el que cantó elige su coach
   const hitosConfeti = new Set(); // hitos (50, 75, 90) que ya tiraron confeti
 
   function nivelBarra(pct) {
@@ -743,7 +745,8 @@ function juegoKaraoke(cont) {
     const j = JURADOS_VOZ[idx];
     comentarios[idx] = comentarioRealJurado(idx, 'giro');
     sonarGiroSilla();
-    avisar(`¡${j.nombre} se dio vuelta! "${comentarios[idx]}"`);
+    if (girados.every(Boolean)) avisar('¡Se dieron vuelta las cuatro sillas! Ahora te toca elegir coach.');
+    else avisar(`¡${j.nombre} se dio vuelta! "${comentarios[idx]}"`);
     actualizarSillasDOM();
   }
 
@@ -923,6 +926,7 @@ function juegoKaraoke(cont) {
     resultadoFinal = null;
     primerGirado = -1;
     devolucionFinal = null;
+    coachElegido = -1;
     hitosConfeti.clear();
 
     try {
@@ -1182,6 +1186,8 @@ function juegoKaraoke(cont) {
     devolucionFinal = generarDevolucionDetallada(cantanteActual());
     const promedioNota = (notasJurado.reduce((a, b) => a + b, 0) / JURADOS_VOZ.length).toFixed(1);
     const cantGirados = girados.filter(Boolean).length;
+    // Con una sola silla girada, entra directo a ese equipo
+    if (cantGirados === 1) coachElegido = girados.indexOf(true);
     // Puntaje de performance (0 a 100): el mismo número que se vio en la barra durante el canto
     const ptsPerformance = Math.min(100, Math.round(puntaje));
     const res = {
@@ -1238,6 +1244,7 @@ function juegoKaraoke(cont) {
       const slot = cont.querySelector(`[data-silla="${idx}"]`);
       if (!slot) return;
       slot.classList.toggle('girada', girados[idx]);
+      slot.classList.toggle('pleno', girados.every(Boolean));
       const globo = slot.querySelector('.voz-globo');
       if (globo) {
         fijarTexto(globo, comentarios[idx] || '');
@@ -1766,7 +1773,7 @@ function juegoKaraoke(cont) {
           <div class="voz-piso-sillas">
             <div class="voz-sillas-3d">
               ${JURADOS_VOZ.map((j, idx) => `
-                <div class="voz-slot ${girados[idx] ? 'girada' : ''}" data-silla="${idx}" title="Clic para girar esta silla manualmente">
+                <div class="voz-slot ${girados[idx] ? 'girada' : ''} ${girados.every(Boolean) ? 'pleno' : ''}" data-silla="${idx}" title="Clic para girar esta silla manualmente">
                   <div class="voz-spot-ind"></div>
                   <div class="voz-nota-jurado ${notasJurado[idx] === null ? 'vacia' : (notasJurado[idx] >= 8 ? 'alta' : (notasJurado[idx] <= 4 ? 'baja' : ''))}">${notasJurado[idx] !== null ? `${notasJurado[idx]}<span>/10</span>` : '0<span>/10</span>'}</div>
                   <div class="voz-globo ${comentarios[idx] ? 'visible' : ''}">${esc(comentarios[idx] || '')}</div>
@@ -1828,6 +1835,14 @@ function juegoKaraoke(cont) {
           <span class="badge-ronda">${icono(devolucionFinal.giroPrimero ? 'armchair' : 'star')}${devolucionFinal.giroPrimero ? 'Se dio vuelta primero' : 'Mejor nota del jurado'}</span>
           <button type="button" class="btn btn-fantasma c100-mini" id="voz-leer-dev">${icono('volume-2')}Escuchar devolución</button>
         </div>
+        ${resultadoFinal.sillas >= 2 && coachElegido < 0 ? `
+        <div class="voz-elegir-coach">
+          <span class="voz-elegir-titulo">${icono('armchair')}${resultadoFinal.sillas === 4 ? '¡Cuatro sillas!' : `Giraron ${resultadoFinal.sillas} sillas.`} ${esc(actual)}, ¿con quién vas?</span>
+          ${JURADOS_VOZ.map((j, idx) => girados[idx] ? `<button type="button" class="btn btn-oro c100-mini" data-coach="${idx}" style="--coach:${j.ropa}">${esc(j.sub)}</button>` : '').join('')}
+        </div>` : ''}
+        ${coachElegido >= 0 ? `
+        <div class="voz-team-elegido" style="--coach:${JURADOS_VOZ[coachElegido].ropa}">${icono('star')}${esc(actual)} es <strong>${esc(JURADOS_VOZ[coachElegido].sub)}</strong></div>` : ''}
+        ${resultadoFinal.sillas === 0 ? `<div class="voz-team-elegido sin-silla">${icono('armchair')}Esta vez no se dio vuelta ninguna silla</div>` : ''}
         <p class="voz-devolucion-txt">${esc(devolucionFinal.texto)}</p>
       </div>` : ''}
     `;
@@ -1915,6 +1930,16 @@ function juegoKaraoke(cont) {
       const pedir = caja.requestFullscreen || caja.webkitRequestFullscreen;
       if (pedir) pedir.call(caja);
     };
+
+    cont.querySelectorAll('[data-coach]').forEach(b => {
+      b.onclick = () => {
+        coachElegido = Number(b.dataset.coach);
+        const j = JURADOS_VOZ[coachElegido];
+        if (typeof Sonido100 !== 'undefined' && Sonido100.victoria) Sonido100.victoria();
+        if (typeof decir === 'function') decir(`${actual} eligió el team de ${j.nombre.replace('!', '')}.`);
+        render();
+      };
+    });
 
     cont.querySelectorAll('[data-silla]').forEach(el => {
       el.onclick = () => {

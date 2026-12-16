@@ -4440,3 +4440,14 @@ textarea { width: 100%; min-height: 140px; resize: vertical; line-height: 1.45; 
 @media (prefers-reduced-motion: reduce) {
   .pj-root *, .pj-root { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; }
 }
+
+/* La Voz: cuatro sillas y elección de coach, como en el programa */
+.voz-slot.pleno .voz-placa-piso { background: linear-gradient(180deg, #fff3c4, #f7c948); box-shadow: 0 0 22px rgba(247, 201, 72, 0.9); }
+.voz-slot.pleno .voz-led-piso { animation: vozPleno 0.9s ease-in-out infinite alternate; }
+@keyframes vozPleno { from { filter: brightness(1); } to { filter: brightness(1.8) saturate(1.4); } }
+.voz-elegir-coach { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; padding: 8px 10px; border-radius: 12px; background: rgba(225, 29, 72, 0.14); border: 1px solid rgba(225, 29, 72, 0.5); }
+.voz-elegir-titulo { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; color: #ffd1dc; margin-right: 4px; }
+.voz-elegir-coach .btn[data-coach] { border-bottom: 3px solid var(--coach, var(--oro)); }
+.voz-team-elegido { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 8px; padding: 6px 12px; border-radius: 999px; font-weight: 800; color: #fff; background: color-mix(in srgb, var(--coach, #e11d48) 55%, #12152a); border: 1px solid var(--coach, #e11d48); animation: vozTeamEntra 0.5s ease-out; }
+.voz-team-elegido.sin-silla { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.2); color: #c9cde6; }
+@keyframes vozTeamEntra { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
