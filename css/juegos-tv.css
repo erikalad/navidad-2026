@@ -784,14 +784,19 @@ html.modo-juego {
 
 /* En pantalla completa: solo el estudio (sillas + video) y la barra, a todo el alto */
 .juego.voz-fs-activo, .juego:fullscreen {
+  position: fixed; inset: 0; z-index: 9000; margin: 0; max-width: none;
   background: radial-gradient(ellipse at 50% 20%, #1b1f5e 0%, #070a26 60%, #02030f 100%);
   padding: 1rem 1.2rem !important;
   display: flex; flex-direction: column; justify-content: flex-start;
   height: 100vh; width: 100vw; overflow: hidden;
 }
 .juego.voz-fs-activo > .voz-duelo-banner,
-.juego.voz-fs-activo > .voz-setup,
-.juego.voz-fs-activo > .tarjeta-grande { display: none !important; }
+.juego.voz-fs-activo > .voz-setup { display: none !important; }
+.juego.voz-fs-activo > .tarjeta-grande {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(60rem, 80vw); z-index: 60; margin: 0 !important;
+  background: rgba(10, 14, 50, 0.97); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7);
+}
 .juego.voz-fs-activo .voz-layout-tv {
   flex: 1 1 auto; min-height: 0; margin-top: 0;
   grid-template-columns: minmax(0, 1fr) clamp(130px, 9vw, 180px);
@@ -804,3 +809,4 @@ html.modo-juego {
   width: min(70rem, 80vw); z-index: 50; margin: 0;
   background: rgba(10, 14, 50, 0.96);
 }
+.toast { z-index: 9500; } /* que los avisos se vean también sobre el karaoke en pantalla completa */
