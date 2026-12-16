@@ -326,6 +326,10 @@ const MusicaCine = (() => {
 })();
 
 function callar() {
+  // Cortar la voz también anula lo que iba a pasar al terminar de hablar
+  // (por ejemplo, que arranque el reloj de un juego que ya se cerró).
+  vozCine++;
+  if (typeof MusicaCine !== 'undefined') MusicaCine.subir();
   if ('speechSynthesis' in window) {
     try { window.speechSynthesis.cancel(); } catch (_) { /* ya estaba quieto */ }
   }
