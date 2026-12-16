@@ -711,38 +711,62 @@ function juegoKaraoke(cont) {
   // micrófono, análisis de tono y reproductor de YouTube. Antes esto apuntaba a una
   // lista que no existe (timersActivos), así que el micrófono y el análisis seguían
   // corriendo en segundo plano y se acumulaban cada vez que se volvía a entrar.
-  function enPantallaCompleta() {
+  // Pantalla completa del estudio: el contenedor del juego (no cambia con cada render)
+  // tapa toda la ventana con una clase y además se pide la pantalla completa real.
+  // Si el navegador no la deja, igual queda ocupando toda la ventana.
+  let modoFs = false;
+  function enPantallaCompleta() { return modoFs; }
+  function fsReal() {
     const fs = document.fullscreenElement || document.webkitFullscreenElement;
     return Boolean(fs && fs === cont);
   }
-  function alternarPantallaCompleta() {
-    if (enPantallaCompleta()) {
+  function pintarBotonFs() {
+    cont.classList.toggle('voz-fs-activo', modoFs);
+    const btn = cont.querySelector('#voz-fs-todo');
+    if (btn) btn.innerHTML = `${icono(modoFs ? 'minimize' : 'maximize')}${modoFs ? 'Salir de pantalla completa' : 'Pantalla completa'}`;
+  }
+  function salirPantallaCompleta() {
+    modoFs = false;
+    if (fsReal()) {
       const salir = document.exitFullscreen || document.webkitExitFullscreen;
-      if (salir) salir.call(document);
-      return;
+      if (salir) { try { const r = salir.call(document); if (r && r.catch) r.catch(() => {}); } catch { /* nada */ } }
     }
+    pintarBotonFs();
+  }
+  function alternarPantallaCompleta() {
+    if (modoFs) { salirPantallaCompleta(); return; }
+    modoFs = true;
+    pintarBotonFs();
     const pedir = cont.requestFullscreen || cont.webkitRequestFullscreen;
-    if (!pedir) { avisar('Este navegador no deja poner pantalla completa'); return; }
-    try {
-      const r = pedir.call(cont);
-      if (r && r.catch) r.catch(() => avisar('No se pudo poner pantalla completa'));
-    } catch { avisar('No se pudo poner pantalla completa'); }
+    if (pedir) {
+      try { const r = pedir.call(cont); if (r && r.catch) r.catch(() => {}); } catch { /* queda ocupando la ventana */ }
+    }
   }
   function alCambiarPantallaCompleta() {
-    if (!cont.isConnected) {
-      document.removeEventListener('fullscreenchange', alCambiarPantallaCompleta);
-      document.removeEventListener('webkitfullscreenchange', alCambiarPantallaCompleta);
+    if (!cont.isConnected) { quitarEscuchasFs(); return; }
+    // Si salieron de la pantalla completa real (Esc del navegador), salimos también del modo.
+    if (modoFs && !document.fullscreenElement && !document.webkitFullscreenElement && cont.dataset.fsReal === '1') {
+      cont.dataset.fsReal = '';
+      salirPantallaCompleta();
       return;
     }
-    cont.classList.toggle('voz-fs-activo', enPantallaCompleta());
-    const btn = cont.querySelector('#voz-fs-todo');
-    if (btn) btn.innerHTML = `${icono(enPantallaCompleta() ? 'minimize' : 'maximize')}${enPantallaCompleta() ? 'Salir de pantalla completa' : 'Pantalla completa'}`;
+    if (fsReal()) cont.dataset.fsReal = '1';
+  }
+  function alTeclaFs(e) {
+    if (!cont.isConnected) { quitarEscuchasFs(); return; }
+    if (e.key === 'Escape' && modoFs && !fsReal()) salirPantallaCompleta();
+  }
+  function quitarEscuchasFs() {
+    document.removeEventListener('fullscreenchange', alCambiarPantallaCompleta);
+    document.removeEventListener('webkitfullscreenchange', alCambiarPantallaCompleta);
+    document.removeEventListener('keydown', alTeclaFs);
   }
   document.addEventListener('fullscreenchange', alCambiarPantallaCompleta);
   document.addEventListener('webkitfullscreenchange', alCambiarPantallaCompleta);
+  document.addEventListener('keydown', alTeclaFs);
 
   function salirDelKaraoke() {
-    if (enPantallaCompleta()) { const salir = document.exitFullscreen || document.webkitExitFullscreen; if (salir) salir.call(document); }
+    if (modoFs) { salirPantallaCompleta(); cont.classList.remove('voz-fs-activo'); }
     cantando = false;
     limpiarAudio();
     soltarReproductorYt();
@@ -1559,6 +1583,7 @@ function juegoKaraoke(cont) {
 
   function renderSetup() {
     const activos = participantes.filter(p => p.activo).length;
+    if (modoFs) salirPantallaCompleta();
     cont.innerHTML = `
       <div class="tarjeta-grande">
         <div class="voz-setup-head"><span class="voz-logo-chico">${icono('mic-vocal')}La Voz Navideña</span></div>
@@ -1616,6 +1641,7 @@ function juegoKaraoke(cont) {
     const duelosActuales = rondas[rondaIdx];
     const pendIdx = duelosActuales.findIndex(d => !d.ganador);
     const proximo = pendIdx >= 0 ? duelosActuales[pendIdx] : null;
+    if (modoFs) salirPantallaCompleta();
     cont.innerHTML = `
       <div class="tarjeta-grande" style="padding:24px 20px">
         <h2 class="pregunta" style="margin-top:0">${icono('swords')} ${nombreRonda(duelosActuales.length)}</h2>
@@ -1665,6 +1691,7 @@ function juegoKaraoke(cont) {
     const todos = listaTorneo.length;
     const hechos = listaTorneo.filter(n => auditionados[n]).length;
     const faltan = todos - hechos;
+    if (modoFs) salirPantallaCompleta();
     cont.innerHTML = `
       <div class="tarjeta-grande" style="padding:24px 20px">
         <h2 class="pregunta" style="margin-top:0">${icono('mic-vocal')} Audiciones en solitario</h2>
@@ -1717,6 +1744,7 @@ function juegoKaraoke(cont) {
 
   function renderCampeon() {
     const reg = puntajesIndiv[campeon] || { total: 0, mejor: 0, sillas: 0 };
+    if (modoFs) salirPantallaCompleta();
     cont.innerHTML = `
       <div class="tarjeta-grande" style="padding:36px 20px">
         <div class="campeon-trofeo">${icono('trophy')}</div>
