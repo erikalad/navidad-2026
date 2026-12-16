@@ -1620,6 +1620,7 @@ function juegoPasarRegalo(contExterior) {
   const fuera = new Set();
   let quienEmpieza = '';
   let elegido = null;
+  let ronda = 0;
 
   const musica = crearMusicaYoutube(ytBox, YT_MUSICA_REGALO);
   const timer = crearTemporizador(1, null, () => parar());
@@ -1635,6 +1636,7 @@ function juegoPasarRegalo(contExterior) {
 
   function arrancarMusica(siguiente) {
     fase = 'jugando';
+    ronda++;
     quienEmpieza = siguiente || elegirAlAzar();
     elegido = null;
     const p = typeof buscarParticipante === 'function' ? buscarParticipante(quienEmpieza) : null;
@@ -1655,6 +1657,8 @@ function juegoPasarRegalo(contExterior) {
     elegido = null;
     prenda = sacarPrenda();
     render();
+    // Como en la tele: el conductor canta la prenda apenas se corta la música
+    if (typeof decir === 'function') decir(`¡Paró la música! Quien tiene el regalo tiene que: ${prenda}`);
   }
 
   // Cara de cada persona: la foto del elenco si la hay, si no la inicial
@@ -1723,6 +1727,7 @@ function juegoPasarRegalo(contExterior) {
     if (fase === 'jugando') {
       cont.innerHTML = `
         <div class="regalo-tv regalo-tv-juega">
+          <div class="regalo-envivo"><span class="regalo-envivo-punto"></span>EN VIVO<span class="regalo-envivo-ronda">Ronda ${ronda}</span></div>
           <p class="meta meta-destacada">${icono('eighth-notes')}¡Suena la música! Pásense el regalo rápido…</p>
           <div class="regalo bailando regalo-xl">${icono('gift')}</div>
           <div class="regalo-empieza">
@@ -1735,9 +1740,10 @@ function juegoPasarRegalo(contExterior) {
 
     cont.innerHTML = `
       <div class="regalo-tv regalo-tv-parado">
+        <div class="regalo-envivo"><span class="regalo-envivo-punto"></span>EN VIVO<span class="regalo-envivo-ronda">Ronda ${ronda}</span></div>
         <p class="meta meta-destacada alerta">${icono('square')}¡Paró la música!</p>
         <p class="regalo-tv-pide">Quien tiene el regalo debe:</p>
-        <p class="prenda">${esc(prenda)}</p>
+        <p class="prenda prenda-carta">${esc(prenda)}</p>
         <p class="regalo-tv-pide">¿A quién le quedó el regalo?</p>
         <div class="regalo-gente">
           ${nombres.map((n, i) => `
@@ -1776,6 +1782,7 @@ function juegoPasarRegalo(contExterior) {
     cont.querySelector('#p-otra-prenda').onclick = () => {
       prenda = sacarPrenda();
       render();
+      if (typeof decir === 'function') decir(`Otra prenda: ${prenda}`);
     };
   }
 
