@@ -1514,7 +1514,7 @@ function juego100(cont) {
         <ul class="dr-reglas">
           <li><b>${icono('eye-off')}</b><span>Las respuestas del Jugador 1 quedan tapadas.</span></li>
           <li><b>${icono('timer')}</b><span>Tiene <strong>25 segundos</strong> para las mismas 5 preguntas.</span></li>
-          <li><b>${icono('target')}</b><span>${faltan ? `Le faltan <strong>${faltan} puntos</strong> para llegar a 200.` : '¡Ya llegaron a 200! Que sume más.'}</span></li>
+          <li><b>${icono('target')}</b><span>${faltan === DR_META ? 'Tiene que sumar los <strong>200 puntos</strong> él solo.' : faltan ? `Para ganar faltan <strong>${faltan} puntos</strong>.` : '¡Ya llegaron a 200! Que sume más.'}</span></li>
         </ul>
         <div class="dr-botones">
           <button class="btn btn-oro dr-btn-grande" id="dr-start">${icono('play')}Empieza el Jugador 2</button>
