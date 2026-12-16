@@ -109,6 +109,8 @@ const Microfono = (() => {
         activo = false;
         const c = cambio;
         cambio = null;
+        // Si el navegador no deja, no lo volvemos a pedir solo hasta recargar.
+        if (typeof MicAuto !== 'undefined') MicAuto.negado = true;
         avisar('Permití el micrófono en el navegador (candado de la barra de dirección)');
         if (c) c(false);
       } else if (e.error === 'network') {
@@ -144,11 +146,13 @@ const Microfono = (() => {
 // con su botón, queda apagado en todos los juegos hasta que lo vuelva a prender.
 const CLAVE_MIC_AUTO = 'navidad-mic-auto';
 const MicAuto = {
+  negado: false,
   quiere() {
-    if (!Microfono.soportado()) return false;
+    if (!Microfono.soportado() || this.negado) return false;
     try { return localStorage.getItem(CLAVE_MIC_AUTO) !== '0'; } catch (_) { return true; }
   },
   guardar(on) {
+    if (on) this.negado = false;
     try { localStorage.setItem(CLAVE_MIC_AUTO, on ? '1' : '0'); } catch (_) { /* sin almacenamiento */ }
   },
 };
