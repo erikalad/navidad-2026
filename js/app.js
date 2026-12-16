@@ -166,11 +166,17 @@ const AutoAvance = (() => {
     clearInterval(actual.id);
     if (actual.el) actual.el.remove();
     actual = null;
+    document.body.classList.remove('hay-auto-avance');
   }
 
   function enEspera(a) {
     if (document.querySelector('.noche-pausa, .pj-root, .th-apertura-overlay')) return true;
-    if (a.esperarVoz && window.speechSynthesis?.speaking) return true;
+    if (a.esperarVoz && window.speechSynthesis?.speaking) {
+      // Si la voz del navegador queda trabada, no frena el juego para siempre.
+      if (!a.vozDesde) a.vozDesde = Date.now();
+      return Date.now() - a.vozDesde < 15000;
+    }
+    a.vozDesde = 0;
     return false;
   }
 
@@ -193,6 +199,7 @@ const AutoAvance = (() => {
       <button type="button" class="aa-ya">Ya${icono('skip-forward')}</button>
       <button type="button" class="aa-esperar" title="Cancelar el avance automático">${icono('pause')}Esperar</button>`;
     document.body.appendChild(el);
+    document.body.classList.add('hay-auto-avance');
     const a = {
       el, accion, total, resta: total, ultimo: Date.now(), id: null,
       vivo: opts.vivo || null,
