@@ -66,26 +66,46 @@ const SPOTS_TV = [
         <svg class="coca-cinta" viewBox="0 0 400 400" aria-hidden="true">
           <path d="M-20 300 C 80 220, 160 360, 250 250 S 360 120, 430 150" />
         </svg>
+        <div class="coca-lata" aria-hidden="true">
+          <svg viewBox="0 0 80 150">
+            <defs>
+              <linearGradient id="coca-lata-rojo" x1="0" x2="1">
+                <stop offset="0" stop-color="#8f000b" /><stop offset="0.22" stop-color="#e30613" /><stop offset="0.42" stop-color="#ff5a63" />
+                <stop offset="0.6" stop-color="#e30613" /><stop offset="1" stop-color="#7a0009" />
+              </linearGradient>
+              <linearGradient id="coca-lata-metal" x1="0" x2="1">
+                <stop offset="0" stop-color="#8d939b" /><stop offset="0.4" stop-color="#f4f6f8" /><stop offset="1" stop-color="#7b818a" />
+              </linearGradient>
+            </defs>
+            <path d="M10 16 Q10 8 18 7 H62 Q70 8 70 16 Z" fill="url(#coca-lata-metal)" />
+            <rect x="6" y="15" width="68" height="120" rx="7" fill="url(#coca-lata-rojo)" />
+            <path d="M8 132 H72 Q72 144 62 145 H18 Q8 144 8 132 Z" fill="url(#coca-lata-metal)" />
+            <path d="M6 96 C 26 82, 46 112, 74 92 V104 C 46 124, 26 94, 6 108 Z" fill="#fff" />
+            <text x="40" y="74" text-anchor="middle" class="coca-logo coca-logo-lata" transform="rotate(-6 40 70)">Coca-Cola</text>
+            <rect x="16" y="20" width="6" height="108" rx="3" fill="rgba(255,255,255,0.28)" />
+          </svg>
+        </div>
         <div class="coca-botella">
           <span class="coca-tapita"></span>
           <svg viewBox="0 0 120 300" aria-hidden="true">
             <defs>
-              <clipPath id="coca-clip"><path d="M50 18 H70 V60 C70 80 98 92 98 122 V272 Q98 290 80 290 H40 Q22 290 22 272 V122 C22 92 50 80 50 60 Z" /></clipPath>
+              <clipPath id="coca-clip"><path d="M47 14 H73 V26 C73 50 76 60 82 76 C90 96 96 108 94 128 C92 146 84 152 84 166 C84 182 98 192 98 214 C98 236 88 244 88 256 C88 270 96 276 96 284 Q96 292 86 292 H34 Q24 292 24 284 C24 276 32 270 32 256 C32 244 22 236 22 214 C22 192 36 182 36 166 C36 152 28 146 26 128 C24 108 30 96 38 76 C44 60 47 50 47 26 Z" /></clipPath>
               <linearGradient id="coca-liq" x1="0" x2="1">
-                <stop offset="0" stop-color="#1a0503" /><stop offset="0.45" stop-color="#4a120a" /><stop offset="1" stop-color="#140302" />
+                <stop offset="0" stop-color="#120502" /><stop offset="0.35" stop-color="#3b1709" /><stop offset="0.55" stop-color="#5a2410" /><stop offset="1" stop-color="#0d0301" />
               </linearGradient>
             </defs>
-            <path class="coca-vidrio" d="M50 18 H70 V60 C70 80 98 92 98 122 V272 Q98 290 80 290 H40 Q22 290 22 272 V122 C22 92 50 80 50 60 Z" />
+            <path class="coca-vidrio" d="M47 14 H73 V26 C73 50 76 60 82 76 C90 96 96 108 94 128 C92 146 84 152 84 166 C84 182 98 192 98 214 C98 236 88 244 88 256 C88 270 96 276 96 284 Q96 292 86 292 H34 Q24 292 24 284 C24 276 32 270 32 256 C32 244 22 236 22 214 C22 192 36 182 36 166 C36 152 28 146 26 128 C24 108 30 96 38 76 C44 60 47 50 47 26 Z" />
             <g clip-path="url(#coca-clip)">
-              <rect x="0" y="70" width="120" height="240" fill="url(#coca-liq)" />
+              <rect x="0" y="58" width="120" height="250" fill="url(#coca-liq)" />
+              <rect x="0" y="52" width="120" height="8" fill="rgba(214,170,120,0.55)" />
               <circle class="coca-b" cx="40" cy="270" r="3" /><circle class="coca-b" cx="62" cy="280" r="2" />
               <circle class="coca-b" cx="80" cy="265" r="2.5" /><circle class="coca-b" cx="52" cy="285" r="1.8" />
               <circle class="coca-b" cx="70" cy="275" r="3.2" /><circle class="coca-b" cx="34" cy="282" r="2" />
-              <rect x="22" y="160" width="76" height="58" fill="#fff" />
-              <rect x="22" y="166" width="76" height="3" fill="#e30613" />
-              <rect x="22" y="209" width="76" height="3" fill="#e30613" />
-              <text x="60" y="196" text-anchor="middle" class="coca-etiqueta">NAVIDAD</text>
-              <rect class="coca-brillo" x="30" y="100" width="9" height="170" rx="4.5" />
+              <rect x="0" y="146" width="120" height="52" fill="#e30613" />
+              <path d="M0 186 C 30 172, 60 200, 120 180 V190 C 60 210, 30 182, 0 196 Z" fill="#fff" />
+              <text x="60" y="178" text-anchor="middle" class="coca-logo" transform="rotate(-5 60 172)">Coca-Cola</text>
+              <path class="coca-brillo" d="M33 92 C 28 110 30 124 34 140 L 38 140 C 35 124 33 110 37 92 Z" />
+              <path class="coca-brillo" d="M30 206 C 27 228 31 246 36 270 L 40 270 C 36 246 32 228 35 206 Z" />
             </g>
           </svg>
         </div>

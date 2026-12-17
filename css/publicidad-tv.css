@@ -7,6 +7,7 @@
    La letra base crece con el alto de la pantalla (em).
    Las animaciones usan solo transform y opacity.
    ============================================================ */
+@import url('https://fonts.googleapis.com/css2?family=Pacifico&display=swap');
 
 .tanda {
   position: fixed;
@@ -426,7 +427,12 @@
   --m-k1: #fff; --m-k2: #e30613; --m-k3: #6d000a;
   --m-marca-tam: 7.4em;
   --m-luz: rgba(255, 170, 170, 0.55);
+  /* La letra cursiva es la que todos reconocen de Coca-Cola */
+  --m-fuente: 'Pacifico', 'Brush Script MT', cursive; --m-marca-peso: 400; --m-marca-esp: 0;
 }
+.tema-cocacola .sp-marca { line-height: 1.25; }
+.tema-cocacola .sp-final-marca { line-height: 1.3; padding: 0.06em 0.3em 0.14em; }
+.tema-cocacola .sp-eyebrow { line-height: 1.3; }
 .coca-cinta { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .coca-cinta path {
   fill: none; stroke: #fff; stroke-width: 14; stroke-linecap: round;
@@ -434,7 +440,7 @@
 }
 .esc-1 .coca-cinta path, .esc-2 .coca-cinta path, .esc-3 .coca-cinta path { animation: mlRuta 1.4s ease-out 0.2s forwards; }
 .coca-botella {
-  position: absolute; left: 50%; top: 3%; width: 12em; height: 30em; margin-left: -6em;
+  position: absolute; left: 50%; top: 3%; width: 12em; height: 30em; margin-left: -4em;
   transform-origin: 50% 90%;
   animation: cocaEntra 0.9s cubic-bezier(.3, 1.4, .5, 1) 0.1s both, cocaBalancea 3.4s ease-in-out 1s infinite;
   filter: drop-shadow(0 1.6em 2em rgba(80, 0, 6, 0.5));
@@ -442,9 +448,18 @@
 @keyframes cocaEntra { from { opacity: 0; transform: translateY(40%) rotate(10deg); } to { opacity: 1; transform: none; } }
 @keyframes cocaBalancea { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
 .coca-botella svg { width: 100%; height: 100%; overflow: visible; }
-.coca-vidrio { fill: rgba(255, 255, 255, 0.18); stroke: rgba(255, 255, 255, 0.7); stroke-width: 2; }
-.coca-etiqueta { font: 400 19px 'Anton', Impact, sans-serif; letter-spacing: 1px; fill: #e30613; }
-.coca-brillo { fill: rgba(255, 255, 255, 0.35); }
+.coca-vidrio { fill: rgba(190, 230, 210, 0.22); stroke: rgba(235, 255, 245, 0.8); stroke-width: 2.2; }
+.coca-logo { font: 400 21px 'Pacifico', 'Brush Script MT', cursive; fill: #fff; }
+.coca-logo-lata { font-size: 15px; }
+.coca-brillo { fill: rgba(255, 255, 255, 0.32); }
+.coca-lata {
+  position: absolute; left: 50%; top: 26%; width: 9em; height: 17em; margin-left: -12.5em;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 1.2em 1.6em rgba(80, 0, 6, 0.45));
+  animation: cocaLataEntra 0.8s cubic-bezier(.3, 1.4, .5, 1) 0.45s both;
+}
+.coca-lata svg { width: 100%; height: 100%; overflow: visible; }
+@keyframes cocaLataEntra { from { opacity: 0; transform: translateX(-60%) rotate(-24deg); } to { opacity: 1; transform: rotate(-8deg); } }
 .coca-b { fill: rgba(255, 255, 255, 0.55); transform-box: fill-box; animation: cocaSubeB 2.2s ease-in infinite; }
 .coca-b:nth-of-type(2) { animation-delay: 0.4s; } .coca-b:nth-of-type(3) { animation-delay: 0.9s; }
 .coca-b:nth-of-type(4) { animation-delay: 1.3s; } .coca-b:nth-of-type(5) { animation-delay: 0.6s; } .coca-b:nth-of-type(6) { animation-delay: 1.7s; }
