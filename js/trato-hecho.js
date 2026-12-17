@@ -97,222 +97,172 @@ function extraerNumeroMaletin(texto) {
   return null;
 }
 
-// Videos de YouTube para música de Trato Hecho.
-// Los 3 reproductores se precargan al abrir el juego (ocultos), así el audio arranca al instante.
-const YT_TRATO = {
-  suspenso: 'KZ5NJNrHsrs', // Game Show Suspense Music
-  bajo: 'z6nc9IkQfcc',     // Música tranquila/alegre de alivio (maletín barato)
-  alto: 'cphNpqKpKc4',     // Efecto dramático DUN DUN DUUUUN (premio grande)
-};
+// Sonidos de Trato Hecho: todos cortitos (menos de 1 segundo) y hechos con Web Audio,
+// para que no cansen en muchas partidas ni tapen la voz de la conductora.
+// vibra = el maletín tiembla, apertura = se destraba y abre la tapa,
+// bueno / malo = salió un buen o un mal maletín, trato = trato hecho, telefono = llama La Banca.
+let _ctxTrato = null;
+let _ruidoTrato = null;
 
-const _ytTrato = { players: {}, timer: null, fadeId: null, activo: null, cargando: false };
-
-function precargarYtTrato() {
-  if (_ytTrato.cargando) return;
-  _ytTrato.cargando = true;
-
-  let host = document.getElementById('th-yt-host');
-  if (!host) {
-    host = document.createElement('div');
-    host.id = 'th-yt-host';
-    host.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;';
-    document.body.appendChild(host);
-  }
-
-  cargarYoutubeApiJuegos().then(() => {
-    Object.entries(YT_TRATO).forEach(([tipo, id]) => {
-      if (_ytTrato.players[tipo]) return;
-      const slot = document.createElement('div');
-      slot.id = `th-yt-${tipo}`;
-      host.appendChild(slot);
-      const esLoop = tipo !== 'alto';
-      _ytTrato.players[tipo] = new YT.Player(slot.id, {
-        height: '1',
-        width: '1',
-        videoId: id,
-        playerVars: {
-          controls: 0,
-          playsinline: 1,
-          rel: 0,
-          modestbranding: 1,
-          ...(esLoop ? { loop: 1, playlist: id } : {}),
-        },
-      });
-    });
-  }).catch(() => { _ytTrato.cargando = false; });
+function audioTrato() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!_ctxTrato || _ctxTrato.state === 'closed') _ctxTrato = new AC();
+  if (_ctxTrato.state === 'suspended') _ctxTrato.resume();
+  return _ctxTrato;
 }
 
-function fadeVolumenYt(p, desde, hasta, durMs, onFin) {
-  if (_ytTrato.fadeId) { clearInterval(_ytTrato.fadeId); _ytTrato.fadeId = null; }
-  const pasos = Math.max(1, Math.round(durMs / 50));
-  let paso = 0;
-  try { if (p && p.setVolume) p.setVolume(desde); } catch (_) {}
-  _ytTrato.fadeId = setInterval(() => {
-    paso++;
-    const vol = Math.round(desde + (hasta - desde) * (paso / pasos));
-    try { if (p && p.setVolume) p.setVolume(Math.max(0, Math.min(100, vol))); } catch (_) {}
-    if (paso >= pasos) {
-      clearInterval(_ytTrato.fadeId);
-      _ytTrato.fadeId = null;
-      if (onFin) onFin();
-    }
-  }, 50);
+function ruidoTrato(ctx) {
+  if (_ruidoTrato && _ruidoTrato.sampleRate === ctx.sampleRate) return _ruidoTrato;
+  const largo = Math.floor(ctx.sampleRate * 0.4);
+  _ruidoTrato = ctx.createBuffer(1, largo, ctx.sampleRate);
+  const d = _ruidoTrato.getChannelData(0);
+  for (let i = 0; i < largo; i++) d[i] = Math.random() * 2 - 1;
+  return _ruidoTrato;
 }
 
-function detenerYtTrato(conFade = false) {
-  if (_ytTrato.timer) { clearTimeout(_ytTrato.timer); _ytTrato.timer = null; }
-  if (conFade && _ytTrato.activo && _ytTrato.activo.pauseVideo) {
-    const p = _ytTrato.activo;
-    let actual = 100;
-    try { if (p.getVolume) actual = p.getVolume(); } catch (_) {}
-    fadeVolumenYt(p, actual, 0, 800, () => {
-      try { p.pauseVideo(); } catch (_) {}
-      if (_ytTrato.activo === p) _ytTrato.activo = null;
-    });
-    return;
-  }
-  if (_ytTrato.fadeId) { clearInterval(_ytTrato.fadeId); _ytTrato.fadeId = null; }
-  _ytTrato.activo = null;
-  Object.values(_ytTrato.players).forEach(p => {
-    try { if (p && p.pauseVideo) p.pauseVideo(); } catch (_) {}
-  });
+// Una nota corta con subida instantánea y caída suave
+function notaTrato(ctx, salida, { tipo = 'sine', f, f2 = null, t, dur, vol }) {
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = tipo;
+  osc.frequency.setValueAtTime(f, t);
+  if (f2) osc.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(g); g.connect(salida);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
 }
 
-function reproducirYtTrato(tipo, duracionMs = 0) {
-  detenerYtTrato(false);
-  const p = _ytTrato.players[tipo];
-  if (!p || !p.playVideo) return; // todavía no cargó: el juego sigue sin música
-  _ytTrato.activo = p;
-  try {
-    if (p.setVolume) p.setVolume(0);
-    p.seekTo(0, true);
-    p.playVideo();
-  } catch (_) {}
-  // Fade-in suave de 0 a 100 en 700ms
-  fadeVolumenYt(p, 0, 100, 700);
-  if (duracionMs > 0) {
-    const inicioFadeOut = Math.max(750, duracionMs - 800);
-    _ytTrato.timer = setTimeout(() => detenerYtTrato(true), inicioFadeOut);
-  }
+// Golpecito de ruido filtrado (traba, clic, golpe de tapa)
+function clicTrato(ctx, salida, { t, dur, frec, q = 1, vol, tipoFiltro = 'bandpass' }) {
+  const src = ctx.createBufferSource();
+  src.buffer = ruidoTrato(ctx);
+  const filtro = ctx.createBiquadFilter();
+  filtro.type = tipoFiltro;
+  filtro.frequency.setValueAtTime(frec, t);
+  filtro.Q.setValueAtTime(q, t);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(filtro); filtro.connect(g); g.connect(salida);
+  src.start(t, Math.random() * 0.2);
+  src.stop(t + dur + 0.02);
 }
 
 function sonidoTrato(tipo) {
   try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    const ctx = new AC();
-    if (ctx.state === 'suspended') ctx.resume();
-    const now = ctx.currentTime;
+    const ctx = audioTrato();
+    if (!ctx) return;
+    const now = ctx.currentTime + 0.01;
+    const salida = ctx.createGain();
+    salida.gain.value = 1;
+    salida.connect(ctx.destination);
 
-    if (tipo === 'telefono') {
-      // Ring realista de teléfono de estudio (2 timbrazos con trémolo 20Hz)
-      [0, 0.85].forEach(offset => {
-        const dur = 0.65;
-        const osc1 = ctx.createOscillator();
-        const osc2 = ctx.createOscillator();
-        const lfo = ctx.createOscillator();
-        const lfoGain = ctx.createGain();
-        const master = ctx.createGain();
-
-        osc1.type = 'sine';
-        osc2.type = 'sine';
-        osc1.frequency.setValueAtTime(440, now + offset);
-        osc2.frequency.setValueAtTime(480, now + offset);
-
-        lfo.type = 'square';
-        lfo.frequency.setValueAtTime(20, now + offset);
-        lfoGain.gain.setValueAtTime(0.11, now + offset);
-
-        master.gain.setValueAtTime(0.11, now + offset);
-        master.gain.setValueAtTime(0.001, now + offset + dur);
-
-        lfo.connect(lfoGain);
-        lfoGain.connect(master.gain);
-        osc1.connect(master);
-        osc2.connect(master);
-        master.connect(ctx.destination);
-
-        osc1.start(now + offset);
-        osc2.start(now + offset);
-        lfo.start(now + offset);
-        osc1.stop(now + offset + dur + 0.02);
-        osc2.stop(now + offset + dur + 0.02);
-        lfo.stop(now + offset + dur + 0.02);
-      });
-      setTimeout(() => { try { ctx.close(); } catch (_) {} }, 1800);
-      return;
-    }
-
-    if (tipo === 'suspenso') {
-      // Redoble / subida de tensión antes de abrir el maletín (~0.85s)
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(110, now);
-      osc.frequency.exponentialRampToValueAtTime(220, now + 0.85);
-      g.gain.setValueAtTime(0.02, now);
-      g.gain.exponentialRampToValueAtTime(0.11, now + 0.8);
-      g.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
-      osc.connect(g); g.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.92);
-
-      // Latidos suaves de tensión
-      [0, 0.25, 0.5, 0.7].forEach((t, i) => {
-        const b = ctx.createOscillator();
-        const bg = ctx.createGain();
-        b.type = 'sine';
-        b.frequency.setValueAtTime(85 + i * 12, now + t);
-        b.frequency.exponentialRampToValueAtTime(45, now + t + 0.12);
-        bg.gain.setValueAtTime(0.16, now + t);
-        bg.gain.exponentialRampToValueAtTime(0.001, now + t + 0.14);
-        b.connect(bg); bg.connect(ctx.destination);
-        b.start(now + t);
-        b.stop(now + t + 0.15);
-      });
-      setTimeout(() => { try { ctx.close(); } catch (_) {} }, 1100);
-      return;
-    }
-
-    if (tipo === 'bajo') {
-      [523, 659, 784].forEach((f, i) => {
+    if (tipo === 'vibra') {
+      // Zumbido grave tipo celular vibrando sobre la mesa: dos pulsos (bzz-bzz), ~0.45s
+      [0, 0.24].forEach(off => {
+        const t = now + off;
+        const dur = 0.17;
         const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, now + i * 0.07);
-        g.gain.setValueAtTime(0.13, now + i * 0.07);
-        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.22);
-        osc.connect(g); g.connect(ctx.destination);
-        osc.start(now + i * 0.07);
-        osc.stop(now + i * 0.07 + 0.24);
-      });
-    } else if (tipo === 'alto') {
-      [260, 195].forEach((f, i) => {
-        const osc = ctx.createOscillator();
+        const trem = ctx.createOscillator();
+        const tremG = ctx.createGain();
+        const filtro = ctx.createBiquadFilter();
         const g = ctx.createGain();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(f, now + i * 0.14);
-        g.gain.setValueAtTime(0.11, now + i * 0.14);
-        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.3);
-        osc.connect(g); g.connect(ctx.destination);
-        osc.start(now + i * 0.14);
-        osc.stop(now + i * 0.14 + 0.32);
+        osc.frequency.setValueAtTime(62, t);
+        trem.type = 'square';
+        trem.frequency.setValueAtTime(32, t);
+        tremG.gain.setValueAtTime(0.06, t);
+        filtro.type = 'lowpass';
+        filtro.frequency.setValueAtTime(520, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.12, t + 0.015);
+        g.gain.setValueAtTime(0.12, t + dur - 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        trem.connect(tremG); tremG.connect(g.gain);
+        osc.connect(filtro); filtro.connect(g); g.connect(salida);
+        osc.start(t); trem.start(t);
+        osc.stop(t + dur + 0.02); trem.stop(t + dur + 0.02);
+        // Traqueteo del maletín contra el piso
+        clicTrato(ctx, salida, { t, dur: 0.05, frec: 900, q: 2, vol: 0.05 });
       });
-    } else if (tipo === 'trato') {
-      // Fanfarria + sonido de caja registradora / festejo
-      [523, 659, 784, 1046, 1318].forEach((f, i) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(f, now + i * 0.085);
-        g.gain.setValueAtTime(0.15, now + i * 0.085);
-        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.085 + 0.45);
-        osc.connect(g); g.connect(ctx.destination);
-        osc.start(now + i * 0.085);
-        osc.stop(now + i * 0.085 + 0.48);
-      });
+      return;
     }
-    setTimeout(() => { try { ctx.close(); } catch (_) {} }, 1200);
+
+    if (tipo === 'apertura') {
+      // Clac-clac de las dos trabas y la tapa que se levanta, ~0.3s
+      clicTrato(ctx, salida, { t: now, dur: 0.035, frec: 2600, q: 3, vol: 0.32 });
+      clicTrato(ctx, salida, { t: now + 0.08, dur: 0.035, frec: 2200, q: 3, vol: 0.30 });
+      clicTrato(ctx, salida, { t: now + 0.14, dur: 0.16, frec: 700, q: 0.7, vol: 0.10, tipoFiltro: 'lowpass' });
+      notaTrato(ctx, salida, { tipo: 'sine', f: 140, f2: 70, t: now + 0.14, dur: 0.12, vol: 0.16 });
+      return;
+    }
+
+    if (tipo === 'bueno') {
+      // Buen maletín: tres notas que suben, brillantes (~0.45s)
+      [784, 988, 1319].forEach((f, i) => {
+        notaTrato(ctx, salida, { tipo: 'triangle', f, t: now + i * 0.075, dur: i === 2 ? 0.3 : 0.16, vol: 0.14 });
+      });
+      notaTrato(ctx, salida, { tipo: 'sine', f: 2637, t: now + 0.15, dur: 0.22, vol: 0.035 });
+      return;
+    }
+
+    if (tipo === 'malo') {
+      // Mal maletín: "uh-uh" que baja (~0.5s)
+      const filtro = ctx.createBiquadFilter();
+      filtro.type = 'lowpass';
+      filtro.frequency.setValueAtTime(1100, now);
+      filtro.connect(salida);
+      notaTrato(ctx, filtro, { tipo: 'sawtooth', f: 330, f2: 300, t: now, dur: 0.18, vol: 0.11 });
+      notaTrato(ctx, filtro, { tipo: 'sawtooth', f: 262, f2: 196, t: now + 0.2, dur: 0.3, vol: 0.11 });
+      return;
+    }
+
+    if (tipo === 'elegido') {
+      // Eligió su maletín: dos notitas rápidas (~0.25s)
+      notaTrato(ctx, salida, { tipo: 'sine', f: 659, t: now, dur: 0.12, vol: 0.12 });
+      notaTrato(ctx, salida, { tipo: 'sine', f: 988, t: now + 0.07, dur: 0.18, vol: 0.12 });
+      return;
+    }
+
+    if (tipo === 'trato') {
+      // ¡Trato hecho!: fanfarria corta + caja registradora (~0.6s)
+      [523, 659, 784, 1046].forEach((f, i) => {
+        notaTrato(ctx, salida, { tipo: 'triangle', f, t: now + i * 0.065, dur: i === 3 ? 0.4 : 0.18, vol: 0.14 });
+      });
+      clicTrato(ctx, salida, { t: now + 0.26, dur: 0.05, frec: 3200, q: 4, vol: 0.12 });
+      notaTrato(ctx, salida, { tipo: 'sine', f: 2093, t: now + 0.3, dur: 0.28, vol: 0.05 });
+      return;
+    }
+
+    if (tipo === 'telefono') {
+      // Llama La Banca: un solo timbrazo de teléfono de estudio (~0.6s)
+      const dur = 0.6;
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      const master = ctx.createGain();
+      lfo.type = 'square';
+      lfo.frequency.setValueAtTime(20, now);
+      lfoGain.gain.setValueAtTime(0.1, now);
+      master.gain.setValueAtTime(0.1, now);
+      master.gain.setValueAtTime(0.1, now + dur - 0.04);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      lfo.connect(lfoGain); lfoGain.connect(master.gain);
+      master.connect(salida);
+      [440, 480].forEach(f => {
+        const o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, now);
+        o.connect(master);
+        o.start(now);
+        o.stop(now + dur + 0.02);
+      });
+      lfo.start(now);
+      lfo.stop(now + dur + 0.02);
+    }
   } catch (_) {}
 }
 
@@ -337,7 +287,6 @@ function lanzarLluviaPlata(cantidad = 46) {
 }
 
 function juegoTratoHecho(cont) {
-  precargarYtTrato();
   const arranque = typeof marcarArranque === 'function' ? marcarArranque('trato-hecho') : { persona: null, decirAhora: false };
   let maletines = [];       // [{ num, premio: {id, label, valor}, abierto, esPropio }]
   let fase = 'elegir';      // 'elegir' | 'abrir' | 'banca' | 'final' | 'fin'
@@ -359,7 +308,6 @@ function juegoTratoHecho(cont) {
   // la cuenta regresiva del maletín final y se sacan los carteles que tapan la pantalla.
   function salirDeTrato() {
     if (timerFinalId) { clearInterval(timerFinalId); timerFinalId = null; }
-    detenerYtTrato(false);
     document.querySelectorAll('.th-apertura-overlay').forEach(o => o.remove());
   }
   if (typeof _temporizadores !== 'undefined') _temporizadores.push({ pausar: salirDeTrato });
@@ -430,7 +378,7 @@ function juegoTratoHecho(cont) {
 
   function mostrarAperturaMaletin(m, onDone) {
     abriendo = true;
-    reproducirYtTrato('suspenso');
+    sonidoTrato('vibra');
 
     const esAlto = m.premio.valor >= 10000;
     const overlay = document.createElement('div');
@@ -450,15 +398,19 @@ function juegoTratoHecho(cont) {
       </div>`;
     document.body.appendChild(overlay);
 
-    // A los 4s se levanta la tapa y cambia a música de alivio (barato) o dramática (grande)
+    // Otra vibración justo antes de abrir
+    setTimeout(() => { if (overlay.isConnected) sonidoTrato('vibra'); }, 3300);
+
+    // A los 4s se levanta la tapa: clac de las trabas y enseguida buen maletín (barato) o mal maletín (grande)
     // Si ya salieron del juego, el cartel ya no está y no tiene que sonar nada.
     setTimeout(() => {
       if (!overlay.isConnected) return;
       overlay.classList.add('abierta');
-      reproducirYtTrato(esAlto ? 'alto' : 'bajo', 5500);
+      sonidoTrato('apertura');
+      setTimeout(() => { if (overlay.isConnected) sonidoTrato(esAlto ? 'malo' : 'bueno'); }, 260);
     }, 4000);
 
-    // A los 7.8s se cierra el overlay y sigue el juego (la música termina suavemente o se corta al abrir otro)
+    // A los 7.8s se cierra el overlay y sigue el juego
     setTimeout(() => {
       if (!overlay.isConnected) return;
       overlay.classList.add('saliendo');
@@ -480,7 +432,7 @@ function juegoTratoHecho(cont) {
       m.esPropio = true;
       fase = 'abrir';
       faltanAbrir = RONDAS_TRATO[0];
-      sonidoTrato('bajo');
+      sonidoTrato('elegido');
       render();
       return;
     }
@@ -519,7 +471,6 @@ function juegoTratoHecho(cont) {
     motivoFin = '¡Trato hecho con La Banca!';
     fase = 'fin';
     sonidoTrato('trato');
-    reproducirYtTrato('bajo', 8000);
     lanzarLluviaPlata(52);
     llegarAlFin();
   }
@@ -539,7 +490,7 @@ function juegoTratoHecho(cont) {
     rondaIdx++;
     faltanAbrir = RONDAS_TRATO[rondaIdx] || 1;
     fase = 'abrir';
-    reproducirYtTrato('suspenso', 3500);
+    sonidoTrato('vibra');
     render();
   }
 
@@ -576,23 +527,22 @@ function juegoTratoHecho(cont) {
         <button type="button" class="btn btn-fantasma th-btn-saltar" id="th-abrir-ya">Abrir ahora</button>
       </div>`;
     document.body.appendChild(overlay);
-    reproducirYtTrato('suspenso');
+    sonidoTrato('vibra');
 
     function revelarAhora() {
       if (abiertoYa) return;
       abiertoYa = true;
       if (timerId) { clearInterval(timerId); timerId = null; }
       timerFinalId = null;
-      detenerYtTrato();
-      // En el final, si te llevás un premio grande suena festejo; si te llevás algo chico/pepino suena dramático
-      reproducirYtTrato(esAlto ? 'bajo' : 'alto', 8000);
+      // En el final, si te llevás un premio grande es buen maletín; si te llevás algo chico, mal maletín
       const cuentaEl = overlay.querySelector('#th-final-cuenta');
       if (cuentaEl) cuentaEl.textContent = '¡Momento de la verdad!';
       const btnYa = overlay.querySelector('#th-abrir-ya');
       if (btnYa) btnYa.style.display = 'none';
 
       overlay.classList.add('abierta');
-      sonidoTrato(esAlto ? 'trato' : 'alto');
+      sonidoTrato('apertura');
+      setTimeout(() => { if (overlay.isConnected) sonidoTrato(esAlto ? 'bueno' : 'malo'); }, 260);
       if (elegido.premio.valor >= 500) {
         lanzarLluviaPlata(esAlto ? 60 : 30);
       }
