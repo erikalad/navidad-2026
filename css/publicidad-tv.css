@@ -557,7 +557,7 @@
 .vw-rayo { stroke: #0b1426; stroke-width: 3; }
 .vw-rueda { animation: tandaGira 0.5s linear infinite; }
 .vw-haz {
-  position: absolute; left: 92%; top: 40%; width: 14em; height: 6em; margin-top: -3em;
+  position: absolute; left: 92%; top: 50%; width: 14em; height: 6em; margin-top: -3em;
   background: linear-gradient(90deg, rgba(255, 250, 220, 0.75), transparent);
   clip-path: polygon(0 45%, 100% 0, 100% 100%, 0 55%);
   opacity: 0.85; animation: tandaTitila 2.4s ease-in-out infinite;
