@@ -132,11 +132,14 @@ const SPOTS_TV = [
         <div class="vw-auto">
           <span class="vw-haz"></span>
           <svg viewBox="0 0 320 140" aria-hidden="true">
-            <path class="vw-carro" d="M20 95 Q18 72 40 68 L95 62 Q120 32 150 28 L215 26 Q245 26 262 58 L292 66 Q305 70 304 92 L304 100 Q304 106 298 106 H26 Q20 106 20 100 Z" />
-            <path class="vw-vidrio" d="M108 62 Q128 38 152 35 L200 34 L200 62 Z" />
-            <path class="vw-vidrio" d="M208 34 L222 34 Q244 36 254 60 L208 62 Z" />
-            <path class="vw-linea" d="M40 84 H296" />
-            <rect class="vw-faro" x="290" y="72" width="12" height="7" rx="3" />
+            <!-- Trompa larga y parabrisas inclinado a la derecha: el auto mira hacia donde avanza -->
+            <g transform="translate(324 0) scale(-1 1)">
+              <path class="vw-carro" d="M20 95 Q18 72 40 68 L95 62 Q120 32 150 28 L215 26 Q245 26 262 58 L292 66 Q305 70 304 92 L304 100 Q304 106 298 106 H26 Q20 106 20 100 Z" />
+              <path class="vw-vidrio" d="M108 62 Q128 38 152 35 L200 34 L200 62 Z" />
+              <path class="vw-vidrio" d="M208 34 L222 34 Q244 36 254 60 L208 62 Z" />
+            </g>
+            <path class="vw-linea" d="M28 84 H284" />
+            <rect class="vw-faro" x="284" y="76" width="16" height="7" rx="3" />
             <rect class="vw-stop" x="20" y="74" width="8" height="9" rx="2" />
             <g class="vw-rueda" style="transform-origin:80px 106px"><circle cx="80" cy="106" r="22" /><circle class="vw-llanta" cx="80" cy="106" r="11" /><path class="vw-rayo" d="M80 95 V117 M69 106 H91" /></g>
             <g class="vw-rueda" style="transform-origin:250px 106px"><circle cx="250" cy="106" r="22" /><circle class="vw-llanta" cx="250" cy="106" r="11" /><path class="vw-rayo" d="M250 95 V117 M239 106 H261" /></g>
