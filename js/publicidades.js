@@ -101,11 +101,12 @@ const SPOTS_TV = [
               <circle class="coca-b" cx="40" cy="270" r="3" /><circle class="coca-b" cx="62" cy="280" r="2" />
               <circle class="coca-b" cx="80" cy="265" r="2.5" /><circle class="coca-b" cx="52" cy="285" r="1.8" />
               <circle class="coca-b" cx="70" cy="275" r="3.2" /><circle class="coca-b" cx="34" cy="282" r="2" />
-              <rect x="0" y="146" width="120" height="52" fill="#e30613" />
-              <path d="M0 186 C 30 172, 60 200, 120 180 V190 C 60 210, 30 182, 0 196 Z" fill="#fff" />
-              <text x="60" y="178" text-anchor="middle" class="coca-logo" transform="rotate(-5 60 172)">Coca-Cola</text>
+              <rect x="0" y="188" width="120" height="54" fill="#e30613" />
+              <path d="M0 230 C 30 218, 60 244, 120 224 V233 C 60 253, 30 226, 0 239 Z" fill="#fff" />
+              <text x="60" y="219" text-anchor="middle" class="coca-logo coca-logo-botella" transform="rotate(-5 60 214)">Coca-Cola</text>
               <path class="coca-brillo" d="M33 92 C 28 110 30 124 34 140 L 38 140 C 35 124 33 110 37 92 Z" />
-              <path class="coca-brillo" d="M30 206 C 27 228 31 246 36 270 L 40 270 C 36 246 32 228 35 206 Z" />
+              <path class="coca-brillo" d="M33 150 C 31 160 32 170 36 182 L 40 182 C 36 170 35 160 37 150 Z" />
+              <path class="coca-brillo" d="M33 246 C 31 256 33 266 36 276 L 40 276 C 37 266 35 256 37 246 Z" />
             </g>
           </svg>
         </div>

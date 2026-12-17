@@ -451,6 +451,7 @@
 .coca-vidrio { fill: rgba(190, 230, 210, 0.22); stroke: rgba(235, 255, 245, 0.8); stroke-width: 2.2; }
 .coca-logo { font: 400 21px 'Pacifico', 'Brush Script MT', cursive; fill: #fff; }
 .coca-logo-lata { font-size: 15px; }
+.coca-logo-botella { font-size: 16px; }
 .coca-brillo { fill: rgba(255, 255, 255, 0.32); }
 .coca-lata {
   position: absolute; left: 50%; top: 26%; width: 9em; height: 17em; margin-left: -12.5em;
